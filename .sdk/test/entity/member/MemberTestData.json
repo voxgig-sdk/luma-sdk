@@ -5,7 +5,7 @@
         "email": "s46",
         "membership_id": "MEMBERSHIP01",
         "membership_tier_id": "MEMBERSHIP_TIER01",
-        "registration_answer": [],
+        "registration_answers": [],
         "skip_payment": true,
         "status": "s4b",
         "user_id": "USER01",
@@ -15,7 +15,7 @@
         "email": "s8c",
         "membership_id": "MEMBERSHIP01",
         "membership_tier_id": "MEMBERSHIP_TIER01",
-        "registration_answer": [],
+        "registration_answers": [],
         "skip_payment": true,
         "status": "s91",
         "user_id": "USER01",
@@ -25,7 +25,7 @@
         "email": "sd2",
         "membership_id": "MEMBERSHIP01",
         "membership_tier_id": "MEMBERSHIP_TIER01",
-        "registration_answer": [],
+        "registration_answers": [],
         "skip_payment": true,
         "status": "sd7",
         "user_id": "USER01",
@@ -39,11 +39,23 @@
         "email": "s118",
         "membership_id": "MEMBERSHIP01",
         "membership_tier_id": "MEMBERSHIP_TIER01",
-        "registration_answer": [],
+        "registration_answers": [],
         "skip_payment": true,
         "status": "s11d",
         "user_id": "USER01"
       }
+    }
+  },
+  "requests": {
+    "POST /v1/memberships/members/add": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "POST /v1/memberships/members/update-status": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
     }
   }
 }

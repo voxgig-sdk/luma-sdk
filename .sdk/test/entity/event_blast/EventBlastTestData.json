@@ -1,0 +1,100 @@
+{
+  "existing": {
+    "event_blast": {
+      "EVENT_BLAST00": {
+        "blast_id": "BLAST01",
+        "can_edit": false,
+        "can_reschedule": true,
+        "content_md": "s8f",
+        "email_open_count": 144,
+        "event_id": "EVENT01",
+        "id": "EVENT_BLAST00",
+        "recipient_count": 147,
+        "recipient_groups": [],
+        "scheduled_for": "s95",
+        "sender": {},
+        "sent_at": "s97",
+        "status": "s98",
+        "subject": "s99"
+      },
+      "EVENT_BLAST01": {
+        "blast_id": "BLAST01",
+        "can_edit": false,
+        "can_reschedule": true,
+        "content_md": "s11b",
+        "email_open_count": 284,
+        "event_id": "EVENT01",
+        "id": "EVENT_BLAST01",
+        "recipient_count": 287,
+        "recipient_groups": [],
+        "scheduled_for": "s121",
+        "sender": {},
+        "sent_at": "s123",
+        "status": "s124",
+        "subject": "s125"
+      },
+      "EVENT_BLAST02": {
+        "blast_id": "BLAST01",
+        "can_edit": false,
+        "can_reschedule": true,
+        "content_md": "s1a7",
+        "email_open_count": 424,
+        "event_id": "EVENT01",
+        "id": "EVENT_BLAST02",
+        "recipient_count": 427,
+        "recipient_groups": [],
+        "scheduled_for": "s1ad",
+        "sender": {},
+        "sent_at": "s1af",
+        "status": "s1b0",
+        "subject": "s1b1"
+      }
+    }
+  },
+  "new": {
+    "event_blast": {
+      "event_blast_ref01": {
+        "blast_id": "BLAST01",
+        "can_edit": false,
+        "can_reschedule": true,
+        "content_md": "s233",
+        "email_open_count": 564,
+        "event_id": "EVENT01",
+        "recipient_count": 567,
+        "recipient_groups": [],
+        "scheduled_for": "s239",
+        "sender": {},
+        "sent_at": "s23b",
+        "status": "s23c",
+        "subject": "s23d"
+      }
+    }
+  },
+  "requests": {
+    "POST /v1/events/blasts/create": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "GET /v1/events/blasts/list": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "GET /v1/events/blasts/get": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "POST /v1/events/blasts/delete": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "POST /v1/events/blasts/update": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
+  }
+}

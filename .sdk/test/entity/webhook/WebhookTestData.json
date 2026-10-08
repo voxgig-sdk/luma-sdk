@@ -3,7 +3,7 @@
     "webhook": {
       "WEBHOOK00": {
         "created_at": "s3c",
-        "event_type": [],
+        "event_types": [],
         "id": "WEBHOOK00",
         "secret": "s3f",
         "status": "s40",
@@ -11,7 +11,7 @@
       },
       "WEBHOOK01": {
         "created_at": "s78",
-        "event_type": [],
+        "event_types": [],
         "id": "WEBHOOK01",
         "secret": "s7b",
         "status": "s7c",
@@ -19,7 +19,7 @@
       },
       "WEBHOOK02": {
         "created_at": "sb4",
-        "event_type": [],
+        "event_types": [],
         "id": "WEBHOOK02",
         "secret": "sb7",
         "status": "sb8",
@@ -31,11 +31,38 @@
     "webhook": {
       "webhook_ref01": {
         "created_at": "sf0",
-        "event_type": [],
+        "event_types": [],
         "secret": "sf3",
         "status": "sf4",
         "url": "sf5"
       }
+    }
+  },
+  "requests": {
+    "POST /v2/webhooks/create": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "GET /v1/webhooks/list": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "GET /v2/webhooks/get": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "POST /v1/webhooks/delete": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "POST /v2/webhooks/update": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
     }
   }
 }

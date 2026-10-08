@@ -20,7 +20,7 @@ import (
 const prompt = "luma"
 
 // entitiesHelp is the space-separated entity list shown by /help.
-const entitiesHelp = "calendar calendar_admin calendar_coupon calendar_event calendar_event_approval calendar_event_rejection contact contact_block contact_restore contact_tag contact_tag_assignment entity_lookup event event_cancel_request event_coupon event_tag event_tag_assignment guest guest_invite guest_ticket host image_upload member membership_tier organization_admin organization_calendar organization_event organization_event_transfer ticket_type user webhook"
+const entitiesHelp = "calendar calendar_admin calendar_coupon calendar_event calendar_event_approval calendar_event_rejection contact contact_block contact_restore contact_tag contact_tag_assignment cover_image entity_lookup event event_blast event_cancel_request event_coupon event_tag event_tag_assignment guest guest_invite guest_ticket host image_upload member membership_tier organization_admin organization_calendar organization_event organization_event_transfer place ticket_type user webhook"
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))

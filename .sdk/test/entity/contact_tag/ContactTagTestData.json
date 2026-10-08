@@ -29,5 +29,27 @@
         "tag_id": "TAG01"
       }
     }
+  },
+  "requests": {
+    "POST /v1/calendars/contact-tags/create": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "GET /v1/calendars/contact-tags/list": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "POST /v1/calendars/contact-tags/delete": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "POST /v1/calendars/contact-tags/update": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
   }
 }

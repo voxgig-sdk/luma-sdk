@@ -1,18 +1,22 @@
 
 const envlocal = __dirname + '/../../../.env.local'
-require('dotenv').config({ quiet: true, path: [envlocal] })
+require('../../utility').loadEnvLocal(envlocal)
 
 const Path = require('node:path')
 const Fs = require('node:fs')
 
-const { test, describe } = require('node:test')
+const { test, describe, afterEach } = require('node:test')
 const assert = require('node:assert')
+const { createLiveTransport } = require('../../live-runner')
+const { runLiveEntity } = require('../../live-entity')
 
 
 const { LumaSDK, BaseFeature, stdutil, config } = require('../../..')
 
 const {
   envOverride,
+  liveClientOptions,
+  liveDelay,
   makeCtrl,
   makeMatch,
   makeReqdata,
@@ -23,6 +27,10 @@ const {
 
 describe('TicketTypeEntity', async () => {
 
+  // Per-test live pacing. Delay is read from sdk-test-control.json's
+  // `test.live.delayMs`; only sleeps when LUMA_TEST_LIVE=TRUE.
+  afterEach(liveDelay('LUMA_TEST_LIVE'))
+
   test('instance', async () => {
     const testsdk = LumaSDK.test()
     const ent = testsdk.TicketType()
@@ -30,9 +38,74 @@ describe('TicketTypeEntity', async () => {
   })
 
 
-  test('basic', async () => {
+  class FailHook extends BaseFeature {
+    constructor() {
+      super()
+      this.name = 'failhook'
+      this.version = '0.0.1'
+      this.active = true
+      this.unexpected = 0
+    }
+    init() { }
+    PreSpec() { throw new Error('ticket_type hook failed') }
+    PreUnexpected() { this.unexpected++ }
+  }
 
+  test('stream-error', async () => {
+    const offline = { net: { offline: true } }
+    await assert.rejects(async () => {
+      for await (const _item of LumaSDK.test(offline).TicketType().stream('list')) { }
+    }, /offline/)
+
+    for await (const _item of LumaSDK.test(offline).TicketType()
+      .stream('list', undefined, { ctrl: { throw: false } })) { }
+
+    if (null != config.feature?.rbac) {
+      const denied = LumaSDK.test(undefined, { feature: { rbac: { active: true, deny: true } } })
+      await assert.rejects(async () => {
+        for await (const _item of denied.TicketType().stream('list')) { }
+      }, (err) => 'rbac_denied' === err.code)
+    }
+  })
+
+  test('stream-ctrl', async () => {
+    const explain = {}
+    const ctrl = { explain }
+    for await (const _item of LumaSDK.test().TicketType().stream('list', undefined, { ctrl })) { }
+    assert.deepStrictEqual(Object.keys(ctrl), ['explain'])
+    assert(explain === ctrl.explain && 0 < Object.keys(explain).length)
+  })
+
+  test('unexpected', async () => {
+    const hook = new FailHook()
+    const client = new LumaSDK({ feature: { test: { active: true } }, extend: [hook] })
+    await assert.rejects(client.TicketType().list(), /hook failed/)
+    assert(0 < hook.unexpected)
+
+    const fired = hook.unexpected
+    assert.strictEqual(await client.TicketType().list(undefined, { throw: false }), undefined)
+    assert(fired < hook.unexpected)
+  })
+
+  test('validate', async (t) => {
+    if (null == config.feature?.validate) {
+      t.skip('feature not present in this SDK: validate')
+      return
+    }
+    const client = LumaSDK.test(undefined, { feature: { validate: { active: true } } })
+    await assert.rejects(client.TicketType().list({"event_id":1}),
+      (err) => 'validate_failed' === err.code)
+  })
+
+
+
+  test('basic', async (t) => {
+
+    
     const setup = basicSetup()
+    if (setup.live) {
+      return runLiveEntity(setup, {"active":true,"alias":{"field":{}},"fields":{"cents":{"a":true,"h":"Cents","n":"cents","r":false,"sh":"Price in the currency's minor unit (e.g.","t":"`$ANY`","key$":"cents","index$":0},"currency":{"a":true,"h":"Currency","n":"currency","r":false,"sh":"ISO 4217 currency code like `usd`.","t":["`$ONE`",["`$STRING`","`$NULL`"]],"key$":"currency","index$":1},"description":{"a":true,"h":"Description","n":"description","r":false,"t":"`$STRING`","key$":"description","index$":2},"event_id":{"a":true,"h":"Event Id","n":"event_id","r":true,"sh":"Event ID, this usually starts with evt-","t":"`$STRING`","key$":"event_id","index$":3},"event_ticket_type_id":{"a":true,"h":"Event Ticket Type Id","n":"event_ticket_type_id","r":true,"sh":"Ticket type ID, this usually starts with ttype-","t":"`$STRING`","key$":"event_ticket_type_id","index$":4},"id":{"a":true,"h":"Id","n":"id","r":true,"t":"`$STRING`","key$":"id","index$":5},"is_flexible":{"a":true,"h":"Is Flexible","n":"is_flexible","r":false,"sh":"Pay-what-you-want pricing: guests choose an amount of at least `min_cents`.","t":"`$BOOLEAN`","key$":"is_flexible","index$":6},"is_hidden":{"a":true,"h":"Is Hidden","n":"is_hidden","r":false,"t":"`$BOOLEAN`","key$":"is_hidden","index$":7},"max_capacity":{"a":true,"h":"Max Capacity","n":"max_capacity","r":false,"t":["`$ONE`",["`$NUMBER`","`$NULL`"]],"key$":"max_capacity","index$":8},"min_cents":{"a":true,"h":"Min Cents","n":"min_cents","r":false,"sh":"Minimum amount for pay-what-you-want pricing, in the currency's minor unit.","t":"`$ANY`","key$":"min_cents","index$":9},"name":{"a":true,"h":"Name","n":"name","op":{"update":{"req":false,"type":"`$STRING`"}},"r":true,"t":"`$STRING`","key$":"name","index$":10},"require_approval":{"a":true,"h":"Require Approval","n":"require_approval","r":false,"t":"`$BOOLEAN`","key$":"require_approval","index$":11},"type":{"a":true,"h":"Type","n":"type","op":{"update":{"req":false,"type":"`$STRING`"}},"r":true,"t":"`$STRING`","key$":"type","index$":12},"valid_end_at":{"a":true,"h":"Valid End At","n":"valid_end_at","r":false,"t":"`$ANY`","union":{"branches":2,"count":1,"depth":2},"key$":"valid_end_at","index$":13},"valid_start_at":{"a":true,"h":"Valid Start At","n":"valid_start_at","r":false,"t":"`$ANY`","union":{"branches":2,"count":1,"depth":2},"key$":"valid_start_at","index$":14}},"id":{"field":"id","name":"id"},"name":"ticket_type","op":{"create":{"input":"data","name":"create","points":[{"a":true,"bf":["cents","currency","description","event_id","is_flexible","is_hidden","max_capacity","min_cents","name","require_approval","type","valid_end_at","valid_start_at"],"co":{"id":"POST /v1/events/ticket-types/create","source":"openapi3","version":2},"g":{},"k":"http","m":"POST","o":"/v1/events/ticket-types/create","q":{},"r":{},"rs":{"kind":"json","media":"application/json"},"s":[{"lit":"v1"},{"lit":"events"},{"lit":"ticket-types"},{"lit":"create"}],"t":{"req":"`reqdata`","res":"`body`"},"index$":0}],"key$":"create"},"list":{"input":"data","name":"list","points":[{"a":true,"co":{"id":"GET /v1/events/ticket-types/list","source":"openapi3","version":2},"g":{"query":[{"a":true,"k":"query","n":"event_id","or":"event_id","r":true,"t":"`$STRING`","index$":0},{"a":true,"k":"query","n":"include_hidden","or":"include_hidden","r":false,"t":"`$STRING`","index$":1}]},"k":"http","m":"GET","o":"/v1/events/ticket-types/list","q":{"exist":["event_id"]},"r":{},"rs":{"kind":"json","media":"application/json"},"s":[{"lit":"v1"},{"lit":"events"},{"lit":"ticket-types"},{"lit":"list"}],"t":{"req":"`reqdata`","res":"`body.entries`"},"index$":0}],"key$":"list"},"load":{"input":"data","name":"load","points":[{"a":true,"co":{"id":"GET /v1/events/ticket-types/get","source":"openapi3","version":2},"g":{"query":[{"a":true,"k":"query","n":"event_ticket_type_id","or":"event_ticket_type_id","r":true,"t":"`$STRING`","index$":0}]},"k":"http","m":"GET","o":"/v1/events/ticket-types/get","q":{"exist":["event_ticket_type_id"]},"r":{},"rs":{"kind":"json","media":"application/json"},"s":[{"lit":"v1"},{"lit":"events"},{"lit":"ticket-types"},{"lit":"get"}],"t":{"req":"`reqdata`","res":"`body`"},"index$":0}],"key$":"load"},"remove":{"input":"data","name":"remove","points":[{"a":true,"bf":["event_ticket_type_id"],"co":{"id":"POST /v1/events/ticket-types/delete","source":"openapi3","version":2},"g":{},"k":"http","m":"POST","o":"/v1/events/ticket-types/delete","q":{},"r":{},"rs":{"kind":"json","media":"application/json"},"s":[{"lit":"v1"},{"lit":"events"},{"lit":"ticket-types"},{"lit":"delete"}],"t":{"req":"`reqdata`","res":"`body`"},"index$":0}],"key$":"remove"},"update":{"input":"data","name":"update","points":[{"a":true,"bf":["cents","currency","description","event_ticket_type_id","is_flexible","is_hidden","max_capacity","min_cents","name","require_approval","type","valid_end_at","valid_start_at"],"co":{"id":"POST /v1/events/ticket-types/update","source":"openapi3","version":2},"g":{},"k":"http","m":"POST","o":"/v1/events/ticket-types/update","q":{},"r":{},"rs":{"kind":"json","media":"application/json"},"s":[{"lit":"v1"},{"lit":"events"},{"lit":"ticket-types"},{"lit":"update"}],"t":{"req":"`reqdata`","res":"`body`"},"index$":0}],"key$":"update"}},"relations":{"ancestors":[]},"key$":"ticket_type","name__orig":"ticket_type","Name":"TicketType","name_":"ticket_type","name-":"ticket-type","NAME":"TICKET_TYPE","index$":31}, {"active":true,"entity":"ticket_type","key$":"BasicTicketTypeFlow","kind":"basic","name":"BasicTicketTypeFlow","param":{},"step":[{"a":true,"d":{},"i":{"ref":"ticket_type_ref01"},"m":{},"o":"create","s":[],"v":[],"index$":0},{"a":true,"d":{},"i":{},"m":{},"o":"list","s":[],"v":[{"apply":"ItemExists","def":{"ref":"ticket_type_ref01"}}],"index$":1},{"a":true,"d":{},"i":{"ref":"ticket_type_ref01","srcdatavar":"ticket_type_ref01_data","suffix":"_up0","textfield":"description"},"m":{},"o":"update","s":[{"apply":"TextFieldMark","def":{"mark":"Mark01-ticket_type_ref01"}}],"v":[],"index$":2},{"a":true,"d":{},"i":{"ref":"ticket_type_ref01","srcdatavar":"ticket_type_ref01_data","suffix":"_dt0"},"m":{},"o":"load","s":[],"v":[{"apply":"TextFieldMark","def":{"mark":"Mark01-ticket_type_ref01"}}],"index$":3},{"a":true,"d":{},"i":{"ref":"ticket_type_ref01","suffix":"_rm0"},"m":{},"o":"remove","s":[],"v":[],"index$":4},{"a":true,"d":{},"i":{"suffix":"_rt0"},"m":{},"o":"list","s":[],"v":[{"apply":"ItemNotExists","def":{"ref":"ticket_type_ref01"}}],"index$":5}]}, 'TicketType', {"POST /v1/events/ticket-types/create":{"protocol":"http","requestBody":{"required":true,"content":{"application/json":{"schema":{"$schema":"https://json-schema.org/draft/2020-12/schema","allOf":[{"type":"object","properties":{"event_id":{"type":"string","description":"Event ID, this usually starts with evt-","key$":"event_id"}},"required":["event_id"]},{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":30,"key$":"name"},"require_approval":{"type":"boolean","key$":"require_approval"},"is_hidden":{"type":"boolean","key$":"is_hidden"},"description":{"anyOf":[{},{}],"key$":"description"},"valid_start_at":{"anyOf":[{},{}],"key$":"valid_start_at"},"valid_end_at":{"anyOf":[{},{}],"key$":"valid_end_at"},"max_capacity":{"type":["number","null"],"key$":"max_capacity"},"type":{"type":"string","enum":["free","paid"],"key$":"type"},"cents":{"description":"Price in the currency's minor unit (e.g. 2500 for $25.00). Required for paid ticket types.","anyOf":[{},{}],"key$":"cents"},"currency":{"description":"ISO 4217 currency code like `usd`. Required for paid ticket types.","type":["string","null"],"key$":"currency"},"is_flexible":{"description":"Pay-what-you-want pricing: guests choose an amount of at least `min_cents`.","type":"boolean","key$":"is_flexible"},"min_cents":{"description":"Minimum amount for pay-what-you-want pricing, in the currency's minor unit.","anyOf":[{},{}],"key$":"min_cents"}},"required":["name","type"],"x-ref":"#/components/schemas/TicketTypeCreateInput"}],"index$":1}}}},"parameters":[]},"GET /v1/events/ticket-types/list":{"protocol":"http","parameters":[{"name":"event_id","in":"query","required":true,"schema":{"type":"string","description":"Event ID, this usually starts with evt-"},"description":"Event ID, this usually starts with evt-","index$":0},{"name":"include_hidden","in":"query","required":false,"schema":{"description":"Include hidden ticket types","type":"string"},"description":"Include hidden ticket types","index$":1}]},"GET /v1/events/ticket-types/get":{"protocol":"http","parameters":[{"name":"event_ticket_type_id","in":"query","required":true,"schema":{"type":"string","description":"Ticket type ID, this usually starts with ttype-"},"description":"Ticket type ID, this usually starts with ttype-","index$":0}]},"POST /v1/events/ticket-types/delete":{"protocol":"http","requestBody":{"required":true,"content":{"application/json":{"schema":{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"event_ticket_type_id":{"type":"string","description":"Ticket type ID, this usually starts with ttype-"}},"required":["event_ticket_type_id"]}}}},"parameters":[]},"POST /v1/events/ticket-types/update":{"protocol":"http","requestBody":{"required":true,"content":{"application/json":{"schema":{"$schema":"https://json-schema.org/draft/2020-12/schema","allOf":[{"type":"object","properties":{"event_ticket_type_id":{"type":"string","description":"Ticket type ID, this usually starts with ttype-","key$":"event_ticket_type_id"}},"required":["event_ticket_type_id"]},{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":30,"key$":"name"},"require_approval":{"type":"boolean","key$":"require_approval"},"is_hidden":{"type":"boolean","key$":"is_hidden"},"description":{"anyOf":[{},{}],"key$":"description"},"valid_start_at":{"anyOf":[{},{}],"key$":"valid_start_at"},"valid_end_at":{"anyOf":[{},{}],"key$":"valid_end_at"},"max_capacity":{"type":["number","null"],"key$":"max_capacity"},"type":{"type":"string","enum":["free","paid"],"key$":"type"},"cents":{"description":"Price in the currency's minor unit (e.g. 2500 for $25.00). Required for paid ticket types.","anyOf":[{},{}],"key$":"cents"},"currency":{"description":"ISO 4217 currency code like `usd`. Required for paid ticket types.","type":["string","null"],"key$":"currency"},"is_flexible":{"description":"Pay-what-you-want pricing: guests choose an amount of at least `min_cents`.","type":"boolean","key$":"is_flexible"},"min_cents":{"description":"Minimum amount for pay-what-you-want pricing, in the currency's minor unit.","anyOf":[{},{}],"key$":"min_cents"}},"x-ref":"#/components/schemas/TicketTypeUpdateInput"}],"index$":1}}}},"parameters":[]}}, { strict: LIVE_STRICT, t })
+    }
     const client = setup.client
     const struct = setup.struct
 
@@ -44,14 +117,14 @@ describe('TicketTypeEntity', async () => {
     const ticket_type_ref01_ent = client.TicketType()
     let ticket_type_ref01_data = setup.data.new.ticket_type['ticket_type_ref01']
 
-    ticket_type_ref01_data = await ticket_type_ref01_ent.create(ticket_type_ref01_data)
+    ticket_type_ref01_data = (await ticket_type_ref01_ent.create(ticket_type_ref01_data)).data()
     assert(null != ticket_type_ref01_data.id)
 
 
     // LIST
     const ticket_type_ref01_match = {}
 
-    const ticket_type_ref01_list = await ticket_type_ref01_ent.list(ticket_type_ref01_match)
+    const ticket_type_ref01_list = (await ticket_type_ref01_ent.list(ticket_type_ref01_match)).map((e) => e.data())
 
     assert(!isempty(select(ticket_type_ref01_list, { id: ticket_type_ref01_data.id })))
 
@@ -63,7 +136,7 @@ describe('TicketTypeEntity', async () => {
     const ticket_type_ref01_markdef_up0 = { name: 'description', value: 'Mark01-ticket_type_ref01_' + setup.now }
     ticket_type_ref01_data_up0 [ticket_type_ref01_markdef_up0.name] = ticket_type_ref01_markdef_up0.value
 
-    const ticket_type_ref01_resdata_up0 = await ticket_type_ref01_ent.update(ticket_type_ref01_data_up0)
+    const ticket_type_ref01_resdata_up0 = (await ticket_type_ref01_ent.update(ticket_type_ref01_data_up0)).data()
     assert(ticket_type_ref01_resdata_up0.id === ticket_type_ref01_data_up0.id)
 
     assert(ticket_type_ref01_resdata_up0[ticket_type_ref01_markdef_up0.name] === ticket_type_ref01_markdef_up0.value)
@@ -72,7 +145,7 @@ describe('TicketTypeEntity', async () => {
     // LOAD
     const ticket_type_ref01_match_dt0 = {}
     ticket_type_ref01_match_dt0.id = ticket_type_ref01_data.id
-    const ticket_type_ref01_data_dt0 = await ticket_type_ref01_ent.load(ticket_type_ref01_match_dt0)
+    const ticket_type_ref01_data_dt0 = (await ticket_type_ref01_ent.load(ticket_type_ref01_match_dt0)).data()
     assert(ticket_type_ref01_data_dt0.id === ticket_type_ref01_data.id)
 
 
@@ -85,7 +158,7 @@ describe('TicketTypeEntity', async () => {
     // LIST
     const ticket_type_ref01_match_rt0 = {}
 
-    const ticket_type_ref01_list_rt0 = await ticket_type_ref01_ent.list(ticket_type_ref01_match_rt0)
+    const ticket_type_ref01_list_rt0 = (await ticket_type_ref01_ent.list(ticket_type_ref01_match_rt0)).map((e) => e.data())
 
     assert(isempty(select(ticket_type_ref01_list_rt0, { id: ticket_type_ref01_data.id })))
 
@@ -94,6 +167,12 @@ describe('TicketTypeEntity', async () => {
 })
 
 
+
+// main.kit.test.live.strict is true (the default is true): a live
+// request that fails, or a live test missing an input it needs,
+// fails the test.
+// An account with no record for a test to read skips it either way.
+const LIVE_STRICT = true
 
 function basicSetup(extra) {
   // TODO: fix test def options
@@ -130,17 +209,32 @@ function basicSetup(extra) {
     'LUMA_TEST_TICKET_TYPE_ENTID': idmap,
     'LUMA_TEST_LIVE': 'FALSE',
     'LUMA_TEST_EXPLAIN': 'FALSE',
-    'LUMA_APIKEY': 'NONE',
+    'LUMA_APIKEY': '',
   })
 
   idmap = env['LUMA_TEST_TICKET_TYPE_ENTID']
 
-  if ('TRUE' === env.LUMA_TEST_LIVE) {
+  const live = 'TRUE' === env.LUMA_TEST_LIVE
+  const transport = createLiveTransport()
+  if (live) {
+    const rawIds = process.env['LUMA_TEST_TICKET_TYPE_ENTID']
+    idmap = rawIds && rawIds.trim() ? JSON.parse(rawIds) : {}
+    if (!idmap || Array.isArray(idmap) || typeof idmap !== 'object') {
+      throw new Error('Live ENTID must be a JSON object')
+    }
     client = new LumaSDK(merge([
+      // FIRST, so the generated fields below win: sdk-test-control.json's
+      // test.client.options adds to the live client, it does not redirect it.
+      liveClientOptions(),
       {
         apikey: env.LUMA_APIKEY,
       },
-      extra
+      // 'extra || {}', not a bare 'extra': struct.merge returns UNDEFINED when
+      // the last entry is undefined, and basicSetup is normally called with no
+      // argument at all - so a bare 'extra' silently discarded the apikey and
+      // server values above and handed the SDK undefined.
+      extra || {},
+      { system: { fetch: transport.fetch } }
     ]))
   }
 
@@ -152,6 +246,8 @@ function basicSetup(extra) {
     struct,
     data: entityData,
     explain: 'TRUE' === env.LUMA_TEST_EXPLAIN,
+    live,
+    transport,
     now: Date.now(),
   }
 

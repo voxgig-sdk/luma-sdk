@@ -2,68 +2,103 @@
   "existing": {
     "ticket_type": {
       "TICKET_TYPE00": {
-        "cent": "s82",
-        "currency": "s83",
-        "description": "s84",
+        "cents": "s96",
+        "currency": "s97",
+        "description": "s98",
+        "event_id": "EVENT01",
+        "event_ticket_type_id": "EVENT_TICKET_TYPE01",
         "id": "TICKET_TYPE00",
         "is_flexible": true,
         "is_hidden": false,
-        "max_capacity": "s88",
-        "min_cent": "s89",
-        "name": "s8a",
+        "max_capacity": "s9e",
+        "min_cents": "s9f",
+        "name": "sa0",
         "require_approval": false,
-        "type": "s8c",
-        "valid_end_at": "s8d",
-        "valid_start_at": "s8e"
+        "type": "sa2",
+        "valid_end_at": "sa3",
+        "valid_start_at": "sa4"
       },
       "TICKET_TYPE01": {
-        "cent": "s104",
-        "currency": "s105",
-        "description": "s106",
+        "cents": "s12c",
+        "currency": "s12d",
+        "description": "s12e",
+        "event_id": "EVENT01",
+        "event_ticket_type_id": "EVENT_TICKET_TYPE01",
         "id": "TICKET_TYPE01",
         "is_flexible": true,
         "is_hidden": false,
-        "max_capacity": "s10a",
-        "min_cent": "s10b",
-        "name": "s10c",
+        "max_capacity": "s134",
+        "min_cents": "s135",
+        "name": "s136",
         "require_approval": false,
-        "type": "s10e",
-        "valid_end_at": "s10f",
-        "valid_start_at": "s110"
+        "type": "s138",
+        "valid_end_at": "s139",
+        "valid_start_at": "s13a"
       },
       "TICKET_TYPE02": {
-        "cent": "s186",
-        "currency": "s187",
-        "description": "s188",
+        "cents": "s1c2",
+        "currency": "s1c3",
+        "description": "s1c4",
+        "event_id": "EVENT01",
+        "event_ticket_type_id": "EVENT_TICKET_TYPE01",
         "id": "TICKET_TYPE02",
         "is_flexible": true,
         "is_hidden": false,
-        "max_capacity": "s18c",
-        "min_cent": "s18d",
-        "name": "s18e",
+        "max_capacity": "s1ca",
+        "min_cents": "s1cb",
+        "name": "s1cc",
         "require_approval": false,
-        "type": "s190",
-        "valid_end_at": "s191",
-        "valid_start_at": "s192"
+        "type": "s1ce",
+        "valid_end_at": "s1cf",
+        "valid_start_at": "s1d0"
       }
     }
   },
   "new": {
     "ticket_type": {
       "ticket_type_ref01": {
-        "cent": "s208",
-        "currency": "s209",
-        "description": "s20a",
+        "cents": "s258",
+        "currency": "s259",
+        "description": "s25a",
+        "event_id": "EVENT01",
+        "event_ticket_type_id": "EVENT_TICKET_TYPE01",
         "is_flexible": true,
         "is_hidden": false,
-        "max_capacity": "s20e",
-        "min_cent": "s20f",
-        "name": "s210",
+        "max_capacity": "s260",
+        "min_cents": "s261",
+        "name": "s262",
         "require_approval": false,
-        "type": "s212",
-        "valid_end_at": "s213",
-        "valid_start_at": "s214"
+        "type": "s264",
+        "valid_end_at": "s265",
+        "valid_start_at": "s266"
       }
+    }
+  },
+  "requests": {
+    "POST /v1/events/ticket-types/create": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "GET /v1/events/ticket-types/list": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "GET /v1/events/ticket-types/get": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "POST /v1/events/ticket-types/delete": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "POST /v1/events/ticket-types/update": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
     }
   }
 }

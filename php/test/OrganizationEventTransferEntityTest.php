@@ -11,11 +11,33 @@ use Voxgig\Struct\Struct as Vs;
 
 class OrganizationEventTransferEntityTest extends TestCase
 {
+    // main.kit.test.live.strict is true (the default is true): a live
+    // request that fails, or a live test missing an input it needs,
+    // fails the test.
+    // An account with no record for a test to read skips it either way.
+    private const LIVE_STRICT = true;
+
     public function test_create_instance(): void
     {
         $testsdk = LumaSDK::test(null, null);
         $ent = $testsdk->OrganizationEventTransfer(null);
         $this->assertNotNull($ent);
+    }
+
+    public function test_validate(): void
+    {
+        $cfg = LumaConfig::shared_config();
+        if (!isset($cfg["feature"]["validate"])) {
+            $this->markTestSkipped('feature not present in this SDK: validate');
+        }
+        $client = LumaSDK::test(null, ["feature" => ["validate" => ["active" => true]]]);
+        $err = null;
+        try {
+            $client->OrganizationEventTransfer(null)->create(["calendar_id" => 1, "event_id" => 'x'], null);
+        } catch (\Throwable $e) {
+            $err = $e;
+        }
+        $this->assertSame('validate_failed', $err->sdk_code ?? null);
     }
 
     public function test_basic_flow(): void
@@ -30,12 +52,6 @@ class OrganizationEventTransferEntityTest extends TestCase
                 return;
             }
         }
-        // The basic flow consumes synthetic IDs from the fixture. In live mode
-        // without an *_ENTID env override, those IDs hit the live API and 4xx.
-        if (!empty($setup["synthetic_only"])) {
-            $this->markTestSkipped("live entity test uses synthetic IDs from fixture — set LUMA_TEST_ORGANIZATION_EVENT_TRANSFER_ENTID JSON to run live");
-            return;
-        }
         $client = $setup["client"];
 
         // CREATE
@@ -44,7 +60,7 @@ class OrganizationEventTransferEntityTest extends TestCase
             Vs::getpath($setup["data"], "new.organization_event_transfer"), "organization_event_transfer_ref01"));
 
         $organization_event_transfer_ref01_data_result = $organization_event_transfer_ref01_ent->create($organization_event_transfer_ref01_data, null);
-        $organization_event_transfer_ref01_data = Helpers::to_map($organization_event_transfer_ref01_data_result);
+        $organization_event_transfer_ref01_data = Helpers::to_map(is_object($organization_event_transfer_ref01_data_result) && method_exists($organization_event_transfer_ref01_data_result, 'data_get') ? $organization_event_transfer_ref01_data_result->data_get() : $organization_event_transfer_ref01_data_result);
         $this->assertNotNull($organization_event_transfer_ref01_data);
 
     }
@@ -69,9 +85,8 @@ function organization_event_transfer_basic_setup($extra)
         $idmap[$k] = strtoupper($k);
     }
 
-    // Detect ENTID env override before envOverride consumes it. When live
-    // mode is on without a real override, the basic test runs against synthetic
-    // IDs from the fixture and 4xx's. Surface this so the test can skip.
+    // Whether *_ENTID supplied the idmap, read before env_override consumes
+    // it: without it, the ids a live flow binds are the fixture's synthetic ones.
     $entid_env_raw = getenv("LUMA_TEST_ORGANIZATION_EVENT_TRANSFER_ENTID");
     $idmap_overridden = $entid_env_raw !== false && str_starts_with(trim($entid_env_raw), "{");
 
@@ -79,7 +94,7 @@ function organization_event_transfer_basic_setup($extra)
         "LUMA_TEST_ORGANIZATION_EVENT_TRANSFER_ENTID" => $idmap,
         "LUMA_TEST_LIVE" => "FALSE",
         "LUMA_TEST_EXPLAIN" => "FALSE",
-        "LUMA_APIKEY" => "NONE",
+        "LUMA_APIKEY" => "",
     ]);
 
     $idmap_resolved = Helpers::to_map(
@@ -90,12 +105,27 @@ function organization_event_transfer_basic_setup($extra)
 
     if ($env["LUMA_TEST_LIVE"] === "TRUE") {
         $merged_opts = Vs::merge([
+            // FIRST, so the generated fields below win: sdk-test-control.json's
+            // test.client.options adds to the live client, it does not redirect it.
+            Runner::live_client_options(),
             [
                 "apikey" => $env["LUMA_APIKEY"],
             ],
-            $extra ?? [],
+            // ismap, not a plain "?? []" default: an empty PHP array is a
+            // LIST, and a non-map later entry REPLACES the accumulated map in
+            // merge - so the no-extras call discarded live_client_options()
+            // and the apikey/server map above it.
+            Vs::ismap($extra) ? $extra : new \stdClass(),
         ]);
-        $client = new LumaSDK(Helpers::to_map($merged_opts));
+        // "?? []" because merge legitimately answers with a stdClass when every
+        // contributing entry is an EMPTY map - an SDK with no apikey and no
+        // server variables generates an empty middle entry, so that is the
+        // common case, not the edge one. to_map returns null for a non-array by
+        // design, and the constructor takes a non-nullable array, so without the
+        // fallback every such SDK died on "must be of type array, null given"
+        // the moment live mode was switched on. Offline mode never reaches this
+        // branch, which is why the offline suite stayed green.
+        $client = new LumaSDK(Helpers::to_map($merged_opts) ?? []);
     }
 
     $live = $env["LUMA_TEST_LIVE"] === "TRUE";

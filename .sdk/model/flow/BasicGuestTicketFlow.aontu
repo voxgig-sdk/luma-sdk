@@ -7,15 +7,15 @@ main: kit: flow: BasicGuestTicketFlow:
   name: "BasicGuestTicketFlow",
   step: [
     {
-      input: {
+      i: {
         ref: "guest_ticket_ref01",
         srcdatavar: "guest_ticket_ref01_data",
         suffix: "_up0",
         textfield: "event_id"
       }
 
-      op: "update",
-      spec: [
+      o: "update",
+      s: [
         {
           apply: "TextFieldMark",
           def: {

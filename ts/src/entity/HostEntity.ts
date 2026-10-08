@@ -21,7 +21,6 @@ import type {
   HostRemoveMatch,
 } from '../LumaTypes'
 
-// TODO: needs Entity superclass
 class HostEntity extends LumaEntityBase<Host> {
 
   constructor(client: LumaSDK, entopts: any) {
@@ -40,13 +39,14 @@ class HostEntity extends LumaEntityBase<Host> {
 
 
 
-  async create(this: any, reqdata?: HostCreateData, ctrl?: Control): Promise<Host> {
+  async create(this: any, reqdata?: HostCreateData, ctrl?: Control): Promise<HostEntity> {
 
     const utility = this._utility
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -126,12 +126,20 @@ class HostEntity extends LumaEntityBase<Host> {
         }
       }
 
-      return done(ctx)
+      const out = done(ctx)
+
+      return (ctx.result && ctx.result.ok) ? this : out
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -140,7 +148,7 @@ class HostEntity extends LumaEntityBase<Host> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<Host> return stays clean under strict null checks.
+        // Promise<HostEntity> return stays clean under strict null checks.
         return undefined as any
       }
     }
@@ -148,14 +156,15 @@ class HostEntity extends LumaEntityBase<Host> {
 
 
 
-  async update(this: any, reqdata?: HostUpdateData, ctrl?: Control): Promise<Host> {
+  async update(this: any, reqdata?: HostUpdateData, ctrl?: Control): Promise<HostEntity> {
 
     const utility = this._utility
 
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -240,12 +249,20 @@ class HostEntity extends LumaEntityBase<Host> {
         }
       }
 
-      return done(ctx)
+      const out = done(ctx)
+
+      return (ctx.result && ctx.result.ok) ? this : out
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -254,7 +271,7 @@ class HostEntity extends LumaEntityBase<Host> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<Host> return stays clean under strict null checks.
+        // Promise<HostEntity> return stays clean under strict null checks.
         return undefined as any
       }
     }
@@ -262,14 +279,18 @@ class HostEntity extends LumaEntityBase<Host> {
 
 
 
-  async remove(this: any, reqmatch?: HostRemoveMatch, ctrl?: Control): Promise<Host> {
+
+  async remove(
+    this: any, reqmatch?: HostRemoveMatch, ctrl?: Control,
+  ): Promise<HostEntity> {
 
     const utility = this._utility
 
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -354,12 +375,25 @@ class HostEntity extends LumaEntityBase<Host> {
         }
       }
 
-      return done(ctx)
+      const out = done(ctx)
+
+      if (ctx.result && ctx.result.ok) {
+        this.markDeleted()
+        return this
+      }
+
+      return out
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -368,7 +402,7 @@ class HostEntity extends LumaEntityBase<Host> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<Host> return stays clean under strict null checks.
+        // Promise<HostEntity> return stays clean under strict null checks.
         return undefined as any
       }
     }

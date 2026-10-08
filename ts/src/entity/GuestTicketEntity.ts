@@ -19,7 +19,6 @@ import type {
   GuestTicketUpdateData,
 } from '../LumaTypes'
 
-// TODO: needs Entity superclass
 class GuestTicketEntity extends LumaEntityBase<GuestTicket> {
 
   constructor(client: LumaSDK, entopts: any) {
@@ -39,14 +38,15 @@ class GuestTicketEntity extends LumaEntityBase<GuestTicket> {
 
 
 
-  async update(this: any, reqdata?: GuestTicketUpdateData, ctrl?: Control): Promise<GuestTicket> {
+  async update(this: any, reqdata?: GuestTicketUpdateData, ctrl?: Control): Promise<GuestTicketEntity> {
 
     const utility = this._utility
 
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -131,12 +131,20 @@ class GuestTicketEntity extends LumaEntityBase<GuestTicket> {
         }
       }
 
-      return done(ctx)
+      const out = done(ctx)
+
+      return (ctx.result && ctx.result.ok) ? this : out
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -145,11 +153,12 @@ class GuestTicketEntity extends LumaEntityBase<GuestTicket> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<GuestTicket> return stays clean under strict null checks.
+        // Promise<GuestTicketEntity> return stays clean under strict null checks.
         return undefined as any
       }
     }
   }
+
 
 
 

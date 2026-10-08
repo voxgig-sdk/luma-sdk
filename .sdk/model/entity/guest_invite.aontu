@@ -4,23 +4,36 @@ main: kit: entity: guest_invite: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "event_id"
-      req: true
-      type: "`$STRING`"
+  fields: {
+    event_id: {
+      h: "Event Id"
+      n: "event_id"
+      r: true
+      sh: "Event ID, this usually starts with evt-"
+      t: "`$STRING`"
     }
-    {
-      name: "guest"
-      req: true
-      type: "`$ARRAY`"
+    guests: {
+      h: "Guests"
+      n: "guests"
+      r: true
+      sh: "Information about the guests you want to invite to the event."
+      t: "`$ARRAY`"
     }
-    {
-      name: "message"
-      req: false
-      type: "`$ANY`"
+    message: {
+      h: "Message"
+      n: "message"
+      r: false
+      sh: "Personalize the message that will be included in the invite."
+      t: "`$ANY`"
     }
-  ]
+    skipped: {
+      h: "Skipped"
+      n: "skipped"
+      r: true
+      sh: "Guests that won't be added because they unsubscribed from your calendar, were removed or blocked by a calendar admin, or there is a block between you and them."
+      t: "`$ARRAY`"
+    }
+  }
 
   name: "guest_invite"
   op: {
@@ -28,15 +41,37 @@ main: kit: entity: guest_invite: {
       name: "create"
       points: [
         {
-          method: "POST"
-          orig: "/v1/events/guests/send-invites"
-          parts: [
-            "v1"
-            "events"
+          bf: [
+            "event_id"
             "guests"
-            "send-invites"
+            "message"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/events/guests/send-invites"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/events/guests/send-invites"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "guests"
+            }
+            {
+              lit: "send-invites"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }

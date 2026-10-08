@@ -4,38 +4,76 @@ main: kit: entity: calendar_admin: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "avatar_url"
-      req: true
-      type: "`$STRING`"
+  fields: {
+    avatar_url: {
+      h: "Avatar Url"
+      n: "avatar_url"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "email"
-      req: true
-      type: "`$STRING`"
+    email: {
+      h: "Email"
+      n: "email"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "first_name"
-      req: true
-      type: "`$ANY`"
+    emails: {
+      h: "Emails"
+      n: "emails"
+      r: true
+      sh: "Emails of the people to make admins."
+      t: "`$ARRAY`"
     }
-    {
-      name: "id"
-      req: true
-      type: "`$STRING`"
+    entries: {
+      h: "Entries"
+      n: "entries"
+      r: true
+      sh: "All of the calendar's admins after the add."
+      t: "`$ARRAY`"
     }
-    {
-      name: "last_name"
-      req: true
-      type: "`$ANY`"
+    first_name: {
+      h: "First Name"
+      n: "first_name"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "name"
-      req: true
-      type: "`$STRING`"
+    id: {
+      h: "Id"
+      n: "id"
+      r: true
+      t: "`$STRING`"
     }
-  ]
+    last_name: {
+      h: "Last Name"
+      n: "last_name"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
+    }
+    name: {
+      h: "Name"
+      n: "name"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
+    }
+  }
 
   id: {
     field: "id"
@@ -44,19 +82,75 @@ main: kit: entity: calendar_admin: {
 
   name: "calendar_admin"
   op: {
+    create: {
+      name: "create"
+      points: [
+        {
+          bf: [
+            "emails"
+          ]
+          co: {
+            id: "POST /v1/calendars/admins/add"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/calendars/admins/add"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "admins"
+            }
+            {
+              lit: "add"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body`"
+          }
+        }
+      ]
+    }
     list: {
       name: "list"
       points: [
         {
-          method: "GET"
-          orig: "/v1/calendars/admins/list"
-          parts: [
-            "v1"
-            "calendars"
-            "admins"
-            "list"
+          co: {
+            id: "GET /v1/calendars/admins/list"
+            source: "openapi3"
+            version: 2
+          }
+          m: "GET"
+          o: "/v1/calendars/admins/list"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "admins"
+            }
+            {
+              lit: "list"
+            }
           ]
-          transform: {
+          t: {
             req: "`reqdata`"
             res: "`body.entries`"
           }

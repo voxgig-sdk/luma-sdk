@@ -1,10 +1,14 @@
 # luma-mcp
 
 [MCP](https://modelcontextprotocol.io) server exposing the Luma SDK as
-two agent tools — `luma_list` and `luma_load` — built on the
+2 agent tools, `luma_list` and `luma_load`, built on the
 [official Go MCP SDK](https://github.com/modelcontextprotocol/go-sdk) and the
 sibling Go SDK at `../go`. Runs over **stdio** (default, for spawnable installs)
 or **streamable HTTP** (one shared server for several agents).
+
+The server only reads. Create, update, patch and remove become tools too when the
+SDK's own model sets `main: kit: target: 'go-mcp': tool: write: true`; they are off by default, as an agent calling
+them changes the API's data.
 
 ## Examples
 
@@ -13,7 +17,7 @@ or **streamable HTTP** (one shared server for several agents).
 make build
 
 # 2. Provide credentials via the environment
-export LUMA_APIKEY=your-luma-api-key
+export LUMA_APIKEY=sk_live_xxx
 
 # 3a. Install into Claude Code over stdio (most common)
 claude mcp add --scope user luma \
@@ -28,10 +32,9 @@ Tool-call arguments (what an agent sends):
 ```jsonc
 // luma_list: first page of records
 { "entity": "calendar_admin" }
-{ "entity": "calendar_admin", "query": { } }
 
-// luma_load: one record by id
-{ "entity": "calendar", "query": { "id": 1 } }
+// luma_load: one record
+{ "entity": "calendar", "query": { "id": "example_id" } }
 ```
 
 > The rest of this guide follows the [Diátaxis](https://diataxis.fr) framework:
@@ -49,7 +52,7 @@ Tool-call arguments (what an agent sends):
 2. **Set your API key:**
 
    ```sh
-   export LUMA_APIKEY=your-luma-api-key
+   export LUMA_APIKEY=sk_live_xxx
    ```
 
 3. **Install it into Claude Code** (stdio transport):
@@ -59,8 +62,8 @@ Tool-call arguments (what an agent sends):
      -- "$PWD"/dist/*/luma-mcp -transport stdio
    ```
 
-4. **Restart Claude Code.** The `luma_list` and `luma_load` tools now appear
-   in new sessions. Ask the agent to *"list calendar_admin using luma"*
+4. **Restart Claude Code.** The `luma_list` and `luma_load` tools now appear in new
+   sessions. Ask the agent to *"list calendar_admin using luma"*
    and it calls `luma_list` with `{"entity":"calendar_admin"}`.
 
 ## How-to guides
@@ -70,7 +73,7 @@ Tool-call arguments (what an agent sends):
 Configuration is read from the environment — nothing is written to disk:
 
 ```sh
-export LUMA_APIKEY=your-luma-api-key            # API key
+export LUMA_APIKEY=sk_live_xxx            # API key
 export LUMA_BASE=https://api.example.com  # optional: override the API base URL
 ```
 
@@ -88,8 +91,8 @@ default) spawns a fresh process per client.
 
 ### Call the `luma_list` tool
 
-Args: `entity` (required), `query` (optional filter map). Returns the first
-page of records as JSON:
+Args: `entity` (required), `query` (optional: optional filter map; omit it for the first page).
+Returns the first page of records as JSON:
 
 ```jsonc
 { "entity": "calendar_admin" }
@@ -97,11 +100,19 @@ page of records as JSON:
 
 ### Call the `luma_load` tool
 
-Args: `entity` (required), `query` = `{"id":N}` (required). Returns the single
-record as JSON:
+Args: `entity` (required), `query` (required: match map naming the record, such as {"id":1}).
+Returns the record as JSON:
 
 ```jsonc
-{ "entity": "calendar", "query": { "id": 1 } }
+{ "entity": "calendar", "query": { "id": "example_id" } }
+```
+
+### Turn on the write tools
+
+In the SDK's own model (`.sdk/model/sdk.aontu`), then regenerate:
+
+```
+main: kit: target: 'go-mcp': tool: write: true
 ```
 
 ### Cross-compile release binaries
@@ -115,25 +126,28 @@ make build-all   # linux/darwin/windows x amd64/arm64, under dist/<os>-<arch>/
 
 ### Tools
 
-| Tool | Args | Returns |
-|------|------|---------|
-| `luma_list` | `entity` (required), `query` (optional map) | First page of records as JSON |
-| `luma_load` | `entity` (required), `query` = `{id:N}` | Single record as JSON |
+| Tool | Args | Returns | MCP hints |
+|------|------|---------|-----------|
+| `luma_list` | `entity`, `query` (optional map) | The first page of records as JSON | read-only |
+| `luma_load` | `entity`, `query` (required map) | The record as JSON | read-only |
 
 On error, a tool returns an MCP error result (`isError: true`) whose text is the
 failure message (e.g. unknown entity, or an API error).
 
-### `Args` schema
+### Entities
 
-Both tools take the same argument object:
+Each tool takes as its `entity` argument one of the entities that has its
+operation, of the 34 the SDK has:
 
-| Field | Type | Notes |
-|-------|------|-------|
-| `entity` | string | One of the 31 supported entities (see below). |
-| `query` | object | Optional match map. `{"id":N}` for load; omit or `{}` for list. |
+| Tool | Entities |
+|------|----------|
+| `luma_list` | calendar_admin, calendar_coupon, calendar_event, contact, contact_tag, cover_image, event_blast, event_coupon, event_tag, guest, membership_tier, organization_admin, organization_calendar, organization_event, place, ticket_type, webhook |
+| `luma_load` | calendar, calendar_event, entity_lookup, event, event_blast, guest, ticket_type, user, webhook |
 
-JSON schemas are emitted by the SDK from the `Args` struct's `json` /
-`jsonschema` tags — no schema is hand-written.
+JSON schemas are emitted by the SDK from each tool's argument struct's
+`json` / `jsonschema` tags — no schema is hand-written. Each tool's
+`entity` is an `enum` of the entities in its row, so the server refuses
+any other before it runs a call.
 
 ### Transports & flags
 
@@ -148,12 +162,6 @@ JSON schemas are emitted by the SDK from the `Args` struct's `json` /
 |----------|---------|
 | `LUMA_APIKEY` | API key sent with every request. |
 | `LUMA_BASE` | Optional override of the API base URL. |
-
-### Entities
-
-The 31 entities valid as the `entity` argument:
-
-calendar | calendar_admin | calendar_coupon | calendar_event | calendar_event_approval | calendar_event_rejection | contact | contact_block | contact_restore | contact_tag | contact_tag_assignment | entity_lookup | event | event_cancel_request | event_coupon | event_tag | event_tag_assignment | guest | guest_invite | guest_ticket | host | image_upload | member | membership_tier | organization_admin | organization_calendar | organization_event | organization_event_transfer | ticket_type | user | webhook
 
 ### Smoke test via HTTP (raw JSON-RPC)
 
@@ -173,7 +181,7 @@ curl -sN -X POST http://localhost:18080 \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
   -H "Mcp-Session-Id: $SESSION" \
-  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"luma_load","arguments":{"entity":"calendar","query":{"id":1}}}}'
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"luma_list","arguments":{"entity":"calendar_admin"}}}'
 ```
 
 ## Explanation
@@ -181,9 +189,10 @@ curl -sN -X POST http://localhost:18080 \
 ### How tools map to the SDK
 
 `main.go` builds the SDK client (configured from the environment) and registers
-two tools. Each dispatches on the `entity` argument to the matching entity in
-the sibling Go SDK at `../go`, calls `List` or `Load`, unwraps the `Entity`
-wrappers to plain data, and returns it as pretty-printed JSON.
+one tool per operation the SDK's entities have. Each dispatches on the
+`entity` argument to the matching entity in the sibling Go SDK at `../go`,
+calls its operation, unwraps the `Entity` wrappers to plain data, and returns
+it as pretty-printed JSON.
 
 ### Why two transports
 
@@ -193,9 +202,10 @@ that many agents can share — handy for a long-lived deployment.
 
 ### Schema generation
 
-The input schema is derived from the `Args` Go struct's `json` / `jsonschema`
-tags at registration time, so the advertised tool schema can never drift from
-the code that consumes it.
+The input schema is derived from each tool's argument struct's `json` /
+`jsonschema` tags at registration time, so the advertised tool schema can
+never drift from the code that consumes it. The `entity` enum comes from the
+same list the tool is registered for.
 
 ## Generated by
 

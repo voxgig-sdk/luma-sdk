@@ -7,11 +7,11 @@ main: kit: flow: BasicOrganizationEventTransferFlow:
   name: "BasicOrganizationEventTransferFlow",
   step: [
     {
-      input: {
+      i: {
         ref: "organization_event_transfer_ref01"
       }
 
-      op: "create"
+      o: "create"
     }
   ],
   "key$": "BasicOrganizationEventTransferFlow"

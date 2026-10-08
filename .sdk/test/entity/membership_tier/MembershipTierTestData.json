@@ -2,36 +2,51 @@
   "existing": {
     "membership_tier": {
       "MEMBERSHIP_TIER00": {
-        "access_info": "s32",
-        "description": "s33",
+        "access_info": "s46",
+        "description": "s47",
         "id": "MEMBERSHIP_TIER00",
-        "name": "s35",
-        "tint_color": "s36"
+        "is_hidden": false,
+        "name": "s4a",
+        "registration_questions": [],
+        "tint_color": "s4c"
       },
       "MEMBERSHIP_TIER01": {
-        "access_info": "s64",
-        "description": "s65",
+        "access_info": "s8c",
+        "description": "s8d",
         "id": "MEMBERSHIP_TIER01",
-        "name": "s67",
-        "tint_color": "s68"
+        "is_hidden": false,
+        "name": "s90",
+        "registration_questions": [],
+        "tint_color": "s92"
       },
       "MEMBERSHIP_TIER02": {
-        "access_info": "s96",
-        "description": "s97",
+        "access_info": "sd2",
+        "description": "sd3",
         "id": "MEMBERSHIP_TIER02",
-        "name": "s99",
-        "tint_color": "s9a"
+        "is_hidden": false,
+        "name": "sd6",
+        "registration_questions": [],
+        "tint_color": "sd8"
       }
     }
   },
   "new": {
     "membership_tier": {
       "membership_tier_ref01": {
-        "access_info": "sc8",
-        "description": "sc9",
-        "name": "scb",
-        "tint_color": "scc"
+        "access_info": "s118",
+        "description": "s119",
+        "is_hidden": false,
+        "name": "s11c",
+        "registration_questions": [],
+        "tint_color": "s11e"
       }
+    }
+  },
+  "requests": {
+    "GET /v1/memberships/tiers/list": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
     }
   }
 }

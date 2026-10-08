@@ -3,26 +3,26 @@
     "contact_tag_assignment": {
       "CONTACT_TAG_ASSIGNMENT00": {
         "applied_count": 50,
-        "email": [],
+        "emails": [],
         "skipped_count": 52,
         "tag": "s35",
-        "user_id": "USER01",
+        "user_ids": [],
         "id": "CONTACT_TAG_ASSIGNMENT00"
       },
       "CONTACT_TAG_ASSIGNMENT01": {
         "applied_count": 100,
-        "email": [],
+        "emails": [],
         "skipped_count": 102,
         "tag": "s67",
-        "user_id": "USER01",
+        "user_ids": [],
         "id": "CONTACT_TAG_ASSIGNMENT01"
       },
       "CONTACT_TAG_ASSIGNMENT02": {
         "applied_count": 150,
-        "email": [],
+        "emails": [],
         "skipped_count": 152,
         "tag": "s99",
-        "user_id": "USER01",
+        "user_ids": [],
         "id": "CONTACT_TAG_ASSIGNMENT02"
       }
     }
@@ -31,11 +31,23 @@
     "contact_tag_assignment": {
       "contact_tag_assignment_ref01": {
         "applied_count": 200,
-        "email": [],
+        "emails": [],
         "skipped_count": 202,
         "tag": "scb",
-        "user_id": "USER01"
+        "user_ids": []
       }
+    }
+  },
+  "requests": {
+    "POST /v1/calendars/contact-tags/apply": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "POST /v1/calendars/contact-tags/unapply": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
     }
   }
 }

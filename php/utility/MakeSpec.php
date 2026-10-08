@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 // Luma SDK utility: make_spec
 
+require_once __DIR__ . '/Graphql.php';
+require_once __DIR__ . '/PrepareMethod.php';
+
 require_once __DIR__ . '/../core/Spec.php';
 
 class LumaMakeSpec
@@ -10,6 +13,11 @@ class LumaMakeSpec
     public static function call(LumaContext $ctx): array
     {
         if (isset($ctx->out['spec'])) {
+            // A PreSpec hook (validate) rejects the operation by placing its
+            // error here; the pipeline raises it, and ctx->spec stays a spec.
+            if ($ctx->out['spec'] instanceof \Throwable) {
+                return [null, $ctx->out['spec']];
+            }
             $ctx->spec = $ctx->out['spec'];
             return [$ctx->spec, null];
         }
@@ -35,27 +43,61 @@ class LumaMakeSpec
             'suffix' => $suffix, 'step' => 'start',
         ]);
 
-        $ctx->spec->method = ($utility->prepare_method)($ctx);
+        // prepare_method answers null for an op name outside the convention
+        // (mirrors the ts reference, where methodMap[key] is undefined) -
+        // which then fails the allow check below, never a TypeError and
+        // never a silently-allowed empty method.
+        $method = ($utility->prepare_method)($ctx);
 
-        $allow_method = \Voxgig\Struct\Struct::getpath($options, 'allow.method') ?? '';
-        if (strpos($allow_method, $ctx->spec->method) === false) {
+        $allow_method = \Voxgig\Struct\Struct::getpath($options, 'allow.method');
+        if (!LumaPrepareMethod::allowed($allow_method, $method)) {
+            $shown = is_string($method) ? $method : '';
+            $list = is_string($allow_method) ? $allow_method : '';
             return [null, $ctx->make_error('spec_method_allow',
-                "Method \"{$ctx->spec->method}\" not allowed by SDK option allow.method value: \"{$allow_method}\"")];
+                "Method \"{$shown}\" not allowed by SDK option allow.method value: \"{$list}\"")];
         }
+        $ctx->spec->method = $method;
 
         $ctx->spec->params = ($utility->prepare_params)($ctx);
         $ctx->spec->query = ($utility->prepare_query)($ctx);
         $ctx->spec->headers = ($utility->prepare_headers)($ctx);
-        $ctx->spec->body = ($utility->prepare_body)($ctx);
-        $ctx->spec->path = ($utility->prepare_path)($ctx);
+
+        if ('graphql' === \Voxgig\Struct\Struct::getprop($point, 'kind')) {
+            // GraphQL addresses one endpoint: no path parts, no query
+            // string, and the body carries the operation. prepare_body is
+            // skipped deliberately — it only emits a body for data-input
+            // ops, whereas every GraphQL op posts one, including
+            // load/list/remove.
+            $ctx->spec->body = ($utility->graphql_body)($ctx);
+            $ctx->spec->path = '';
+            // prepare_query already copied the op's match arguments into
+            // the query string. Those same values are bound as operation
+            // variables, so leaving them would send /graphql?id=i1.
+            $ctx->spec->query = [];
+            $ctx->spec->headers['content-type'] = LumaGraphql::CONTENT_TYPE;
+        } else {
+            $ctx->spec->body = ($utility->prepare_body)($ctx);
+            $ctx->spec->path = ($utility->prepare_path)($ctx);
+        }
 
         if ($ctx->ctrl->explain) {
             $ctx->ctrl->explain['spec'] = $ctx->spec;
         }
 
+        // Whatever prepare_auth sets in the query, under whichever name, is
+        // the credential; a key it leaves as it was is the caller's.
+        $query = $ctx->spec->query;
+
         [$spec, $err] = ($utility->prepare_auth)($ctx);
         if ($err) {
             return [null, $err];
+        }
+
+        $spec->authquery = [];
+        foreach ($spec->query as $key => $val) {
+            if (!array_key_exists($key, $query) || $query[$key] !== $val) {
+                $spec->authquery[] = $key;
+            }
         }
 
         $ctx->spec = $spec;

@@ -33,5 +33,12 @@
         "is_paid": false
       }
     }
+  },
+  "requests": {
+    "POST /v1/events/cancel/request": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
   }
 }

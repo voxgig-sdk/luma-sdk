@@ -7,16 +7,16 @@ main: kit: flow: BasicTicketTypeFlow:
   name: "BasicTicketTypeFlow",
   step: [
     {
-      input: {
+      i: {
         ref: "ticket_type_ref01"
       }
 
-      op: "create"
+      o: "create"
     }
 
     {
-      op: "list",
-      valid: [
+      o: "list",
+      v: [
         {
           apply: "ItemExists",
           def: {
@@ -27,15 +27,15 @@ main: kit: flow: BasicTicketTypeFlow:
     }
 
     {
-      input: {
+      i: {
         ref: "ticket_type_ref01",
         srcdatavar: "ticket_type_ref01_data",
         suffix: "_up0",
         textfield: "description"
       }
 
-      op: "update",
-      spec: [
+      o: "update",
+      s: [
         {
           apply: "TextFieldMark",
           def: {
@@ -46,14 +46,14 @@ main: kit: flow: BasicTicketTypeFlow:
     }
 
     {
-      input: {
+      i: {
         ref: "ticket_type_ref01",
         srcdatavar: "ticket_type_ref01_data",
         suffix: "_dt0"
       }
 
-      op: "load",
-      valid: [
+      o: "load",
+      v: [
         {
           apply: "TextFieldMark",
           def: {
@@ -64,21 +64,21 @@ main: kit: flow: BasicTicketTypeFlow:
     }
 
     {
-      input: {
+      i: {
         ref: "ticket_type_ref01",
         suffix: "_rm0"
       }
 
-      op: "remove"
+      o: "remove"
     }
 
     {
-      input: {
+      i: {
         suffix: "_rt0"
       }
 
-      op: "list",
-      valid: [
+      o: "list",
+      v: [
         {
           apply: "ItemNotExists",
           def: {

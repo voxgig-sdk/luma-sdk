@@ -16,6 +16,13 @@ import (
 	vs "github.com/voxgig-sdk/luma-sdk/go/utility/struct"
 )
 
+// main.kit.test.live.strict is true (the default is true): a live
+// request that fails, or a live test missing an input it needs,
+// fails the test.
+// An account with no record for a test to read skips it either way.
+const guest_ticketEntityLiveStrict = true
+
+
 func TestGuestTicketEntity(t *testing.T) {
 	t.Run("instance", func(t *testing.T) {
 		testsdk := sdk.TestSDK(nil, nil)
@@ -25,7 +32,21 @@ func TestGuestTicketEntity(t *testing.T) {
 		}
 	})
 
-	t.Run("basic", func(t *testing.T) {
+	t.Run("validate", func(t *testing.T) {
+		if !fhHasFeature("validate") {
+			t.Skip("feature not present in this SDK: validate")
+		}
+		client := sdk.TestSDK(nil, map[string]any{
+			"feature": map[string]any{"validate": map[string]any{"active": true}},
+		})
+		_, err := client.GuestTicket(nil).Update(map[string]any{"event_id": 1}, nil)
+		if sdkerr, ok := err.(*core.LumaError); !ok || "validate_failed" != sdkerr.Code {
+			t.Fatalf("expected validate_failed, got %v", err)
+		}
+	})
+
+	t.Run("basic", func(tt *testing.T) {
+		var t testing.TB = tt
 		setup := guest_ticketBasicSetup(nil)
 		// Per-op sdk-test-control.json skip — basic test exercises a flow
 		// with multiple ops; skipping any op skips the whole flow.
@@ -42,16 +63,10 @@ func TestGuestTicketEntity(t *testing.T) {
 				return
 			}
 		}
-		// The basic flow consumes synthetic IDs from the fixture. In live mode
-		// without an *_ENTID env override, those IDs hit the live API and 4xx.
-		if setup.syntheticOnly {
-			t.Skip("live entity test uses synthetic IDs from fixture — set LUMA_TEST_GUEST_TICKET_ENTID JSON to run live")
-			return
-		}
 		client := setup.client
 
 		// Bootstrap entity data from existing test data (no create step in flow).
-		guestTicketRef01DataRaw := vs.Items(core.ToMapAny(vs.GetPath("existing.guest_ticket", setup.data)))
+		guestTicketRef01DataRaw := vs.Items(core.ToMapAny(vs.GetPath(setup.data, "existing.guest_ticket")))
 		var guestTicketRef01Data map[string]any
 		if len(guestTicketRef01DataRaw) > 0 {
 			guestTicketRef01Data = core.ToMapAny(guestTicketRef01DataRaw[0][1])
@@ -73,7 +88,7 @@ func TestGuestTicketEntity(t *testing.T) {
 		if err != nil {
 			t.Fatalf("update failed: %v", err)
 		}
-		guestTicketRef01ResdataUp0 := core.ToMapAny(guestTicketRef01ResdataUp0Result)
+		guestTicketRef01ResdataUp0 := core.ToMapAny(entityData(guestTicketRef01ResdataUp0Result))
 		if guestTicketRef01ResdataUp0 == nil {
 			t.Fatal("expected update result to be a map")
 		}
@@ -108,7 +123,7 @@ func guest_ticketBasicSetup(extra map[string]any) *entityTestSetup {
 	client := sdk.TestSDK(options, extra)
 
 	// Generate idmap via transform, matching TS pattern.
-	idmap := vs.Transform(
+	idmap, _ := vs.Transform(
 		[]any{"guest_ticket01", "guest_ticket02", "guest_ticket03"},
 		map[string]any{
 			"`$PACK`": []any{"", map[string]any{
@@ -118,9 +133,8 @@ func guest_ticketBasicSetup(extra map[string]any) *entityTestSetup {
 		},
 	)
 
-	// Detect ENTID env override before envOverride consumes it. When live
-	// mode is on without a real override, the basic test runs against synthetic
-	// IDs from the fixture and 4xx's. Surface this so the test can skip.
+	// Whether *_ENTID supplied the idmap, read before envOverride consumes it:
+	// without it, the ids a live flow binds are the fixture's synthetic ones.
 	entidEnvRaw := os.Getenv("LUMA_TEST_GUEST_TICKET_ENTID")
 	idmapOverridden := entidEnvRaw != "" && strings.HasPrefix(strings.TrimSpace(entidEnvRaw), "{")
 
@@ -128,7 +142,7 @@ func guest_ticketBasicSetup(extra map[string]any) *entityTestSetup {
 		"LUMA_TEST_GUEST_TICKET_ENTID": idmap,
 		"LUMA_TEST_LIVE":      "FALSE",
 		"LUMA_TEST_EXPLAIN":   "FALSE",
-		"LUMA_APIKEY":         "NONE",
+		"LUMA_APIKEY":         "",
 	})
 
 	idmapResolved := core.ToMapAny(env["LUMA_TEST_GUEST_TICKET_ENTID"])
@@ -137,11 +151,23 @@ func guest_ticketBasicSetup(extra map[string]any) *entityTestSetup {
 	}
 
 	if env["LUMA_TEST_LIVE"] == "TRUE" {
+		// An empty map, not a nil one: Merge returns nil when its last entry
+		// is nil, and BasicSetup is normally called with no extras - so a
+		// bare nil silently discarded the apikey and server values below.
+		extraOpts := extra
+		if extraOpts == nil {
+			extraOpts = map[string]any{}
+		}
+
 		mergedOpts := vs.Merge([]any{
+			// liveClientOptions() FIRST, so the generated fields below win:
+			// sdk-test-control.json's test.client.options adds to the live
+			// client, it does not redirect it.
+			liveClientOptions(),
 			map[string]any{
 				"apikey": env["LUMA_APIKEY"],
 			},
-			extra,
+			extraOpts,
 		})
 		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
 	}

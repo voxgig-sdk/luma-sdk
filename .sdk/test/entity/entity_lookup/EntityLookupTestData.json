@@ -16,5 +16,12 @@
     "entity_lookup": {
       "entity_lookup_ref01": {}
     }
+  },
+  "requests": {
+    "GET /v1/entities/lookup": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
   }
 }

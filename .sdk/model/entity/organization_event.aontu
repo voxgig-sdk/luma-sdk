@@ -4,168 +4,285 @@ main: kit: entity: organization_event: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "api_id"
-      req: true
-      type: "`$STRING`"
+  fields: {
+    api_id: {
+      de: true
+      h: "Api Id"
+      n: "api_id"
+      r: true
+      sh: "Use `id` instead."
+      t: "`$STRING`"
     }
-    {
-      name: "calendar_api_id"
-      req: true
-      type: "`$STRING`"
+    calendar_api_id: {
+      de: true
+      h: "Calendar Api Id"
+      n: "calendar_api_id"
+      r: true
+      sh: "Use `calendar_id` instead."
+      t: "`$STRING`"
     }
-    {
-      name: "calendar_id"
-      req: true
-      type: "`$STRING`"
+    calendar_id: {
+      h: "Calendar Id"
+      n: "calendar_id"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "coordinate"
-      req: true
-      type: "`$ANY`"
+    can_register_for_multiple_tickets: {
+      h: "Can Register For Multiple Tickets"
+      n: "can_register_for_multiple_tickets"
+      r: true
+      sh: "Whether a guest can register for multiple tickets in one registration (Group Registration)."
+      t: "`$BOOLEAN`"
     }
-    {
-      name: "cover_url"
-      req: true
-      type: "`$STRING`"
+    coordinate: {
+      h: "Coordinate"
+      n: "coordinate"
+      r: true
+      sh: "Latitude and longitude of the event location."
+      t: "`$ANY`"
     }
-    {
-      name: "created_at"
-      req: true
-      type: "`$STRING`"
+    cover_url: {
+      h: "Cover Url"
+      n: "cover_url"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "display_price"
-      req: true
-      type: "`$ANY`"
+    created_at: {
+      fo: "date-time"
+      h: "Created At"
+      n: "created_at"
+      r: true
+      sh: "ISO 8601 Datetime."
+      t: "`$STRING`"
     }
-    {
-      name: "duration_interval"
-      req: true
-      type: "`$STRING`"
+    display_price: {
+      h: "Display Price"
+      n: "display_price"
+      r: true
+      sh: "The starting ticket price shown on the event card."
+      t: "`$ANY`"
     }
-    {
-      name: "end_at"
-      req: true
-      type: "`$STRING`"
+    duration_interval: {
+      h: "Duration Interval"
+      n: "duration_interval"
+      r: true
+      sh: "ISO 8601 Duration."
+      t: "`$STRING`"
     }
-    {
-      name: "feedback_email"
-      req: true
-      type: "`$OBJECT`"
+    end_at: {
+      fo: "date-time"
+      h: "End At"
+      n: "end_at"
+      r: true
+      sh: "ISO 8601 Datetime."
+      t: "`$STRING`"
     }
-    {
-      name: "geo_address_json"
-      req: true
-      type: "`$ANY`"
+    feedback_email: {
+      h: "Feedback Email"
+      n: "feedback_email"
+      r: true
+      sh: "Settings for the post-event feedback email sent to guests."
+      t: "`$OBJECT`"
     }
-    {
-      name: "geo_latitude"
-      req: true
-      type: "`$ANY`"
+    geo_address_json: {
+      h: "Geo Address Json"
+      n: "geo_address_json"
+      r: true
+      t: "`$ANY`"
     }
-    {
-      name: "geo_longitude"
-      req: true
-      type: "`$ANY`"
+    geo_latitude: {
+      de: true
+      h: "Geo Latitude"
+      n: "geo_latitude"
+      r: true
+      sh: "Use `coordinate.latitude` instead."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "id"
-      req: true
-      type: "`$STRING`"
+    geo_longitude: {
+      de: true
+      h: "Geo Longitude"
+      n: "geo_longitude"
+      r: true
+      sh: "Use `coordinate.longitude` instead."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "location_type"
-      req: true
-      type: "`$STRING`"
+    id: {
+      h: "Id"
+      n: "id"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "location_visibility"
-      req: true
-      type: "`$STRING`"
+    location_type: {
+      h: "Location Type"
+      n: "location_type"
+      r: true
+      sh: "`offline` for in-person events."
+      t: "`$STRING`"
     }
-    {
-      name: "managing_calendar"
-      req: true
-      type: "`$ARRAY`"
+    location_visibility: {
+      h: "Location Visibility"
+      n: "location_visibility"
+      r: true
+      sh: "Whether the event's address is shown to everyone or only to approved guests."
+      t: "`$STRING`"
     }
-    {
-      name: "meeting_url"
-      req: true
-      type: "`$ANY`"
+    managing_calendars: {
+      h: "Managing Calendars"
+      n: "managing_calendars"
+      r: true
+      sh: "Calendars with manage access to this event, with the event's status on each."
+      t: "`$ARRAY`"
     }
-    {
-      name: "name"
-      req: true
-      type: "`$STRING`"
+    max_capacity: {
+      h: "Max Capacity"
+      n: "max_capacity"
+      r: true
+      sh: "The maximum number of approved tickets allowed across all ticket types, as configured by the host."
+      t: [
+        "`$ONE`"
+        [
+          "`$NUMBER`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "platform"
-      req: true
-      type: "`$STRING`"
+    meeting_url: {
+      h: "Meeting Url"
+      n: "meeting_url"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "registration_open"
-      req: true
-      type: "`$BOOLEAN`"
+    name: {
+      h: "Name"
+      n: "name"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "registration_question"
-      req: false
-      type: "`$ARRAY`"
+    platform: {
+      h: "Platform"
+      n: "platform"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "require_approval"
-      req: true
-      type: "`$BOOLEAN`"
+    registration_open: {
+      h: "Registration Open"
+      n: "registration_open"
+      r: true
+      sh: "Whether the host is accepting registrations."
+      t: "`$BOOLEAN`"
     }
-    {
-      name: "spots_remaining"
-      req: true
-      type: "`$ANY`"
+    registration_questions: {
+      h: "Registration Questions"
+      n: "registration_questions"
+      r: false
+      t: "`$ARRAY`"
+      union: {
+        branches: 13
+        count: 2
+        depth: 5
+      }
     }
-    {
-      name: "start_at"
-      req: true
-      type: "`$STRING`"
+    require_approval: {
+      h: "Require Approval"
+      n: "require_approval"
+      r: true
+      sh: "`true` if registering requires host approval — i.e."
+      t: "`$BOOLEAN`"
     }
-    {
-      name: "timezone"
-      req: true
-      type: "`$STRING`"
+    spots_remaining: {
+      h: "Spots Remaining"
+      n: "spots_remaining"
+      r: true
+      sh: "Spots left before the event hits its max capacity."
+      t: [
+        "`$ONE`"
+        [
+          "`$NUMBER`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "url"
-      req: true
-      type: "`$STRING`"
+    start_at: {
+      fo: "date-time"
+      h: "Start At"
+      n: "start_at"
+      r: true
+      sh: "ISO 8601 Datetime."
+      t: "`$STRING`"
     }
-    {
-      name: "user_api_id"
-      req: true
-      type: "`$STRING`"
+    timezone: {
+      h: "Timezone"
+      n: "timezone"
+      r: true
+      sh: "IANA Timezone, e.g."
+      t: "`$STRING`"
     }
-    {
-      name: "user_id"
-      req: true
-      type: "`$STRING`"
+    url: {
+      h: "Url"
+      n: "url"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "visibility"
-      req: true
-      type: "`$STRING`"
+    user_api_id: {
+      de: true
+      h: "User Api Id"
+      n: "user_api_id"
+      r: true
+      sh: "Use `user_id` instead."
+      t: "`$STRING`"
     }
-    {
-      name: "waitlist_status"
-      req: true
-      type: "`$STRING`"
+    user_id: {
+      h: "User Id"
+      n: "user_id"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "zoom_meeting_url"
-      req: true
-      type: "`$ANY`"
+    visibility: {
+      h: "Visibility"
+      n: "visibility"
+      r: true
+      t: "`$STRING`"
     }
-  ]
+    waitlist_status: {
+      h: "Waitlist Status"
+      n: "waitlist_status"
+      r: true
+      sh: "`enabled` if the event has a waitlist."
+      t: "`$STRING`"
+    }
+    zoom_meeting_url: {
+      de: true
+      h: "Zoom Meeting Url"
+      n: "zoom_meeting_url"
+      r: true
+      sh: "Use `meeting_url` instead."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
+    }
+  }
 
   id: {
     field: "id"
@@ -178,63 +295,71 @@ main: kit: entity: organization_event: {
       name: "list"
       points: [
         {
-          args: {
+          co: {
+            id: "GET /v1/organizations/events/list"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
             query: [
               {
-                kind: "query"
-                name: "after"
-                orig: "after"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "after"
+                or: "after"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "before"
-                orig: "before"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "before"
+                or: "before"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "pagination_cursor"
-                orig: "pagination_cursor"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "pagination_cursor"
+                or: "pagination_cursor"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "pagination_limit"
-                orig: "pagination_limit"
-                reqd: false
-                type: "`$NUMBER`"
+                k: "query"
+                n: "pagination_limit"
+                or: "pagination_limit"
+                r: false
+                t: "`$NUMBER`"
               }
               {
-                kind: "query"
-                name: "sort_direction"
-                orig: "sort_direction"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "sort_direction"
+                or: "sort_direction"
+                r: false
+                t: "`$STRING`"
               }
             ]
           }
-          method: "GET"
-          orig: "/v1/organizations/events/list"
-          parts: [
-            "v1"
-            "organizations"
-            "events"
-            "list"
+          m: "GET"
+          o: "/v1/organizations/events/list"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "organizations"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "list"
+            }
           ]
-          select: {
-            exist: [
-              "after"
-              "before"
-              "pagination_cursor"
-              "pagination_limit"
-              "sort_direction"
-            ]
-          }
-          transform: {
+          t: {
             req: "`reqdata`"
             res: "`body.entries`"
           }

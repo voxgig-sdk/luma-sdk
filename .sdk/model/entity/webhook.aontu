@@ -4,50 +4,59 @@ main: kit: entity: webhook: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "created_at"
-      req: true
-      type: "`$STRING`"
+  fields: {
+    created_at: {
+      fo: "date-time"
+      h: "Created At"
+      n: "created_at"
+      r: true
+      sh: "ISO 8601 Datetime."
+      t: "`$STRING`"
     }
-    {
-      name: "event_type"
+    event_types: {
+      h: "Event Types"
+      n: "event_types"
       op: {
         update: {
           req: false
           type: "`$ARRAY`"
         }
       }
-      req: true
-      type: "`$ARRAY`"
+      r: true
+      t: "`$ARRAY`"
     }
-    {
-      name: "id"
-      req: true
-      type: "`$STRING`"
+    id: {
+      h: "Id"
+      n: "id"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "secret"
-      req: true
-      type: "`$STRING`"
+    secret: {
+      h: "Secret"
+      n: "secret"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "status"
+    status: {
+      h: "Status"
+      n: "status"
       op: {
         update: {
           req: false
           type: "`$STRING`"
         }
       }
-      req: true
-      type: "`$STRING`"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "url"
-      req: true
-      type: "`$STRING`"
+    url: {
+      fo: "starts_with"
+      h: "Url"
+      n: "url"
+      r: true
+      t: "`$STRING`"
     }
-  ]
+  }
 
   id: {
     field: "id"
@@ -60,14 +69,33 @@ main: kit: entity: webhook: {
       name: "create"
       points: [
         {
-          method: "POST"
-          orig: "/v2/webhooks/create"
-          parts: [
-            "v2"
-            "webhooks"
-            "create"
+          bf: [
+            "event_types"
+            "url"
           ]
-          transform: {
+          co: {
+            id: "POST /v2/webhooks/create"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v2/webhooks/create"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v2"
+            }
+            {
+              lit: "webhooks"
+            }
+            {
+              lit: "create"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -78,38 +106,47 @@ main: kit: entity: webhook: {
       name: "list"
       points: [
         {
-          args: {
+          co: {
+            id: "GET /v1/webhooks/list"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
             query: [
               {
-                kind: "query"
-                name: "pagination_cursor"
-                orig: "pagination_cursor"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "pagination_cursor"
+                or: "pagination_cursor"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "pagination_limit"
-                orig: "pagination_limit"
-                reqd: false
-                type: "`$NUMBER`"
+                k: "query"
+                n: "pagination_limit"
+                or: "pagination_limit"
+                r: false
+                t: "`$NUMBER`"
               }
             ]
           }
-          method: "GET"
-          orig: "/v1/webhooks/list"
-          parts: [
-            "v1"
-            "webhooks"
-            "list"
-          ]
-          select: {
-            exist: [
-              "pagination_cursor"
-              "pagination_limit"
-            ]
+          m: "GET"
+          o: "/v1/webhooks/list"
+          rs: {
+            kind: "json"
+            media: "application/json"
           }
-          transform: {
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "webhooks"
+            }
+            {
+              lit: "list"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body.entries`"
           }
@@ -120,30 +157,45 @@ main: kit: entity: webhook: {
       name: "load"
       points: [
         {
-          args: {
+          co: {
+            id: "GET /v2/webhooks/get"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
             query: [
               {
-                kind: "query"
-                name: "id"
-                orig: "id"
-                reqd: true
-                type: "`$STRING`"
+                k: "query"
+                n: "id"
+                or: "id"
+                r: true
+                t: "`$STRING`"
               }
             ]
           }
-          method: "GET"
-          orig: "/v2/webhooks/get"
-          parts: [
-            "v2"
-            "webhooks"
-            "get"
-          ]
-          select: {
+          m: "GET"
+          o: "/v2/webhooks/get"
+          q: {
             exist: [
               "id"
             ]
           }
-          transform: {
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v2"
+            }
+            {
+              lit: "webhooks"
+            }
+            {
+              lit: "get"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -154,14 +206,32 @@ main: kit: entity: webhook: {
       name: "remove"
       points: [
         {
-          method: "POST"
-          orig: "/v1/webhooks/delete"
-          parts: [
-            "v1"
-            "webhooks"
-            "delete"
+          bf: [
+            "id"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/webhooks/delete"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/webhooks/delete"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "webhooks"
+            }
+            {
+              lit: "delete"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -172,14 +242,34 @@ main: kit: entity: webhook: {
       name: "update"
       points: [
         {
-          method: "POST"
-          orig: "/v2/webhooks/update"
-          parts: [
-            "v2"
-            "webhooks"
-            "update"
+          bf: [
+            "event_types"
+            "id"
+            "status"
           ]
-          transform: {
+          co: {
+            id: "POST /v2/webhooks/update"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v2/webhooks/update"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v2"
+            }
+            {
+              lit: "webhooks"
+            }
+            {
+              lit: "update"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }

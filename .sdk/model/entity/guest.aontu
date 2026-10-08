@@ -4,144 +4,249 @@ main: kit: entity: guest: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "approval_status"
+  fields: {
+    approval_status: {
+      h: "Approval Status"
+      n: "approval_status"
       op: {
         create: {
           req: false
           type: "`$ANY`"
         }
       }
-      req: true
-      type: "`$STRING`"
+      r: true
+      sh: "Optional."
+      t: "`$STRING`"
     }
-    {
-      name: "check_in_qr_code"
-      req: true
-      type: "`$STRING`"
+    attribution_params: {
+      h: "Attribution Params"
+      n: "attribution_params"
+      r: true
+      sh: "Marketing parameters captured from the URL when the guest registered: `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, and ad click IDs such as `gclid` or `fbclid`."
+      t: "`$ANY`"
     }
-    {
-      name: "eth_address"
-      req: true
-      type: "`$ANY`"
+    check_in_qr_code: {
+      h: "Check In Qr Code"
+      n: "check_in_qr_code"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "event_id"
-      req: true
-      type: "`$STRING`"
+    eth_address: {
+      h: "Eth Address"
+      n: "eth_address"
+      r: true
+      t: "`$ANY`"
     }
-    {
-      name: "event_ticket"
-      req: true
-      type: "`$ARRAY`"
+    event_id: {
+      h: "Event Id"
+      n: "event_id"
+      r: true
+      sh: "Event ID, this usually starts with evt-"
+      t: "`$STRING`"
     }
-    {
-      name: "event_ticket_order"
-      req: true
-      type: "`$ARRAY`"
+    event_ticket_orders: {
+      h: "Event Ticket Orders"
+      n: "event_ticket_orders"
+      r: true
+      sh: "Detailed ticket orders for this guest."
+      t: "`$ARRAY`"
     }
-    {
-      name: "guest"
-      req: true
-      type: "`$ARRAY`"
+    event_tickets: {
+      h: "Event Tickets"
+      n: "event_tickets"
+      r: true
+      t: "`$ARRAY`"
     }
-    {
-      name: "guest_id"
-      req: true
-      type: "`$STRING`"
+    guest_id: {
+      h: "Guest Id"
+      n: "guest_id"
+      r: true
+      sh: "Guest identifier — the guest ID (gst-), a ticket key, a guest key (g-), or the user's email."
+      t: "`$STRING`"
     }
-    {
-      name: "id"
-      req: true
-      type: "`$STRING`"
+    guests: {
+      h: "Guests"
+      n: "guests"
+      r: true
+      t: "`$ARRAY`"
+      union: {
+        branches: 4
+        count: 1
+        depth: 8
+      }
     }
-    {
-      name: "invited_at"
-      req: true
-      type: "`$ANY`"
+    id: {
+      h: "Id"
+      n: "id"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "joined_at"
-      req: true
-      type: "`$ANY`"
+    invited_at: {
+      h: "Invited At"
+      n: "invited_at"
+      r: true
+      sh: "When the guest was invited to the event."
+      t: "`$ANY`"
     }
-    {
-      name: "message"
-      req: false
-      type: "`$ANY`"
+    joined_at: {
+      h: "Joined At"
+      n: "joined_at"
+      r: true
+      sh: "When the guest first clicked the virtual join link (luma.com/join/...)."
+      t: "`$ANY`"
     }
-    {
-      name: "phone_number"
-      req: true
-      type: "`$INTEGER`"
+    message: {
+      h: "Message"
+      n: "message"
+      r: false
+      sh: "Optional."
+      t: "`$ANY`"
     }
-    {
-      name: "registered_at"
-      req: true
-      type: "`$ANY`"
+    phone_number: {
+      h: "Phone Number"
+      n: "phone_number"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "registration_answer"
-      req: true
-      type: "`$ANY`"
+    registered_at: {
+      h: "Registered At"
+      n: "registered_at"
+      r: true
+      sh: "When the guest registered for the event."
+      t: "`$ANY`"
     }
-    {
-      name: "send_email"
-      req: false
-      type: "`$ANY`"
+    registration_answers: {
+      h: "Registration Answers"
+      n: "registration_answers"
+      r: true
+      t: "`$ANY`"
+      union: {
+        branches: 8
+        count: 3
+        depth: 9
+      }
     }
-    {
-      name: "should_refund"
-      req: false
-      type: "`$BOOLEAN`"
+    send_email: {
+      h: "Send Email"
+      n: "send_email"
+      r: false
+      sh: "Optional."
+      t: [
+        "`$ONE`"
+        [
+          "`$BOOLEAN`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "solana_address"
-      req: true
-      type: "`$ANY`"
+    should_refund: {
+      h: "Should Refund"
+      n: "should_refund"
+      r: false
+      sh: "If you are moving a guest who has paid to `declined`, `waitlist`, or `pending_approval`, should we refund their payment?"
+      t: "`$BOOLEAN`"
     }
-    {
-      name: "status"
-      req: true
-      type: "`$STRING`"
+    skipped: {
+      h: "Skipped"
+      n: "skipped"
+      r: true
+      sh: "Guests that won't be added because they unsubscribed from your calendar, were removed or blocked by a calendar admin, or there is a block between you and them."
+      t: "`$ARRAY`"
     }
-    {
-      name: "ticket"
-      req: false
-      type: "`$ANY`"
+    solana_address: {
+      h: "Solana Address"
+      n: "solana_address"
+      r: true
+      t: "`$ANY`"
     }
-    {
-      name: "user_email"
-      req: true
-      type: "`$STRING`"
+    status: {
+      h: "Status"
+      n: "status"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "user_first_name"
-      req: true
-      type: "`$ANY`"
+    ticket: {
+      h: "Ticket"
+      n: "ticket"
+      r: false
+      sh: "Optional."
+      t: "`$ANY`"
     }
-    {
-      name: "user_id"
-      req: true
-      type: "`$STRING`"
+    tickets: {
+      h: "Tickets"
+      n: "tickets"
+      r: false
+      sh: "Optional."
+      t: "`$ANY`"
     }
-    {
-      name: "user_last_name"
-      req: true
-      type: "`$ANY`"
+    user_email: {
+      h: "User Email"
+      n: "user_email"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "user_name"
-      req: true
-      type: "`$ANY`"
+    user_first_name: {
+      h: "User First Name"
+      n: "user_first_name"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "utm_source"
-      req: true
-      type: "`$ANY`"
+    user_id: {
+      h: "User Id"
+      n: "user_id"
+      r: true
+      t: "`$STRING`"
     }
-  ]
+    user_last_name: {
+      h: "User Last Name"
+      n: "user_last_name"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
+    }
+    user_name: {
+      h: "User Name"
+      n: "user_name"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
+    }
+    utm_source: {
+      h: "Utm Source"
+      n: "utm_source"
+      r: true
+      sh: "The UTM source parameter captured when the guest registered (from the `?utm_source=` query parameter)."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
+    }
+  }
 
   id: {
     field: "id"
@@ -154,15 +259,40 @@ main: kit: entity: guest: {
       name: "create"
       points: [
         {
-          method: "POST"
-          orig: "/v1/events/guests/add"
-          parts: [
-            "v1"
-            "events"
+          bf: [
+            "approval_status"
+            "event_id"
             "guests"
-            "add"
+            "send_email"
+            "ticket"
+            "tickets"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/events/guests/add"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/events/guests/add"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "guests"
+            }
+            {
+              lit: "add"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -173,71 +303,83 @@ main: kit: entity: guest: {
       name: "list"
       points: [
         {
-          args: {
+          co: {
+            id: "GET /v1/events/guests/list"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
             query: [
               {
-                kind: "query"
-                name: "approval_status"
-                orig: "approval_status"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "approval_status"
+                or: "approval_status"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "event_id"
-                orig: "event_id"
-                reqd: true
-                type: "`$STRING`"
+                k: "query"
+                n: "event_id"
+                or: "event_id"
+                r: true
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "pagination_cursor"
-                orig: "pagination_cursor"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "pagination_cursor"
+                or: "pagination_cursor"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "pagination_limit"
-                orig: "pagination_limit"
-                reqd: false
-                type: "`$NUMBER`"
+                k: "query"
+                n: "pagination_limit"
+                or: "pagination_limit"
+                r: false
+                t: "`$NUMBER`"
               }
               {
-                kind: "query"
-                name: "sort_column"
-                orig: "sort_column"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "sort_column"
+                or: "sort_column"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "sort_direction"
-                orig: "sort_direction"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "sort_direction"
+                or: "sort_direction"
+                r: false
+                t: "`$STRING`"
               }
             ]
           }
-          method: "GET"
-          orig: "/v1/events/guests/list"
-          parts: [
-            "v1"
-            "events"
-            "guests"
-            "list"
-          ]
-          select: {
+          m: "GET"
+          o: "/v1/events/guests/list"
+          q: {
             exist: [
-              "approval_status"
               "event_id"
-              "pagination_cursor"
-              "pagination_limit"
-              "sort_column"
-              "sort_direction"
             ]
           }
-          transform: {
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "guests"
+            }
+            {
+              lit: "list"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body.entries`"
           }
@@ -248,39 +390,56 @@ main: kit: entity: guest: {
       name: "load"
       points: [
         {
-          args: {
+          co: {
+            id: "GET /v1/events/guests/get"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
             query: [
               {
-                kind: "query"
-                name: "event_id"
-                orig: "event_id"
-                reqd: true
-                type: "`$STRING`"
+                k: "query"
+                n: "event_id"
+                or: "event_id"
+                r: true
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "id"
-                orig: "id"
-                reqd: true
-                type: "`$STRING`"
+                k: "query"
+                n: "id"
+                or: "id"
+                r: true
+                t: "`$STRING`"
               }
             ]
           }
-          method: "GET"
-          orig: "/v1/events/guests/get"
-          parts: [
-            "v1"
-            "events"
-            "guests"
-            "get"
-          ]
-          select: {
+          m: "GET"
+          o: "/v1/events/guests/get"
+          q: {
             exist: [
               "event_id"
               "id"
             ]
           }
-          transform: {
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "guests"
+            }
+            {
+              lit: "get"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -291,15 +450,40 @@ main: kit: entity: guest: {
       name: "update"
       points: [
         {
-          method: "POST"
-          orig: "/v1/events/guests/update-status"
-          parts: [
-            "v1"
-            "events"
-            "guests"
-            "update-status"
+          bf: [
+            "event_id"
+            "guest_id"
+            "message"
+            "send_email"
+            "should_refund"
+            "status"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/events/guests/update-status"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/events/guests/update-status"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "guests"
+            }
+            {
+              lit: "update-status"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }

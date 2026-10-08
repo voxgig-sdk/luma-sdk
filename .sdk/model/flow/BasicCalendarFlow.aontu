@@ -7,15 +7,15 @@ main: kit: flow: BasicCalendarFlow:
   name: "BasicCalendarFlow",
   step: [
     {
-      input: {
+      i: {
         ref: "calendar_ref01",
         srcdatavar: "calendar_ref01_data",
         suffix: "_up0",
         textfield: "calendar_id"
       }
 
-      op: "update",
-      spec: [
+      o: "update",
+      s: [
         {
           apply: "TextFieldMark",
           def: {
@@ -26,14 +26,14 @@ main: kit: flow: BasicCalendarFlow:
     }
 
     {
-      input: {
+      i: {
         ref: "calendar_ref01",
         srcdatavar: "calendar_ref01_data",
         suffix: "_dt0"
       }
 
-      op: "load",
-      valid: [
+      o: "load",
+      v: [
         {
           apply: "TextFieldMark",
           def: {

@@ -7,8 +7,8 @@ main: kit: flow: BasicOrganizationEventFlow:
   name: "BasicOrganizationEventFlow",
   step: [
     {
-      op: "list",
-      valid: [
+      o: "list",
+      v: [
         {
           apply: "ItemExists",
           def: {

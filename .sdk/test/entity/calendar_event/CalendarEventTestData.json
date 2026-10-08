@@ -5,19 +5,19 @@
         "id": "CALENDAR_EVENT00",
         "status": "s29",
         "submitted_by": "s2a",
-        "tag": []
+        "tags": []
       },
       "CALENDAR_EVENT01": {
         "id": "CALENDAR_EVENT01",
         "status": "s51",
         "submitted_by": "s52",
-        "tag": []
+        "tags": []
       },
       "CALENDAR_EVENT02": {
         "id": "CALENDAR_EVENT02",
         "status": "s79",
         "submitted_by": "s7a",
-        "tag": []
+        "tags": []
       }
     }
   },
@@ -26,8 +26,25 @@
       "calendar_event_ref01": {
         "status": "sa1",
         "submitted_by": "sa2",
-        "tag": []
+        "tags": []
       }
+    }
+  },
+  "requests": {
+    "POST /v1/calendars/events/add": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "GET /v1/calendars/events/list": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "GET /v1/calendars/events/lookup": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
     }
   }
 }

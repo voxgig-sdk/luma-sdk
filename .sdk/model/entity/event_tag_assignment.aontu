@@ -4,28 +4,36 @@ main: kit: entity: event_tag_assignment: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "applied_count"
-      req: true
-      type: "`$NUMBER`"
+  fields: {
+    applied_count: {
+      h: "Applied Count"
+      n: "applied_count"
+      r: true
+      sh: "Number of events the tag was successfully applied to"
+      t: "`$NUMBER`"
     }
-    {
-      name: "event_id"
-      req: true
-      type: "`$ARRAY`"
+    event_ids: {
+      h: "Event Ids"
+      n: "event_ids"
+      r: true
+      sh: "Array of event IDs to apply the tag to"
+      t: "`$ARRAY`"
     }
-    {
-      name: "skipped_count"
-      req: true
-      type: "`$NUMBER`"
+    skipped_count: {
+      h: "Skipped Count"
+      n: "skipped_count"
+      r: true
+      sh: "Number of events skipped because they are not on this calendar"
+      t: "`$NUMBER`"
     }
-    {
-      name: "tag"
-      req: true
-      type: "`$STRING`"
+    tag: {
+      h: "Tag"
+      n: "tag"
+      r: true
+      sh: "Tag ID (e.g., 'tag-123') or tag name"
+      t: "`$STRING`"
     }
-  ]
+  }
 
   name: "event_tag_assignment"
   op: {
@@ -33,15 +41,36 @@ main: kit: entity: event_tag_assignment: {
       name: "create"
       points: [
         {
-          method: "POST"
-          orig: "/v1/calendars/event-tags/apply"
-          parts: [
-            "v1"
-            "calendars"
-            "event-tags"
-            "apply"
+          bf: [
+            "event_ids"
+            "tag"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/calendars/event-tags/apply"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/calendars/event-tags/apply"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "event-tags"
+            }
+            {
+              lit: "apply"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -52,15 +81,36 @@ main: kit: entity: event_tag_assignment: {
       name: "remove"
       points: [
         {
-          method: "POST"
-          orig: "/v1/calendars/event-tags/unapply"
-          parts: [
-            "v1"
-            "calendars"
-            "event-tags"
-            "unapply"
+          bf: [
+            "event_ids"
+            "tag"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/calendars/event-tags/unapply"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/calendars/event-tags/unapply"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "event-tags"
+            }
+            {
+              lit: "unapply"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }

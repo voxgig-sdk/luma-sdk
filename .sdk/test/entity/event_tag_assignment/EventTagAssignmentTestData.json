@@ -3,21 +3,21 @@
     "event_tag_assignment": {
       "EVENT_TAG_ASSIGNMENT00": {
         "applied_count": 40,
-        "event_id": "EVENT01",
+        "event_ids": [],
         "skipped_count": 42,
         "tag": "s2b",
         "id": "EVENT_TAG_ASSIGNMENT00"
       },
       "EVENT_TAG_ASSIGNMENT01": {
         "applied_count": 80,
-        "event_id": "EVENT01",
+        "event_ids": [],
         "skipped_count": 82,
         "tag": "s53",
         "id": "EVENT_TAG_ASSIGNMENT01"
       },
       "EVENT_TAG_ASSIGNMENT02": {
         "applied_count": 120,
-        "event_id": "EVENT01",
+        "event_ids": [],
         "skipped_count": 122,
         "tag": "s7b",
         "id": "EVENT_TAG_ASSIGNMENT02"
@@ -28,10 +28,22 @@
     "event_tag_assignment": {
       "event_tag_assignment_ref01": {
         "applied_count": 160,
-        "event_id": "EVENT01",
+        "event_ids": [],
         "skipped_count": 162,
         "tag": "sa3"
       }
+    }
+  },
+  "requests": {
+    "POST /v1/calendars/event-tags/apply": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "POST /v1/calendars/event-tags/unapply": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
     }
   }
 }

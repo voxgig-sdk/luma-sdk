@@ -1,8 +1,8 @@
 
 const envlocal = __dirname + '/../../../.env.local'
-require('dotenv').config({ quiet: true, path: [envlocal] })
+require('../../utility').loadEnvLocal(envlocal)
 
-const { test, describe } = require('node:test')
+const { test, describe, afterEach } = require('node:test')
 const assert = require('node:assert')
 
 
@@ -10,10 +10,20 @@ const { LumaSDK } = require('../../..')
 
 const {
   envOverride,
+  liveClientOptions,
+  liveDelay,
+  skipIfMissingIds,
+  liveMiss,
+  liveEmpty,
+  describeLive,
 } = require('../../utility')
 
 
 describe('CalendarEventDirect', async () => {
+
+  // Per-test live pacing. Delay is read from sdk-test-control.json's
+  // `test.live.delayMs`; only sleeps when LUMA_TEST_LIVE=TRUE.
+  afterEach(liveDelay('LUMA_TEST_LIVE'))
 
   test('direct-exists', async () => {
     const sdk = new LumaSDK({
@@ -28,7 +38,8 @@ describe('CalendarEventDirect', async () => {
   })
 
 
-  test('direct-load-calendar_event', async () => {
+  test('direct-load-calendar_event', async (t) => {
+    if (liveScenariosActive()) { t.skip('Covered by live operation scenarios'); return }
     const setup = directSetup({ id: 'direct01' })
     const { client, calls } = setup
 
@@ -41,12 +52,19 @@ describe('CalendarEventDirect', async () => {
 
         },
       })
-      assert(listResult.ok === true)
-      const listData = listResult.data
-      if (!Array.isArray(listData) || listData.length === 0) {
-        return // skip: no entities to load in live mode
+      if (!listResult.ok || listResult.status < 200 || listResult.status >= 300) {
+        return void liveMiss(t, LIVE_STRICT, 'Live list discovery failed: ' + describeLive(listResult))
       }
-      params.id = listData[0].id
+      if (!Array.isArray(listResult.data)) {
+        return void liveMiss(t, LIVE_STRICT, 'Live list discovery returned no list: ' + describeLive(listResult))
+      }
+      if (0 === listResult.data.length) {
+        return void liveEmpty(t, 'The account has no calendar_event record to load')
+      }
+      if (null == listResult.data[0]?.id) {
+        return void liveMiss(t, LIVE_STRICT, 'Live load blocked: discovery returned no usable identity')
+      }
+      params.id = listResult.data[0].id
 
     } else {
 
@@ -58,18 +76,25 @@ describe('CalendarEventDirect', async () => {
       params,
     })
 
-    assert(result.ok === true)
-    assert(result.status === 200)
-    assert(null != result.data)
-
-    if (!setup.live) {
+    if (setup.live) {
+      if (!result.ok || result.status < 200 || result.status >= 300) {
+        return void liveMiss(t, LIVE_STRICT, 'Live load failed: ' + describeLive(result))
+      }
+      if (!(null != result.data)) {
+        return void liveMiss(t, LIVE_STRICT, 'Live load returned no data: ' + describeLive(result))
+      }
+    } else {
+      assert(result.ok === true)
+      assert(result.status === 200)
+      assert(null != result.data)
       assert(result.data.id === 'direct01')
       assert(calls.length === 1)
       assert(calls[0].init.method === 'GET')
     }
   })
 
-  test('direct-list-calendar_event', async () => {
+  test('direct-list-calendar_event', async (t) => {
+    if (liveScenariosActive()) { t.skip('Covered by live operation scenarios'); return }
     const setup = directSetup([{ id: 'direct01' }, { id: 'direct02' }])
     const { client, calls } = setup
 
@@ -81,11 +106,17 @@ describe('CalendarEventDirect', async () => {
       params,
     })
 
-    assert(result.ok === true)
-    assert(result.status === 200)
-    assert(Array.isArray(result.data))
-
-    if (!setup.live) {
+    if (setup.live) {
+      if (!result.ok || result.status < 200 || result.status >= 300) {
+        return void liveMiss(t, LIVE_STRICT, 'Live list failed: ' + describeLive(result))
+      }
+      if (!(Array.isArray(result.data))) {
+        return void liveMiss(t, LIVE_STRICT, 'Live list returned no list: ' + describeLive(result))
+      }
+    } else {
+      assert(result.ok === true)
+      assert(result.status === 200)
+      assert(Array.isArray(result.data))
       assert(result.data.length === 2)
       assert(calls.length === 1)
       assert(calls[0].init.method === 'GET')
@@ -96,21 +127,31 @@ describe('CalendarEventDirect', async () => {
 
 
 
+// main.kit.test.live.strict is true (the default is true): a live
+// request that fails, or a live test missing an input it needs,
+// fails the test.
+// An account with no record for a test to read skips it either way.
+const LIVE_STRICT = true
+
+function liveScenariosActive() { return false && process.env.LUMA_TEST_LIVE === 'TRUE' }
 function directSetup(mockres) {
   const calls = []
 
   const env = envOverride({
     'LUMA_TEST_CALENDAR_EVENT_ENTID': {},
     'LUMA_TEST_LIVE': 'FALSE',
-    'LUMA_APIKEY': 'NONE',
+    'LUMA_APIKEY': '',
   })
 
   const live = 'TRUE' === env.LUMA_TEST_LIVE
 
   if (live) {
-    const client = new LumaSDK({
+    // Merged so the generated fields win: sdk-test-control.json's
+    // test.client.options adds to the live client, it does not redirect it.
+    const client = new LumaSDK(
+      Object.assign({}, liveClientOptions(), {
       apikey: env.LUMA_APIKEY,
-    })
+      }))
 
     let idmap = env['LUMA_TEST_CALENDAR_EVENT_ENTID']
     if ('string' === typeof idmap && idmap.startsWith('{')) {

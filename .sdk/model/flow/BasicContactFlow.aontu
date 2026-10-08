@@ -7,16 +7,16 @@ main: kit: flow: BasicContactFlow:
   name: "BasicContactFlow",
   step: [
     {
-      input: {
+      i: {
         ref: "contact_ref01"
       }
 
-      op: "create"
+      o: "create"
     }
 
     {
-      op: "list",
-      valid: [
+      o: "list",
+      v: [
         {
           apply: "ItemExists",
           def: {
@@ -27,21 +27,21 @@ main: kit: flow: BasicContactFlow:
     }
 
     {
-      input: {
+      i: {
         ref: "contact_ref01",
         suffix: "_rm0"
       }
 
-      op: "remove"
+      o: "remove"
     }
 
     {
-      input: {
+      i: {
         suffix: "_rt0"
       }
 
-      op: "list",
-      valid: [
+      o: "list",
+      v: [
         {
           apply: "ItemNotExists",
           def: {

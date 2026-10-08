@@ -1,21 +1,158 @@
 package core
 
+import (
+	"sync"
+)
+
+// MakeConfig builds a fresh, fully materialised config map. Every call
+// rebuilds the whole structure, so prefer SharedConfig unless you need a
+// private copy you intend to mutate.
 func MakeConfig() map[string]any {
 	return map[string]any{
 		"main": map[string]any{
 			"name": "Luma",
+			"slug": "luma",
+			"version": "0.0.1",
+			"target": "go",
 		},
 		"feature": map[string]any{
+			"debug": map[string]any{
+				"options": map[string]any{
+					"active": false,
+					"max": 100,
+					"redact": []any{
+						"authorization",
+						"cookie",
+						"set-cookie",
+						"api-key",
+						"apikey",
+						"x-api-key",
+						"idempotency-key",
+					},
+				},
+				"optspec": map[string]any{
+					"now": "`$FUNCTION`",
+					"onEntry": "`$FUNCTION`",
+				},
+				"strict": false,
+				"transport": "none",
+			},
+			"idempotency": map[string]any{
+				"options": map[string]any{
+					"active": false,
+					"header": "Idempotency-Key",
+					"methods": []any{
+						"POST",
+						"PUT",
+						"PATCH",
+						"DELETE",
+					},
+					"ops": []any{
+						"create",
+						"update",
+						"remove",
+					},
+				},
+				"optspec": map[string]any{
+					"keygen": "`$FUNCTION`",
+				},
+				"strict": false,
+				"transport": "none",
+			},
+			"metrics": map[string]any{
+				"options": map[string]any{
+					"active": false,
+				},
+				"optspec": map[string]any{
+					"now": "`$FUNCTION`",
+				},
+				"strict": false,
+				"transport": "none",
+			},
+			"paging": map[string]any{
+				"options": map[string]any{
+					"active": false,
+					"afterVar": "after",
+					"cursorParam": "cursor",
+					"firstVar": "first",
+					"limitParam": "limit",
+					"pageParam": "page",
+					"startPage": 1,
+				},
+				"optspec": map[string]any{
+					"limit": "`$NUMBER`",
+					"ops": "`$LIST`",
+				},
+				"strict": false,
+				"transport": "none",
+			},
+			"ratelimit": map[string]any{
+				"options": map[string]any{
+					"active": false,
+					"burst": 5,
+					"rate": 5,
+				},
+				"optspec": map[string]any{
+					"now": "`$FUNCTION`",
+					"sleep": "`$FUNCTION`",
+				},
+				"strict": false,
+				"transport": "wrap",
+			},
+			"retry": map[string]any{
+				"options": map[string]any{
+					"active": false,
+					"factor": 2,
+					"maxDelay": 2000,
+					"minDelay": 50,
+					"retries": 2,
+					"statuses": []any{
+						408,
+						425,
+						429,
+						500,
+						502,
+						503,
+						504,
+					},
+				},
+				"optspec": map[string]any{
+					"jitter": "`$BOOLEAN`",
+					"sleep": "`$FUNCTION`",
+				},
+				"strict": false,
+				"transport": "wrap",
+			},
 			"test": map[string]any{
 				"options": map[string]any{
 					"active": false,
 				},
+				"optspec": map[string]any{
+					"entity": "`$MAP`",
+					"net": "`$MAP`",
+				},
+				"strict": false,
+				"transport": "base",
+			},
+			"timeout": map[string]any{
+				"options": map[string]any{
+					"active": false,
+					"ms": 30000,
+				},
+				"optspec": map[string]any{
+					"clearTimer": "`$FUNCTION`",
+					"now": "`$FUNCTION`",
+					"setTimer": "`$FUNCTION`",
+				},
+				"strict": false,
+				"transport": "wrap",
 			},
 		},
 		"options": map[string]any{
 			"base": "https://public-api.luma.com",
 			"auth": map[string]any{
 				"prefix": "",
+				"name": "x-luma-api-key",
 			},
 			"headers": map[string]any{
 				"content-type": "application/json",
@@ -32,8 +169,10 @@ func MakeConfig() map[string]any {
 				"contact_restore": map[string]any{},
 				"contact_tag": map[string]any{},
 				"contact_tag_assignment": map[string]any{},
+				"cover_image": map[string]any{},
 				"entity_lookup": map[string]any{},
 				"event": map[string]any{},
+				"event_blast": map[string]any{},
 				"event_cancel_request": map[string]any{},
 				"event_coupon": map[string]any{},
 				"event_tag": map[string]any{},
@@ -49,6 +188,7 @@ func MakeConfig() map[string]any {
 				"organization_calendar": map[string]any{},
 				"organization_event": map[string]any{},
 				"organization_event_transfer": map[string]any{},
+				"place": map[string]any{},
 				"ticket_type": map[string]any{},
 				"user": map[string]any{},
 				"webhook": map[string]any{},
@@ -58,148 +198,312 @@ func MakeConfig() map[string]any {
 			"calendar": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "avatar_url",
-						"op": map[string]any{
-							"update": map[string]any{
-								"req": false,
-								"type": "`$STRING`",
+						"title": "Avatar Url",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
 							},
 						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 0,
+						"op": map[string]any{
+							"update": map[string]any{
+								"type": "`$STRING`",
+							},
+						},
+						"short": "Specify an image that has been uploaded to the Luma CDN.",
+						"format": "uri",
 					},
 					map[string]any{
-						"active": true,
 						"name": "calendar_id",
-						"req": true,
+						"title": "Calendar Id",
 						"type": "`$STRING`",
-						"index$": 1,
+						"req": true,
+						"short": "Calendar ID, this usually starts with cal-.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "coordinate",
-						"req": true,
+						"title": "Coordinate",
 						"type": "`$ANY`",
-						"index$": 2,
+						"req": true,
+						"short": "Latitude and longitude of the calendar's primary location (e.g.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "cover_image_url",
+						"title": "Cover Image Url",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 3,
 					},
 					map[string]any{
-						"active": true,
 						"name": "description",
-						"op": map[string]any{
-							"update": map[string]any{
-								"req": false,
-								"type": "`$STRING`",
+						"title": "Description",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
 							},
 						},
 						"req": true,
-						"type": "`$STRING`",
-						"index$": 4,
+						"op": map[string]any{
+							"update": map[string]any{
+								"type": "`$STRING`",
+							},
+						},
+						"short": "Short description of the calendar.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "id",
-						"req": true,
+						"title": "Id",
 						"type": "`$STRING`",
-						"index$": 5,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "instagram_handle",
+						"title": "Instagram Handle",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 6,
+						"op": map[string]any{
+							"update": map[string]any{
+								"type": []any{
+									"`$ONE`",
+									[]any{
+										"`$STRING`",
+										"`$NULL`",
+									},
+								},
+							},
+						},
+						"short": "Instagram handle or profile URL (e.g.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "is_personal",
-						"req": true,
+						"title": "Is Personal",
 						"type": "`$BOOLEAN`",
-						"index$": 7,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
+						"name": "launch_status",
+						"title": "Launch Status",
+						"type": "`$STRING`",
+						"req": true,
+						"op": map[string]any{
+							"update": map[string]any{
+								"type": "`$STRING`",
+							},
+						},
+						"short": "Calendar status: launched means Active; coming-soon shows a placeholder page; archived stops new follows and visitor event submissions.",
+					},
+					map[string]any{
+						"name": "linkedin_handle",
+						"title": "Linkedin Handle",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
+						"req": true,
+						"op": map[string]any{
+							"update": map[string]any{
+								"type": []any{
+									"`$ONE`",
+									[]any{
+										"`$STRING`",
+										"`$NULL`",
+									},
+								},
+							},
+						},
+						"short": "LinkedIn path, e.g.",
+					},
+					map[string]any{
 						"name": "location",
-						"req": true,
+						"title": "Location",
 						"type": "`$ANY`",
-						"index$": 8,
+						"req": true,
+						"op": map[string]any{
+							"update": map[string]any{
+								"type": "`$ANY`",
+							},
+						},
+						"short": "City the calendar is based in (e.g.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "name",
+						"title": "Name",
+						"type": "`$STRING`",
+						"req": true,
 						"op": map[string]any{
 							"update": map[string]any{
-								"req": false,
 								"type": "`$STRING`",
 							},
 						},
-						"req": true,
-						"type": "`$STRING`",
-						"index$": 9,
+						"short": "Name of the calendar.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "slug",
-						"op": map[string]any{
-							"update": map[string]any{
-								"req": false,
-								"type": "`$STRING`",
+						"title": "Slug",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
 							},
 						},
 						"req": true,
-						"type": "`$STRING`",
-						"index$": 10,
+						"op": map[string]any{
+							"update": map[string]any{
+								"type": "`$STRING`",
+							},
+						},
+						"short": "URL slug for the calendar page (e.g.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "social_image_url",
+						"title": "Social Image Url",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 11,
 					},
 					map[string]any{
-						"active": true,
+						"name": "tiktok_handle",
+						"title": "Tiktok Handle",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
+						"req": true,
+						"op": map[string]any{
+							"update": map[string]any{
+								"type": []any{
+									"`$ONE`",
+									[]any{
+										"`$STRING`",
+										"`$NULL`",
+									},
+								},
+							},
+						},
+						"short": "TikTok handle or profile URL (e.g.",
+					},
+					map[string]any{
 						"name": "tint_color",
-						"req": false,
-						"type": "`$STRING`",
-						"index$": 12,
+						"title": "Tint Color",
+						"type": "`$ANY`",
+						"req": true,
+						"op": map[string]any{
+							"update": map[string]any{
+								"type": "`$STRING`",
+							},
+						},
+						"short": "Tint color for the calendar in hex format (e.g.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "twitter_handle",
+						"title": "Twitter Handle",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 13,
+						"op": map[string]any{
+							"update": map[string]any{
+								"type": []any{
+									"`$ONE`",
+									[]any{
+										"`$STRING`",
+										"`$NULL`",
+									},
+								},
+							},
+						},
+						"short": "X (Twitter) handle or profile URL (e.g.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "url",
-						"req": true,
+						"title": "Url",
 						"type": "`$STRING`",
-						"index$": 14,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "website",
+						"title": "Website",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 15,
+						"op": map[string]any{
+							"update": map[string]any{
+								"type": []any{
+									"`$ONE`",
+									[]any{
+										"`$STRING`",
+										"`$NULL`",
+									},
+								},
+							},
+						},
+						"short": "Website URL.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "youtube_handle",
+						"title": "Youtube Handle",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 16,
+						"op": map[string]any{
+							"update": map[string]any{
+								"type": []any{
+									"`$ONE`",
+									[]any{
+										"`$STRING`",
+										"`$NULL`",
+									},
+								},
+							},
+						},
+						"short": "YouTube handle or channel URL (e.g.",
 					},
+				},
+				"id": map[string]any{
+					"field": "id",
+					"name": "id",
 				},
 				"name": "calendar",
 				"op": map[string]any{
@@ -208,48 +512,76 @@ func MakeConfig() map[string]any {
 						"name": "load",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/calendars/get",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "get",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"get",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "load",
 					},
 					"update": map[string]any{
 						"input": "data",
 						"name": "update",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/calendars/update",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "update",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"update",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "update",
 					},
 				},
 				"relations": map[string]any{
@@ -259,74 +591,163 @@ func MakeConfig() map[string]any {
 			"calendar_admin": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "avatar_url",
-						"req": true,
+						"title": "Avatar Url",
 						"type": "`$STRING`",
-						"index$": 0,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "email",
-						"req": true,
+						"title": "Email",
 						"type": "`$STRING`",
-						"index$": 1,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
+						"name": "emails",
+						"title": "Emails",
+						"type": "`$ARRAY`",
+						"req": true,
+						"short": "Emails of the people to make admins.",
+					},
+					map[string]any{
+						"name": "entries",
+						"title": "Entries",
+						"type": "`$ARRAY`",
+						"req": true,
+						"short": "All of the calendar's admins after the add.",
+					},
+					map[string]any{
 						"name": "first_name",
+						"title": "First Name",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 2,
 					},
 					map[string]any{
-						"active": true,
 						"name": "id",
-						"req": true,
+						"title": "Id",
 						"type": "`$STRING`",
-						"index$": 3,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "last_name",
+						"title": "Last Name",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 4,
 					},
 					map[string]any{
-						"active": true,
 						"name": "name",
+						"title": "Name",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$STRING`",
-						"index$": 5,
 					},
+				},
+				"id": map[string]any{
+					"field": "id",
+					"name": "id",
 				},
 				"name": "calendar_admin",
 				"op": map[string]any{
+					"create": map[string]any{
+						"input": "data",
+						"name": "create",
+						"points": []any{
+							map[string]any{
+								"kind": "http",
+								"method": "POST",
+								"orig": "/v1/calendars/admins/add",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "admins",
+									},
+									map[string]any{
+										"lit": "add",
+									},
+								},
+								"parts": []any{
+									"v1",
+									"calendars",
+									"admins",
+									"add",
+								},
+								"rename": map[string]any{},
+								"transform": map[string]any{
+									"req": "`reqdata`",
+									"res": "`body`",
+								},
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
+							},
+						},
+					},
 					"list": map[string]any{
 						"input": "data",
 						"name": "list",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/calendars/admins/list",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "admins",
+									},
+									map[string]any{
+										"lit": "list",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"admins",
 									"list",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body.entries`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "list",
 					},
 				},
 				"relations": map[string]any{
@@ -336,105 +757,113 @@ func MakeConfig() map[string]any {
 			"calendar_coupon": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "cents_off",
+						"title": "Cents Off",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$NUMBER`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 0,
 					},
 					map[string]any{
-						"active": true,
 						"name": "code",
-						"req": true,
+						"title": "Code",
 						"type": "`$STRING`",
-						"index$": 1,
+						"req": true,
+						"short": "This code is case insensitive.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "currency",
-						"req": true,
+						"title": "Currency",
 						"type": "`$ANY`",
-						"index$": 2,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "discount",
-						"req": true,
+						"title": "Discount",
 						"type": "`$ANY`",
-						"index$": 3,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "event_ticket_type_id",
-						"req": false,
-						"type": "`$STRING`",
-						"index$": 4,
+						"title": "Event Ticket Type Id",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
+						"short": "The ticket type this coupon is restricted to, if any.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "id",
-						"req": true,
+						"title": "Id",
 						"type": "`$STRING`",
-						"index$": 5,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "percent_off",
+						"title": "Percent Off",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$NUMBER`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 6,
 					},
 					map[string]any{
-						"active": true,
 						"name": "remaining_count",
-						"op": map[string]any{
-							"create": map[string]any{
-								"req": false,
-								"type": "`$INTEGER`",
-							},
-							"update": map[string]any{
-								"req": false,
-								"type": "`$INTEGER`",
-							},
-						},
-						"req": true,
+						"title": "Remaining Count",
 						"type": "`$INTEGER`",
-						"index$": 7,
+						"req": true,
+						"op": map[string]any{
+							"create": map[string]any{
+								"type": "`$INTEGER`",
+							},
+							"update": map[string]any{
+								"type": "`$INTEGER`",
+							},
+						},
+						"short": "Number of times the coupon can be used.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "valid_end_at",
+						"title": "Valid End At",
+						"type": "`$ANY`",
+						"req": true,
 						"op": map[string]any{
 							"create": map[string]any{
-								"req": false,
 								"type": "`$ANY`",
 							},
 							"update": map[string]any{
-								"req": false,
 								"type": "`$ANY`",
 							},
 						},
-						"req": true,
-						"type": "`$ANY`",
-						"index$": 8,
 					},
 					map[string]any{
-						"active": true,
 						"name": "valid_start_at",
+						"title": "Valid Start At",
+						"type": "`$ANY`",
+						"req": true,
 						"op": map[string]any{
 							"create": map[string]any{
-								"req": false,
 								"type": "`$ANY`",
 							},
 							"update": map[string]any{
-								"req": false,
 								"type": "`$ANY`",
 							},
 						},
-						"req": true,
-						"type": "`$ANY`",
-						"index$": 9,
 					},
+				},
+				"id": map[string]any{
+					"field": "id",
+					"name": "id",
 				},
 				"name": "calendar_coupon",
 				"op": map[string]any{
@@ -443,99 +872,141 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/calendars/coupons/create",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "coupons",
+									},
+									map[string]any{
+										"lit": "create",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"coupons",
 									"create",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 					"list": map[string]any{
 						"input": "data",
 						"name": "list",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{
-									"query": []any{
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "pagination_cursor",
-											"orig": "pagination_cursor",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "pagination_limit",
-											"orig": "pagination_limit",
-											"reqd": false,
-											"type": "`$NUMBER`",
-										},
-									},
-								},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/calendars/coupons/list",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "coupons",
+									},
+									map[string]any{
+										"lit": "list",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"coupons",
 									"list",
 								},
-								"select": map[string]any{
-									"exist": []any{
-										"pagination_cursor",
-										"pagination_limit",
-									},
-								},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body.entries`",
 								},
-								"index$": 0,
+								"args": map[string]any{
+									"query": []any{
+										map[string]any{
+											"name": "pagination_cursor",
+											"orig": "pagination_cursor",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "pagination_limit",
+											"orig": "pagination_limit",
+											"type": "`$NUMBER`",
+											"kind": "query",
+										},
+									},
+								},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "list",
 					},
 					"update": map[string]any{
 						"input": "data",
 						"name": "update",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/calendars/coupons/update",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "coupons",
+									},
+									map[string]any{
+										"lit": "update",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"coupons",
 									"update",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "update",
 					},
 				},
 				"relations": map[string]any{
@@ -545,33 +1016,34 @@ func MakeConfig() map[string]any {
 			"calendar_event": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "id",
-						"req": true,
+						"title": "Id",
 						"type": "`$STRING`",
-						"index$": 0,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "status",
-						"req": true,
+						"title": "Status",
 						"type": "`$STRING`",
-						"index$": 1,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "submitted_by",
-						"req": true,
+						"title": "Submitted By",
 						"type": "`$ANY`",
-						"index$": 2,
+						"req": true,
+						"short": "The user who submitted or added this event to the calendar.",
 					},
 					map[string]any{
-						"active": true,
-						"name": "tag",
-						"req": true,
+						"name": "tags",
+						"title": "Tags",
 						"type": "`$ARRAY`",
-						"index$": 3,
+						"req": true,
 					},
+				},
+				"id": map[string]any{
+					"field": "id",
+					"name": "id",
 				},
 				"name": "calendar_event",
 				"op": map[string]any{
@@ -580,204 +1052,211 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/calendars/events/add",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "add",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"events",
 									"add",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 					"list": map[string]any{
 						"input": "data",
 						"name": "list",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{
-									"query": []any{
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "access",
-											"orig": "access",
-											"reqd": false,
-											"type": "`$ARRAY`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "after",
-											"orig": "after",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "before",
-											"orig": "before",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "pagination_cursor",
-											"orig": "pagination_cursor",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "pagination_limit",
-											"orig": "pagination_limit",
-											"reqd": false,
-											"type": "`$NUMBER`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "platform",
-											"orig": "platform",
-											"reqd": false,
-											"type": "`$ARRAY`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "sort_column",
-											"orig": "sort_column",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "sort_direction",
-											"orig": "sort_direction",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "status",
-											"orig": "status",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-									},
-								},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/calendars/events/list",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "list",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"events",
 									"list",
 								},
-								"select": map[string]any{
-									"exist": []any{
-										"access",
-										"after",
-										"before",
-										"pagination_cursor",
-										"pagination_limit",
-										"platform",
-										"sort_column",
-										"sort_direction",
-										"status",
-									},
-								},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body.entries`",
 								},
-								"index$": 0,
+								"args": map[string]any{
+									"query": []any{
+										map[string]any{
+											"name": "access",
+											"orig": "access",
+											"type": "`$ARRAY`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "after",
+											"orig": "after",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "before",
+											"orig": "before",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "pagination_cursor",
+											"orig": "pagination_cursor",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "pagination_limit",
+											"orig": "pagination_limit",
+											"type": "`$NUMBER`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "platform",
+											"orig": "platforms",
+											"type": "`$ARRAY`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "sort_column",
+											"orig": "sort_column",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "sort_direction",
+											"orig": "sort_direction",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "status",
+											"orig": "status",
+											"type": "`$STRING`",
+											"kind": "query",
+											"field": true,
+										},
+									},
+								},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "list",
 					},
 					"load": map[string]any{
 						"input": "data",
 						"name": "load",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{
-									"query": []any{
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "event_api_id",
-											"orig": "event_api_id",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "event_id",
-											"orig": "event_id",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "platform",
-											"orig": "platform",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "url",
-											"orig": "url",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-									},
-								},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/calendars/events/lookup",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "lookup",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"events",
 									"lookup",
 								},
-								"select": map[string]any{
-									"exist": []any{
-										"event_api_id",
-										"event_id",
-										"platform",
-										"url",
-									},
-								},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body.event`",
 								},
-								"index$": 0,
+								"args": map[string]any{
+									"query": []any{
+										map[string]any{
+											"name": "event_api_id",
+											"orig": "event_api_id",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "event_id",
+											"orig": "event_id",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "platform",
+											"orig": "platform",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "url",
+											"orig": "url",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+									},
+								},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "load",
 					},
 				},
 				"relations": map[string]any{
@@ -787,11 +1266,11 @@ func MakeConfig() map[string]any {
 			"calendar_event_approval": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "calendar_event_id",
-						"req": true,
+						"title": "Calendar Event Id",
 						"type": "`$STRING`",
-						"index$": 0,
+						"req": true,
+						"short": "Calendar event ID (starts with `calev-`).",
 					},
 				},
 				"name": "calendar_event_approval",
@@ -801,25 +1280,42 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/calendars/events/approve",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "approve",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"events",
 									"approve",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 				},
 				"relations": map[string]any{
@@ -829,18 +1325,23 @@ func MakeConfig() map[string]any {
 			"calendar_event_rejection": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "calendar_event_id",
-						"req": true,
+						"title": "Calendar Event Id",
 						"type": "`$STRING`",
-						"index$": 0,
+						"req": true,
+						"short": "Calendar event ID (starts with `calev-`).",
 					},
 					map[string]any{
-						"active": true,
 						"name": "message",
-						"req": false,
+						"title": "Message",
 						"type": "`$STRING`",
-						"index$": 1,
+						"short": "Optional message to email the submitter explaining the rejection.",
+					},
+					map[string]any{
+						"name": "notify_submitter",
+						"title": "Notify Submitter",
+						"type": "`$BOOLEAN`",
+						"short": "Email the submitter that their event wasn’t included.",
 					},
 				},
 				"name": "calendar_event_rejection",
@@ -850,25 +1351,42 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/calendars/events/reject",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "reject",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"events",
 									"reject",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 				},
 				"relations": map[string]any{
@@ -878,109 +1396,120 @@ func MakeConfig() map[string]any {
 			"contact": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "avatar_url",
-						"req": true,
+						"title": "Avatar Url",
 						"type": "`$STRING`",
-						"index$": 0,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
-						"name": "contact",
-						"req": true,
+						"name": "contacts",
+						"title": "Contacts",
 						"type": "`$ARRAY`",
-						"index$": 1,
+						"req": true,
+						"short": "Information about the contacts you want to import.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "created_at",
-						"req": true,
+						"title": "Created At",
 						"type": "`$STRING`",
-						"index$": 2,
+						"req": true,
+						"short": "ISO 8601 Datetime.",
+						"format": "date-time",
 					},
 					map[string]any{
-						"active": true,
 						"name": "email",
-						"req": true,
+						"title": "Email",
 						"type": "`$STRING`",
-						"index$": 3,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "event_approved_count",
-						"req": true,
+						"title": "Event Approved Count",
 						"type": "`$NUMBER`",
-						"index$": 4,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "event_checked_in_count",
-						"req": true,
+						"title": "Event Checked In Count",
 						"type": "`$NUMBER`",
-						"index$": 5,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "first_name",
+						"title": "First Name",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 6,
 					},
 					map[string]any{
-						"active": true,
 						"name": "id",
-						"req": true,
+						"title": "Id",
 						"type": "`$STRING`",
-						"index$": 7,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "last_name",
+						"title": "Last Name",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 8,
 					},
 					map[string]any{
-						"active": true,
 						"name": "membership",
-						"req": true,
+						"title": "Membership",
 						"type": "`$ANY`",
-						"index$": 9,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "name",
+						"title": "Name",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$STRING`",
-						"index$": 10,
 					},
 					map[string]any{
-						"active": true,
-						"name": "revenue_usd_cent",
-						"req": true,
+						"name": "revenue_usd_cents",
+						"title": "Revenue Usd Cents",
 						"type": "`$NUMBER`",
-						"index$": 11,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
-						"name": "tag",
+						"name": "tags",
+						"title": "Tags",
+						"type": "`$ANY`",
 						"op": map[string]any{
 							"list": map[string]any{
 								"req": true,
 								"type": "`$ARRAY`",
 							},
 						},
-						"req": false,
-						"type": "`$ANY`",
-						"index$": 12,
+						"short": "Tag IDs or tag names to apply to the contacts.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "user_id",
-						"req": true,
+						"title": "User Id",
 						"type": "`$STRING`",
-						"index$": 13,
+						"req": true,
 					},
+				},
+				"id": map[string]any{
+					"field": "id",
+					"name": "id",
 				},
 				"name": "contact",
 				"op": map[string]any{
@@ -989,153 +1518,189 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/calendars/contacts/import",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "contacts",
+									},
+									map[string]any{
+										"lit": "import",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"contacts",
 									"import",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 					"list": map[string]any{
 						"input": "data",
 						"name": "list",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{
-									"query": []any{
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "calendar_membership_tier_id",
-											"orig": "calendar_membership_tier_id",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "membership_status",
-											"orig": "membership_status",
-											"reqd": false,
-											"type": "`$ANY`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "pagination_cursor",
-											"orig": "pagination_cursor",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "pagination_limit",
-											"orig": "pagination_limit",
-											"reqd": false,
-											"type": "`$NUMBER`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "query",
-											"orig": "query",
-											"reqd": false,
-											"type": "`$ANY`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "sort_column",
-											"orig": "sort_column",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "sort_direction",
-											"orig": "sort_direction",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "tag",
-											"orig": "tag",
-											"reqd": false,
-											"type": "`$ANY`",
-										},
-									},
-								},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/calendars/contacts/list",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "contacts",
+									},
+									map[string]any{
+										"lit": "list",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"contacts",
 									"list",
 								},
-								"select": map[string]any{
-									"exist": []any{
-										"calendar_membership_tier_id",
-										"membership_status",
-										"pagination_cursor",
-										"pagination_limit",
-										"query",
-										"sort_column",
-										"sort_direction",
-										"tag",
-									},
-								},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body.entries`",
 								},
-								"index$": 0,
+								"args": map[string]any{
+									"query": []any{
+										map[string]any{
+											"name": "calendar_membership_tier_id",
+											"orig": "calendar_membership_tier_id",
+											"type": []any{
+												"`$ONE`",
+												[]any{
+													"`$STRING`",
+													"`$NULL`",
+												},
+											},
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "membership_status",
+											"orig": "membership_status",
+											"type": "`$ANY`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "pagination_cursor",
+											"orig": "pagination_cursor",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "pagination_limit",
+											"orig": "pagination_limit",
+											"type": "`$NUMBER`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "query",
+											"orig": "query",
+											"type": []any{
+												"`$ONE`",
+												[]any{
+													"`$STRING`",
+													"`$NULL`",
+												},
+											},
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "sort_column",
+											"orig": "sort_column",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "sort_direction",
+											"orig": "sort_direction",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "tag",
+											"orig": "tags",
+											"type": "`$ANY`",
+											"kind": "query",
+										},
+									},
+								},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "list",
 					},
 					"remove": map[string]any{
 						"input": "data",
 						"name": "remove",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/calendars/contacts/remove",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "contacts",
+									},
+									map[string]any{
+										"lit": "remove",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"contacts",
 									"remove",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "remove",
 					},
 				},
 				"relations": map[string]any{
@@ -1145,18 +1710,16 @@ func MakeConfig() map[string]any {
 			"contact_block": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "contact_id",
-						"req": false,
+						"title": "Contact Id",
 						"type": "`$STRING`",
-						"index$": 0,
+						"short": "Contact ID (the `id` from contacts/list, usually starts with usr-).",
 					},
 					map[string]any{
-						"active": true,
 						"name": "email",
-						"req": false,
+						"title": "Email",
 						"type": "`$STRING`",
-						"index$": 1,
+						"short": "Email of the contact.",
 					},
 				},
 				"name": "contact_block",
@@ -1166,25 +1729,42 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/calendars/contacts/block",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "contacts",
+									},
+									map[string]any{
+										"lit": "block",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"contacts",
 									"block",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 				},
 				"relations": map[string]any{
@@ -1194,18 +1774,16 @@ func MakeConfig() map[string]any {
 			"contact_restore": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "contact_id",
-						"req": false,
+						"title": "Contact Id",
 						"type": "`$STRING`",
-						"index$": 0,
+						"short": "Contact ID (the `id` from contacts/list, usually starts with usr-).",
 					},
 					map[string]any{
-						"active": true,
 						"name": "email",
-						"req": false,
+						"title": "Email",
 						"type": "`$STRING`",
-						"index$": 1,
+						"short": "Email of the contact.",
 					},
 				},
 				"name": "contact_restore",
@@ -1215,25 +1793,42 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/calendars/contacts/restore",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "contacts",
+									},
+									map[string]any{
+										"lit": "restore",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"contacts",
 									"restore",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 				},
 				"relations": map[string]any{
@@ -1243,45 +1838,45 @@ func MakeConfig() map[string]any {
 			"contact_tag": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "color",
+						"title": "Color",
+						"type": "`$ANY`",
 						"op": map[string]any{
 							"list": map[string]any{
 								"req": true,
 								"type": "`$STRING`",
 							},
 						},
-						"req": false,
-						"type": "`$ANY`",
-						"index$": 0,
 					},
 					map[string]any{
-						"active": true,
 						"name": "id",
-						"req": true,
+						"title": "Id",
 						"type": "`$STRING`",
-						"index$": 1,
+						"req": true,
+						"short": "Tag ID, this usually starts with tag-",
 					},
 					map[string]any{
-						"active": true,
 						"name": "name",
+						"title": "Name",
+						"type": "`$STRING`",
+						"req": true,
 						"op": map[string]any{
 							"update": map[string]any{
-								"req": false,
 								"type": "`$STRING`",
 							},
 						},
-						"req": true,
-						"type": "`$STRING`",
-						"index$": 2,
 					},
 					map[string]any{
-						"active": true,
 						"name": "tag_id",
-						"req": true,
+						"title": "Tag Id",
 						"type": "`$STRING`",
-						"index$": 3,
+						"req": true,
+						"short": "Tag ID, this usually starts with tag-",
 					},
+				},
+				"id": map[string]any{
+					"field": "id",
+					"name": "id",
 				},
 				"name": "contact_tag",
 				"op": map[string]any{
@@ -1290,100 +1885,168 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/calendars/contact-tags/create",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "contact-tags",
+									},
+									map[string]any{
+										"lit": "create",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"contact-tags",
 									"create",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 					"list": map[string]any{
 						"input": "data",
 						"name": "list",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/calendars/contact-tags/list",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "contact-tags",
+									},
+									map[string]any{
+										"lit": "list",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"contact-tags",
 									"list",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body.entries`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "list",
 					},
 					"remove": map[string]any{
 						"input": "data",
 						"name": "remove",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/calendars/contact-tags/delete",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "contact-tags",
+									},
+									map[string]any{
+										"lit": "delete",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"contact-tags",
 									"delete",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "remove",
 					},
 					"update": map[string]any{
 						"input": "data",
 						"name": "update",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/calendars/contact-tags/update",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "contact-tags",
+									},
+									map[string]any{
+										"lit": "update",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"contact-tags",
 									"update",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "update",
 					},
 				},
 				"relations": map[string]any{
@@ -1393,39 +2056,37 @@ func MakeConfig() map[string]any {
 			"contact_tag_assignment": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "applied_count",
-						"req": true,
+						"title": "Applied Count",
 						"type": "`$NUMBER`",
-						"index$": 0,
+						"req": true,
+						"short": "Number of contacts the tag was successfully applied to",
 					},
 					map[string]any{
-						"active": true,
-						"name": "email",
-						"req": false,
+						"name": "emails",
+						"title": "Emails",
 						"type": "`$ARRAY`",
-						"index$": 1,
+						"short": "Array of email addresses to apply the tag to",
 					},
 					map[string]any{
-						"active": true,
 						"name": "skipped_count",
-						"req": true,
+						"title": "Skipped Count",
 						"type": "`$NUMBER`",
-						"index$": 2,
-					},
-					map[string]any{
-						"active": true,
-						"name": "tag",
 						"req": true,
-						"type": "`$STRING`",
-						"index$": 3,
+						"short": "Number of users skipped because they are not calendar contacts",
 					},
 					map[string]any{
-						"active": true,
-						"name": "user_id",
-						"req": false,
+						"name": "tag",
+						"title": "Tag",
+						"type": "`$STRING`",
+						"req": true,
+						"short": "Tag ID (e.g., 'tag-123') or tag name",
+					},
+					map[string]any{
+						"name": "user_ids",
+						"title": "User Ids",
 						"type": "`$ARRAY`",
-						"index$": 4,
+						"short": "Array of user IDs to apply the tag to",
 					},
 				},
 				"name": "contact_tag_assignment",
@@ -1435,50 +2096,200 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/calendars/contact-tags/apply",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "contact-tags",
+									},
+									map[string]any{
+										"lit": "apply",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"contact-tags",
 									"apply",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 					"remove": map[string]any{
 						"input": "data",
 						"name": "remove",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/calendars/contact-tags/unapply",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "contact-tags",
+									},
+									map[string]any{
+										"lit": "unapply",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"contact-tags",
 									"unapply",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "remove",
+					},
+				},
+				"relations": map[string]any{
+					"ancestors": []any{},
+				},
+			},
+			"cover_image": map[string]any{
+				"fields": []any{
+					map[string]any{
+						"name": "colors",
+						"title": "Colors",
+						"type": "`$ANY`",
+						"req": true,
+						"short": "Dominant colors of the image as hex strings.",
+					},
+					map[string]any{
+						"name": "description",
+						"title": "Description",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
+						"req": true,
+					},
+					map[string]any{
+						"name": "id",
+						"title": "Id",
+						"type": "`$STRING`",
+						"req": true,
+					},
+					map[string]any{
+						"name": "image_url",
+						"title": "Image Url",
+						"type": "`$STRING`",
+						"req": true,
+						"short": "Pass this as `cover_url` when creating or updating an event.",
+					},
+					map[string]any{
+						"name": "tags",
+						"title": "Tags",
+						"type": "`$ARRAY`",
+						"req": true,
+					},
+				},
+				"id": map[string]any{
+					"field": "id",
+					"name": "id",
+				},
+				"name": "cover_image",
+				"op": map[string]any{
+					"list": map[string]any{
+						"input": "data",
+						"name": "list",
+						"points": []any{
+							map[string]any{
+								"kind": "http",
+								"method": "GET",
+								"orig": "/v1/images/search",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "images",
+									},
+									map[string]any{
+										"lit": "search",
+									},
+								},
+								"parts": []any{
+									"v1",
+									"images",
+									"search",
+								},
+								"rename": map[string]any{},
+								"transform": map[string]any{
+									"req": "`reqdata`",
+									"res": "`body.entries`",
+								},
+								"args": map[string]any{
+									"query": []any{
+										map[string]any{
+											"name": "pagination_cursor",
+											"orig": "pagination_cursor",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "pagination_limit",
+											"orig": "pagination_limit",
+											"type": "`$NUMBER`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "query",
+											"orig": "query",
+											"type": "`$STRING`",
+											"kind": "query",
+											"reqd": true,
+										},
+									},
+								},
+								"select": map[string]any{
+									"exist": []any{
+										"query",
+									},
+								},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
+							},
+						},
 					},
 				},
 				"relations": map[string]any{
@@ -1494,39 +2305,52 @@ func MakeConfig() map[string]any {
 						"name": "load",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{
-									"query": []any{
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "slug",
-											"orig": "slug",
-											"reqd": true,
-											"type": "`$STRING`",
-										},
-									},
-								},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/entities/lookup",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "entities",
+									},
+									map[string]any{
+										"lit": "lookup",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"entities",
 									"lookup",
+								},
+								"rename": map[string]any{},
+								"transform": map[string]any{
+									"req": "`reqdata`",
+									"res": "`body.entity`",
+								},
+								"args": map[string]any{
+									"query": []any{
+										map[string]any{
+											"name": "slug",
+											"orig": "slug",
+											"type": "`$STRING`",
+											"kind": "query",
+											"reqd": true,
+										},
+									},
 								},
 								"select": map[string]any{
 									"exist": []any{
 										"slug",
 									},
 								},
-								"transform": map[string]any{
-									"req": "`reqdata`",
-									"res": "`body.entity`",
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
 								},
-								"index$": 0,
 							},
 						},
-						"key$": "load",
 					},
 				},
 				"relations": map[string]any{
@@ -1536,393 +2360,239 @@ func MakeConfig() map[string]any {
 			"event": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
-						"name": "access",
-						"req": true,
-						"type": "`$STRING`",
-						"index$": 0,
-					},
-					map[string]any{
-						"active": true,
-						"name": "calendar_id",
-						"req": true,
-						"type": "`$STRING`",
-						"index$": 1,
-					},
-					map[string]any{
-						"active": true,
-						"name": "can_register_for_multiple_ticket",
-						"req": false,
+						"name": "can_register_for_multiple_tickets",
+						"title": "Can Register For Multiple Tickets",
 						"type": "`$BOOLEAN`",
-						"index$": 2,
+						"short": "Whether a guest can register for multiple tickets in one registration (Group Registration).",
 					},
 					map[string]any{
-						"active": true,
-						"name": "coordinate",
-						"req": true,
-						"type": "`$ANY`",
-						"index$": 3,
+						"name": "confirmation_email_md",
+						"title": "Confirmation Email Md",
+						"type": "`$STRING`",
+						"short": "Your message in the confirmation email, sent when a registration is confirmed, including when you approve a guest.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "cover_url",
-						"op": map[string]any{
-							"create": map[string]any{
-								"req": false,
-								"type": "`$STRING`",
-							},
-							"update": map[string]any{
-								"req": false,
-								"type": "`$STRING`",
-							},
-						},
-						"req": true,
+						"title": "Cover Url",
 						"type": "`$STRING`",
-						"index$": 4,
+						"short": "Specify an image that has been uploaded to the Luma CDN.",
+						"format": "starts_with",
 					},
 					map[string]any{
-						"active": true,
-						"name": "created_at",
-						"req": true,
+						"name": "create_meeting",
+						"title": "Create Meeting",
 						"type": "`$STRING`",
-						"index$": 5,
+						"short": "Create a new Zoom meeting or Google Meet with the Zoom or Google account the user has connected to Luma, and use its join link as the event's `meeting_url`.",
 					},
 					map[string]any{
-						"active": true,
-						"name": "description",
-						"req": true,
+						"name": "declined_email_md",
+						"title": "Declined Email Md",
 						"type": "`$STRING`",
-						"index$": 6,
+						"short": "Your message in the email sent when you decline a guest's registration.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "description_md",
-						"op": map[string]any{
-							"create": map[string]any{
-								"req": false,
-								"type": "`$STRING`",
-							},
-							"update": map[string]any{
-								"req": false,
-								"type": "`$STRING`",
-							},
-						},
-						"req": true,
+						"title": "Description Md",
 						"type": "`$STRING`",
-						"index$": 7,
+						"short": "Format your text with Markdown.",
 					},
 					map[string]any{
-						"active": true,
-						"name": "display_price",
-						"req": true,
-						"type": "`$ANY`",
-						"index$": 8,
-					},
-					map[string]any{
-						"active": true,
-						"name": "duration_interval",
-						"req": true,
-						"type": "`$STRING`",
-						"index$": 9,
-					},
-					map[string]any{
-						"active": true,
 						"name": "end_at",
-						"op": map[string]any{
-							"create": map[string]any{
-								"req": false,
-								"type": "`$STRING`",
-							},
-							"update": map[string]any{
-								"req": false,
-								"type": "`$STRING`",
-							},
-						},
-						"req": true,
+						"title": "End At",
 						"type": "`$STRING`",
-						"index$": 10,
+						"short": "ISO 8601 Datetime.",
+						"format": "date-time",
 					},
 					map[string]any{
-						"active": true,
 						"name": "event_id",
-						"req": true,
+						"title": "Event Id",
 						"type": "`$STRING`",
-						"index$": 11,
+						"req": true,
+						"short": "Event ID, this usually starts with evt-",
 					},
 					map[string]any{
-						"active": true,
 						"name": "feedback_email",
-						"req": true,
+						"title": "Feedback Email",
 						"type": "`$OBJECT`",
-						"index$": 12,
+						"req": true,
+						"short": "Settings for the post-event feedback email sent to guests.",
 					},
 					map[string]any{
-						"active": true,
+						"name": "font",
+						"title": "Font",
+						"type": "`$ANY`",
+						"short": "Font for the event name and headings on the event page.",
+					},
+					map[string]any{
 						"name": "geo_address_json",
-						"op": map[string]any{
-							"create": map[string]any{
-								"req": false,
-								"type": "`$ANY`",
-							},
-							"update": map[string]any{
-								"req": false,
-								"type": "`$ANY`",
-							},
-						},
-						"req": true,
+						"title": "Geo Address Json",
 						"type": "`$ANY`",
-						"index$": 13,
+						"short": "In-person location.",
 					},
 					map[string]any{
-						"active": true,
-						"name": "guest_count",
-						"req": true,
-						"type": "`$OBJECT`",
-						"index$": 14,
-					},
-					map[string]any{
-						"active": true,
-						"name": "host",
-						"req": true,
-						"type": "`$ARRAY`",
-						"index$": 15,
-					},
-					map[string]any{
-						"active": true,
 						"name": "id",
-						"req": true,
+						"title": "Id",
 						"type": "`$STRING`",
-						"index$": 16,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
-						"name": "location_type",
-						"req": true,
-						"type": "`$STRING`",
-						"index$": 17,
-					},
-					map[string]any{
-						"active": true,
 						"name": "location_visibility",
-						"op": map[string]any{
-							"create": map[string]any{
-								"req": false,
-								"type": "`$STRING`",
-							},
-							"update": map[string]any{
-								"req": false,
-								"type": "`$STRING`",
-							},
-						},
-						"req": true,
+						"title": "Location Visibility",
 						"type": "`$STRING`",
-						"index$": 18,
+						"short": "Set to `guests-only` to hide the precise location from people who haven't been approved — they'll see only the city and approximate area.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "max_capacity",
-						"req": false,
-						"type": "`$ANY`",
-						"index$": 19,
+						"title": "Max Capacity",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$NUMBER`",
+								"`$NULL`",
+							},
+						},
+						"short": "Once an event hits the max capacity, the event will be marked as sold out and registration will automatically be closed.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "meeting_url",
-						"op": map[string]any{
-							"create": map[string]any{
-								"req": false,
-								"type": "`$STRING`",
-							},
-							"update": map[string]any{
-								"req": false,
-								"type": "`$STRING`",
-							},
-						},
-						"req": true,
-						"type": "`$ANY`",
-						"index$": 20,
+						"title": "Meeting Url",
+						"type": "`$STRING`",
+						"short": "Join link for online events (Zoom, Google Meet, etc.).",
 					},
 					map[string]any{
-						"active": true,
 						"name": "name",
+						"title": "Name",
+						"type": "`$STRING`",
+						"req": true,
 						"op": map[string]any{
 							"update": map[string]any{
-								"req": false,
 								"type": "`$STRING`",
 							},
 						},
-						"req": true,
-						"type": "`$STRING`",
-						"index$": 21,
 					},
 					map[string]any{
-						"active": true,
 						"name": "name_requirement",
-						"req": false,
+						"title": "Name Requirement",
 						"type": "`$STRING`",
-						"index$": 22,
+						"short": "How to collect guest names: `full-name` uses a single field; `first-last` uses separate first and last name fields.",
 					},
 					map[string]any{
-						"active": true,
+						"name": "pending_approval_email_md",
+						"title": "Pending Approval Email Md",
+						"type": "`$STRING`",
+						"short": "Your message in the email sent to guests awaiting approval or joining the waitlist.",
+					},
+					map[string]any{
 						"name": "phone_number_requirement",
-						"req": false,
+						"title": "Phone Number Requirement",
 						"type": "`$ANY`",
-						"index$": 23,
 					},
 					map[string]any{
-						"active": true,
-						"name": "platform",
-						"req": true,
-						"type": "`$STRING`",
-						"index$": 24,
-					},
-					map[string]any{
-						"active": true,
 						"name": "registration_open",
-						"op": map[string]any{
-							"create": map[string]any{
-								"req": false,
-								"type": "`$BOOLEAN`",
-							},
-							"update": map[string]any{
-								"req": false,
-								"type": "`$BOOLEAN`",
-							},
-						},
-						"req": true,
+						"title": "Registration Open",
 						"type": "`$BOOLEAN`",
-						"index$": 25,
+						"short": "Whether to accept registrations.",
 					},
 					map[string]any{
-						"active": true,
-						"name": "registration_question",
-						"req": false,
+						"name": "registration_questions",
+						"title": "Registration Questions",
 						"type": "`$ARRAY`",
-						"index$": 26,
 					},
 					map[string]any{
-						"active": true,
 						"name": "reminders_disabled",
-						"req": false,
+						"title": "Reminders Disabled",
 						"type": "`$BOOLEAN`",
-						"index$": 27,
+						"short": "By default, Luma will send reminders before the event.",
 					},
 					map[string]any{
-						"active": true,
-						"name": "require_approval",
-						"req": true,
-						"type": "`$BOOLEAN`",
-						"index$": 28,
-					},
-					map[string]any{
-						"active": true,
 						"name": "show_guest_list",
-						"req": false,
+						"title": "Show Guest List",
 						"type": "`$BOOLEAN`",
-						"index$": 29,
+						"short": "When the guest list is shown, approved guests will be able to see who else is going to the event.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "slug",
-						"req": false,
+						"title": "Slug",
 						"type": "`$STRING`",
-						"index$": 30,
+						"short": "The URL slug for the event.",
 					},
 					map[string]any{
-						"active": true,
-						"name": "spots_remaining",
-						"req": true,
-						"type": "`$ANY`",
-						"index$": 31,
-					},
-					map[string]any{
-						"active": true,
 						"name": "start_at",
+						"title": "Start At",
+						"type": "`$STRING`",
+						"req": true,
 						"op": map[string]any{
 							"update": map[string]any{
-								"req": false,
 								"type": "`$STRING`",
 							},
 						},
-						"req": true,
-						"type": "`$STRING`",
-						"index$": 32,
+						"short": "ISO 8601 Datetime.",
+						"format": "date-time",
 					},
 					map[string]any{
-						"active": true,
-						"name": "suppress_notification",
-						"req": false,
+						"name": "suppress_email",
+						"title": "Suppress Email",
 						"type": "`$BOOLEAN`",
-						"index$": 33,
+						"short": "If true, Luma will not email guests when updating the event name, time, or location.",
 					},
 					map[string]any{
-						"active": true,
+						"name": "suppress_notifications",
+						"title": "Suppress Notifications",
+						"type": "`$BOOLEAN`",
+						"short": "Use `suppress_email` instead.",
+						"deprecated": true,
+					},
+					map[string]any{
+						"name": "tax_config",
+						"title": "Tax Config",
+						"type": "`$ANY`",
+						"short": "Tax added on top of ticket prices for this event only, overriding the calendar’s tax setting.",
+					},
+					map[string]any{
+						"name": "theme",
+						"title": "Theme",
+						"type": "`$STRING`",
+						"short": "Theme for the event page.",
+					},
+					map[string]any{
+						"name": "ticket_types",
+						"title": "Ticket Types",
+						"type": "`$ARRAY`",
+						"short": "Ticket types to create the event with.",
+					},
+					map[string]any{
 						"name": "timezone",
+						"title": "Timezone",
+						"type": "`$STRING`",
+						"req": true,
 						"op": map[string]any{
 							"update": map[string]any{
-								"req": false,
 								"type": "`$STRING`",
 							},
 						},
-						"req": true,
-						"type": "`$STRING`",
-						"index$": 34,
+						"short": "IANA Timezone, e.g.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "tint_color",
-						"req": false,
+						"title": "Tint Color",
 						"type": "`$STRING`",
-						"index$": 35,
+						"short": "Accent color for the event page, as a 3 or 6-digit hex code like `#bb2dc7`.",
 					},
 					map[string]any{
-						"active": true,
-						"name": "url",
-						"req": true,
-						"type": "`$STRING`",
-						"index$": 36,
-					},
-					map[string]any{
-						"active": true,
-						"name": "user_id",
-						"req": true,
-						"type": "`$STRING`",
-						"index$": 37,
-					},
-					map[string]any{
-						"active": true,
 						"name": "visibility",
-						"op": map[string]any{
-							"create": map[string]any{
-								"req": false,
-								"type": "`$STRING`",
-							},
-							"update": map[string]any{
-								"req": false,
-								"type": "`$STRING`",
-							},
-						},
-						"req": true,
+						"title": "Visibility",
 						"type": "`$STRING`",
-						"index$": 38,
 					},
 					map[string]any{
-						"active": true,
 						"name": "waitlist_status",
-						"op": map[string]any{
-							"create": map[string]any{
-								"req": false,
-								"type": "`$STRING`",
-							},
-							"update": map[string]any{
-								"req": false,
-								"type": "`$STRING`",
-							},
-						},
-						"req": true,
+						"title": "Waitlist Status",
 						"type": "`$STRING`",
-						"index$": 39,
+						"short": "`enabled` if the event has a waitlist.",
 					},
+				},
+				"id": map[string]any{
+					"field": "id",
+					"name": "id",
 				},
 				"name": "event",
 				"op": map[string]any{
@@ -1931,111 +2601,550 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/events/create",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "create",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"create",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 					"load": map[string]any{
 						"input": "data",
 						"name": "load",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{
-									"query": []any{
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "event_id",
-											"orig": "event_id",
-											"reqd": true,
-											"type": "`$STRING`",
-										},
-									},
-								},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/events/get",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "get",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"get",
+								},
+								"rename": map[string]any{},
+								"transform": map[string]any{
+									"req": "`reqdata`",
+									"res": "`body`",
+								},
+								"args": map[string]any{
+									"query": []any{
+										map[string]any{
+											"name": "event_id",
+											"orig": "event_id",
+											"type": "`$STRING`",
+											"kind": "query",
+											"reqd": true,
+											"field": true,
+										},
+									},
 								},
 								"select": map[string]any{
 									"exist": []any{
 										"event_id",
 									},
 								},
-								"transform": map[string]any{
-									"req": "`reqdata`",
-									"res": "`body`",
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
 								},
-								"index$": 0,
 							},
 						},
-						"key$": "load",
 					},
 					"remove": map[string]any{
 						"input": "data",
 						"name": "remove",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/events/cancel",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "cancel",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"cancel",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "remove",
 					},
 					"update": map[string]any{
 						"input": "data",
 						"name": "update",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/events/update",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "update",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"update",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "update",
+					},
+				},
+				"relations": map[string]any{
+					"ancestors": []any{},
+				},
+			},
+			"event_blast": map[string]any{
+				"fields": []any{
+					map[string]any{
+						"name": "blast_id",
+						"title": "Blast Id",
+						"type": "`$STRING`",
+						"req": true,
+						"short": "Blast ID, this usually starts with ep-",
+					},
+					map[string]any{
+						"name": "can_edit",
+						"title": "Can Edit",
+						"type": "`$BOOLEAN`",
+						"req": true,
+					},
+					map[string]any{
+						"name": "can_reschedule",
+						"title": "Can Reschedule",
+						"type": "`$BOOLEAN`",
+						"req": true,
+						"short": "True until the blast is sent.",
+					},
+					map[string]any{
+						"name": "content_md",
+						"title": "Content Md",
+						"type": "`$STRING`",
+						"req": true,
+						"op": map[string]any{
+							"update": map[string]any{
+								"type": "`$STRING`",
+							},
+						},
+						"short": "The message, in markdown.",
+					},
+					map[string]any{
+						"name": "email_open_count",
+						"title": "Email Open Count",
+						"type": "`$NUMBER`",
+						"req": true,
+					},
+					map[string]any{
+						"name": "event_id",
+						"title": "Event Id",
+						"type": "`$STRING`",
+						"req": true,
+						"short": "Event ID, this usually starts with evt-",
+					},
+					map[string]any{
+						"name": "id",
+						"title": "Id",
+						"type": "`$STRING`",
+						"req": true,
+					},
+					map[string]any{
+						"name": "recipient_count",
+						"title": "Recipient Count",
+						"type": "`$NUMBER`",
+						"req": true,
+						"short": "Guests emailed.",
+					},
+					map[string]any{
+						"name": "recipient_groups",
+						"title": "Recipient Groups",
+						"type": "`$ARRAY`",
+						"req": true,
+						"op": map[string]any{
+							"create": map[string]any{
+								"type": "`$ARRAY`",
+							},
+							"update": map[string]any{
+								"type": "`$ARRAY`",
+							},
+						},
+						"short": "Who gets the blast.",
+					},
+					map[string]any{
+						"name": "scheduled_for",
+						"title": "Scheduled For",
+						"type": "`$STRING`",
+						"req": true,
+						"op": map[string]any{
+							"create": map[string]any{
+								"type": "`$STRING`",
+							},
+							"update": map[string]any{
+								"type": "`$STRING`",
+							},
+						},
+						"short": "ISO 8601 Datetime.",
+						"format": "date-time",
+					},
+					map[string]any{
+						"name": "sender",
+						"title": "Sender",
+						"type": "`$OBJECT`",
+						"req": true,
+					},
+					map[string]any{
+						"name": "sent_at",
+						"title": "Sent At",
+						"type": "`$ANY`",
+						"req": true,
+					},
+					map[string]any{
+						"name": "status",
+						"title": "Status",
+						"type": "`$STRING`",
+						"req": true,
+						"short": "`scheduled` until the send finishes, then `sent`.",
+					},
+					map[string]any{
+						"name": "subject",
+						"title": "Subject",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
+						"req": true,
+						"op": map[string]any{
+							"create": map[string]any{
+								"type": "`$ANY`",
+							},
+							"update": map[string]any{
+								"type": "`$ANY`",
+							},
+						},
+						"short": "Email subject line.",
+					},
+				},
+				"id": map[string]any{
+					"field": "id",
+					"name": "id",
+				},
+				"name": "event_blast",
+				"op": map[string]any{
+					"create": map[string]any{
+						"input": "data",
+						"name": "create",
+						"points": []any{
+							map[string]any{
+								"kind": "http",
+								"method": "POST",
+								"orig": "/v1/events/blasts/create",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "blasts",
+									},
+									map[string]any{
+										"lit": "create",
+									},
+								},
+								"parts": []any{
+									"v1",
+									"events",
+									"blasts",
+									"create",
+								},
+								"rename": map[string]any{},
+								"transform": map[string]any{
+									"req": "`reqdata`",
+									"res": "`body`",
+								},
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
+							},
+						},
+					},
+					"list": map[string]any{
+						"input": "data",
+						"name": "list",
+						"points": []any{
+							map[string]any{
+								"kind": "http",
+								"method": "GET",
+								"orig": "/v1/events/blasts/list",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "blasts",
+									},
+									map[string]any{
+										"lit": "list",
+									},
+								},
+								"parts": []any{
+									"v1",
+									"events",
+									"blasts",
+									"list",
+								},
+								"rename": map[string]any{},
+								"transform": map[string]any{
+									"req": "`reqdata`",
+									"res": "`body.entries`",
+								},
+								"args": map[string]any{
+									"query": []any{
+										map[string]any{
+											"name": "event_id",
+											"orig": "event_id",
+											"type": "`$STRING`",
+											"kind": "query",
+											"reqd": true,
+											"field": true,
+										},
+									},
+								},
+								"select": map[string]any{
+									"exist": []any{
+										"event_id",
+									},
+								},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
+							},
+						},
+					},
+					"load": map[string]any{
+						"input": "data",
+						"name": "load",
+						"points": []any{
+							map[string]any{
+								"kind": "http",
+								"method": "GET",
+								"orig": "/v1/events/blasts/get",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "blasts",
+									},
+									map[string]any{
+										"lit": "get",
+									},
+								},
+								"parts": []any{
+									"v1",
+									"events",
+									"blasts",
+									"get",
+								},
+								"rename": map[string]any{},
+								"transform": map[string]any{
+									"req": "`reqdata`",
+									"res": "`body`",
+								},
+								"args": map[string]any{
+									"query": []any{
+										map[string]any{
+											"name": "blast_id",
+											"orig": "blast_id",
+											"type": "`$STRING`",
+											"kind": "query",
+											"reqd": true,
+											"field": true,
+										},
+									},
+								},
+								"select": map[string]any{
+									"exist": []any{
+										"blast_id",
+									},
+								},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
+							},
+						},
+					},
+					"remove": map[string]any{
+						"input": "data",
+						"name": "remove",
+						"points": []any{
+							map[string]any{
+								"kind": "http",
+								"method": "POST",
+								"orig": "/v1/events/blasts/delete",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "blasts",
+									},
+									map[string]any{
+										"lit": "delete",
+									},
+								},
+								"parts": []any{
+									"v1",
+									"events",
+									"blasts",
+									"delete",
+								},
+								"rename": map[string]any{},
+								"transform": map[string]any{
+									"req": "`reqdata`",
+									"res": "`body`",
+								},
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
+							},
+						},
+					},
+					"update": map[string]any{
+						"input": "data",
+						"name": "update",
+						"points": []any{
+							map[string]any{
+								"kind": "http",
+								"method": "POST",
+								"orig": "/v1/events/blasts/update",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "blasts",
+									},
+									map[string]any{
+										"lit": "update",
+									},
+								},
+								"parts": []any{
+									"v1",
+									"events",
+									"blasts",
+									"update",
+								},
+								"rename": map[string]any{},
+								"transform": map[string]any{
+									"req": "`reqdata`",
+									"res": "`body`",
+								},
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
+							},
+						},
 					},
 				},
 				"relations": map[string]any{
@@ -2045,32 +3154,32 @@ func MakeConfig() map[string]any {
 			"event_cancel_request": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "cancellation_token",
-						"req": true,
+						"title": "Cancellation Token",
 						"type": "`$STRING`",
-						"index$": 0,
+						"req": true,
+						"short": "A short-lived token to confirm the cancellation.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "event_id",
-						"req": true,
+						"title": "Event Id",
 						"type": "`$STRING`",
-						"index$": 1,
+						"req": true,
+						"short": "Event ID, this usually starts with evt-",
 					},
 					map[string]any{
-						"active": true,
 						"name": "guest_count",
-						"req": true,
+						"title": "Guest Count",
 						"type": "`$NUMBER`",
-						"index$": 2,
+						"req": true,
+						"short": "The number of approved guests for this event.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "is_paid",
-						"req": true,
+						"title": "Is Paid",
 						"type": "`$BOOLEAN`",
-						"index$": 3,
+						"req": true,
+						"short": "Whether the event has paid guests.",
 					},
 				},
 				"name": "event_cancel_request",
@@ -2080,25 +3189,42 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/events/cancel/request",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "cancel",
+									},
+									map[string]any{
+										"lit": "request",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"cancel",
 									"request",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 				},
 				"relations": map[string]any{
@@ -2108,112 +3234,120 @@ func MakeConfig() map[string]any {
 			"event_coupon": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "cents_off",
+						"title": "Cents Off",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$NUMBER`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 0,
 					},
 					map[string]any{
-						"active": true,
 						"name": "code",
-						"req": true,
+						"title": "Code",
 						"type": "`$STRING`",
-						"index$": 1,
+						"req": true,
+						"short": "This code is case insensitive.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "currency",
-						"req": true,
+						"title": "Currency",
 						"type": "`$ANY`",
-						"index$": 2,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "discount",
-						"req": true,
+						"title": "Discount",
 						"type": "`$ANY`",
-						"index$": 3,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "event_id",
-						"req": true,
+						"title": "Event Id",
 						"type": "`$STRING`",
-						"index$": 4,
+						"req": true,
+						"short": "Event ID, this usually starts with evt-",
 					},
 					map[string]any{
-						"active": true,
 						"name": "event_ticket_type_id",
-						"req": false,
-						"type": "`$STRING`",
-						"index$": 5,
+						"title": "Event Ticket Type Id",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
+						"short": "The ticket type this coupon is restricted to, if any.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "id",
-						"req": true,
+						"title": "Id",
 						"type": "`$STRING`",
-						"index$": 6,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "percent_off",
+						"title": "Percent Off",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$NUMBER`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 7,
 					},
 					map[string]any{
-						"active": true,
 						"name": "remaining_count",
-						"op": map[string]any{
-							"create": map[string]any{
-								"req": false,
-								"type": "`$INTEGER`",
-							},
-							"update": map[string]any{
-								"req": false,
-								"type": "`$INTEGER`",
-							},
-						},
-						"req": true,
+						"title": "Remaining Count",
 						"type": "`$INTEGER`",
-						"index$": 8,
+						"req": true,
+						"op": map[string]any{
+							"create": map[string]any{
+								"type": "`$INTEGER`",
+							},
+							"update": map[string]any{
+								"type": "`$INTEGER`",
+							},
+						},
+						"short": "Number of times the coupon can be used.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "valid_end_at",
+						"title": "Valid End At",
+						"type": "`$ANY`",
+						"req": true,
 						"op": map[string]any{
 							"create": map[string]any{
-								"req": false,
 								"type": "`$ANY`",
 							},
 							"update": map[string]any{
-								"req": false,
 								"type": "`$ANY`",
 							},
 						},
-						"req": true,
-						"type": "`$ANY`",
-						"index$": 9,
 					},
 					map[string]any{
-						"active": true,
 						"name": "valid_start_at",
+						"title": "Valid Start At",
+						"type": "`$ANY`",
+						"req": true,
 						"op": map[string]any{
 							"create": map[string]any{
-								"req": false,
 								"type": "`$ANY`",
 							},
 							"update": map[string]any{
-								"req": false,
 								"type": "`$ANY`",
 							},
 						},
-						"req": true,
-						"type": "`$ANY`",
-						"index$": 10,
 					},
+				},
+				"id": map[string]any{
+					"field": "id",
+					"name": "id",
 				},
 				"name": "event_coupon",
 				"op": map[string]any{
@@ -2222,108 +3356,153 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/events/coupons/create",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "coupons",
+									},
+									map[string]any{
+										"lit": "create",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"coupons",
 									"create",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 					"list": map[string]any{
 						"input": "data",
 						"name": "list",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{
-									"query": []any{
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "event_id",
-											"orig": "event_id",
-											"reqd": true,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "pagination_cursor",
-											"orig": "pagination_cursor",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "pagination_limit",
-											"orig": "pagination_limit",
-											"reqd": false,
-											"type": "`$NUMBER`",
-										},
-									},
-								},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/events/coupons/list",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "coupons",
+									},
+									map[string]any{
+										"lit": "list",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"coupons",
 									"list",
 								},
-								"select": map[string]any{
-									"exist": []any{
-										"event_id",
-										"pagination_cursor",
-										"pagination_limit",
-									},
-								},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body.entries`",
 								},
-								"index$": 0,
+								"args": map[string]any{
+									"query": []any{
+										map[string]any{
+											"name": "event_id",
+											"orig": "event_id",
+											"type": "`$STRING`",
+											"kind": "query",
+											"reqd": true,
+											"field": true,
+										},
+										map[string]any{
+											"name": "pagination_cursor",
+											"orig": "pagination_cursor",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "pagination_limit",
+											"orig": "pagination_limit",
+											"type": "`$NUMBER`",
+											"kind": "query",
+										},
+									},
+								},
+								"select": map[string]any{
+									"exist": []any{
+										"event_id",
+									},
+								},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "list",
 					},
 					"update": map[string]any{
 						"input": "data",
 						"name": "update",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/events/coupons/update",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "coupons",
+									},
+									map[string]any{
+										"lit": "update",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"coupons",
 									"update",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "update",
 					},
 				},
 				"relations": map[string]any{
@@ -2333,45 +3512,45 @@ func MakeConfig() map[string]any {
 			"event_tag": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "color",
+						"title": "Color",
+						"type": "`$ANY`",
 						"op": map[string]any{
 							"list": map[string]any{
 								"req": true,
 								"type": "`$STRING`",
 							},
 						},
-						"req": false,
-						"type": "`$ANY`",
-						"index$": 0,
 					},
 					map[string]any{
-						"active": true,
 						"name": "id",
-						"req": true,
+						"title": "Id",
 						"type": "`$STRING`",
-						"index$": 1,
+						"req": true,
+						"short": "Tag ID, this usually starts with tag-",
 					},
 					map[string]any{
-						"active": true,
 						"name": "name",
+						"title": "Name",
+						"type": "`$STRING`",
+						"req": true,
 						"op": map[string]any{
 							"update": map[string]any{
-								"req": false,
 								"type": "`$STRING`",
 							},
 						},
-						"req": true,
-						"type": "`$STRING`",
-						"index$": 2,
 					},
 					map[string]any{
-						"active": true,
 						"name": "tag_id",
-						"req": true,
+						"title": "Tag Id",
 						"type": "`$STRING`",
-						"index$": 3,
+						"req": true,
+						"short": "Tag ID, this usually starts with tag-",
 					},
+				},
+				"id": map[string]any{
+					"field": "id",
+					"name": "id",
 				},
 				"name": "event_tag",
 				"op": map[string]any{
@@ -2380,100 +3559,168 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/calendars/event-tags/create",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "event-tags",
+									},
+									map[string]any{
+										"lit": "create",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"event-tags",
 									"create",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 					"list": map[string]any{
 						"input": "data",
 						"name": "list",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/calendars/event-tags/list",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "event-tags",
+									},
+									map[string]any{
+										"lit": "list",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"event-tags",
 									"list",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body.entries`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "list",
 					},
 					"remove": map[string]any{
 						"input": "data",
 						"name": "remove",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/calendars/event-tags/delete",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "event-tags",
+									},
+									map[string]any{
+										"lit": "delete",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"event-tags",
 									"delete",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "remove",
 					},
 					"update": map[string]any{
 						"input": "data",
 						"name": "update",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/calendars/event-tags/update",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "event-tags",
+									},
+									map[string]any{
+										"lit": "update",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"event-tags",
 									"update",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "update",
 					},
 				},
 				"relations": map[string]any{
@@ -2483,32 +3730,32 @@ func MakeConfig() map[string]any {
 			"event_tag_assignment": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "applied_count",
-						"req": true,
+						"title": "Applied Count",
 						"type": "`$NUMBER`",
-						"index$": 0,
+						"req": true,
+						"short": "Number of events the tag was successfully applied to",
 					},
 					map[string]any{
-						"active": true,
-						"name": "event_id",
-						"req": true,
+						"name": "event_ids",
+						"title": "Event Ids",
 						"type": "`$ARRAY`",
-						"index$": 1,
+						"req": true,
+						"short": "Array of event IDs to apply the tag to",
 					},
 					map[string]any{
-						"active": true,
 						"name": "skipped_count",
-						"req": true,
+						"title": "Skipped Count",
 						"type": "`$NUMBER`",
-						"index$": 2,
+						"req": true,
+						"short": "Number of events skipped because they are not on this calendar",
 					},
 					map[string]any{
-						"active": true,
 						"name": "tag",
-						"req": true,
+						"title": "Tag",
 						"type": "`$STRING`",
-						"index$": 3,
+						"req": true,
+						"short": "Tag ID (e.g., 'tag-123') or tag name",
 					},
 				},
 				"name": "event_tag_assignment",
@@ -2518,50 +3765,84 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/calendars/event-tags/apply",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "event-tags",
+									},
+									map[string]any{
+										"lit": "apply",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"event-tags",
 									"apply",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 					"remove": map[string]any{
 						"input": "data",
 						"name": "remove",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/calendars/event-tags/unapply",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "event-tags",
+									},
+									map[string]any{
+										"lit": "unapply",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"calendars",
 									"event-tags",
 									"unapply",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "remove",
 					},
 				},
 				"relations": map[string]any{
@@ -2571,193 +3852,234 @@ func MakeConfig() map[string]any {
 			"guest": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "approval_status",
+						"title": "Approval Status",
+						"type": "`$STRING`",
+						"req": true,
 						"op": map[string]any{
 							"create": map[string]any{
-								"req": false,
 								"type": "`$ANY`",
 							},
 						},
-						"req": true,
-						"type": "`$STRING`",
-						"index$": 0,
+						"short": "Optional.",
 					},
 					map[string]any{
-						"active": true,
+						"name": "attribution_params",
+						"title": "Attribution Params",
+						"type": "`$ANY`",
+						"req": true,
+						"short": "Marketing parameters captured from the URL when the guest registered: `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, and ad click IDs such as `gclid` or `fbclid`.",
+					},
+					map[string]any{
 						"name": "check_in_qr_code",
-						"req": true,
+						"title": "Check In Qr Code",
 						"type": "`$STRING`",
-						"index$": 1,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "eth_address",
-						"req": true,
+						"title": "Eth Address",
 						"type": "`$ANY`",
-						"index$": 2,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "event_id",
-						"req": true,
+						"title": "Event Id",
 						"type": "`$STRING`",
-						"index$": 3,
-					},
-					map[string]any{
-						"active": true,
-						"name": "event_ticket",
 						"req": true,
-						"type": "`$ARRAY`",
-						"index$": 4,
+						"short": "Event ID, this usually starts with evt-",
 					},
 					map[string]any{
-						"active": true,
-						"name": "event_ticket_order",
+						"name": "event_ticket_orders",
+						"title": "Event Ticket Orders",
+						"type": "`$ARRAY`",
 						"req": true,
-						"type": "`$ARRAY`",
-						"index$": 5,
+						"short": "Detailed ticket orders for this guest.",
 					},
 					map[string]any{
-						"active": true,
-						"name": "guest",
+						"name": "event_tickets",
+						"title": "Event Tickets",
+						"type": "`$ARRAY`",
 						"req": true,
-						"type": "`$ARRAY`",
-						"index$": 6,
 					},
 					map[string]any{
-						"active": true,
 						"name": "guest_id",
-						"req": true,
+						"title": "Guest Id",
 						"type": "`$STRING`",
-						"index$": 7,
+						"req": true,
+						"short": "Guest identifier — the guest ID (gst-), a ticket key, a guest key (g-), or the user's email.",
 					},
 					map[string]any{
-						"active": true,
+						"name": "guests",
+						"title": "Guests",
+						"type": "`$ARRAY`",
+						"req": true,
+					},
+					map[string]any{
 						"name": "id",
-						"req": true,
+						"title": "Id",
 						"type": "`$STRING`",
-						"index$": 8,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "invited_at",
-						"req": true,
+						"title": "Invited At",
 						"type": "`$ANY`",
-						"index$": 9,
+						"req": true,
+						"short": "When the guest was invited to the event.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "joined_at",
-						"req": true,
+						"title": "Joined At",
 						"type": "`$ANY`",
-						"index$": 10,
+						"req": true,
+						"short": "When the guest first clicked the virtual join link (luma.com/join/...).",
 					},
 					map[string]any{
-						"active": true,
 						"name": "message",
-						"req": false,
+						"title": "Message",
 						"type": "`$ANY`",
-						"index$": 11,
+						"short": "Optional.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "phone_number",
+						"title": "Phone Number",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$INTEGER`",
-						"index$": 12,
 					},
 					map[string]any{
-						"active": true,
 						"name": "registered_at",
-						"req": true,
+						"title": "Registered At",
 						"type": "`$ANY`",
-						"index$": 13,
+						"req": true,
+						"short": "When the guest registered for the event.",
 					},
 					map[string]any{
-						"active": true,
-						"name": "registration_answer",
-						"req": true,
+						"name": "registration_answers",
+						"title": "Registration Answers",
 						"type": "`$ANY`",
-						"index$": 14,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "send_email",
-						"req": false,
-						"type": "`$ANY`",
-						"index$": 15,
+						"title": "Send Email",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$BOOLEAN`",
+								"`$NULL`",
+							},
+						},
+						"short": "Optional.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "should_refund",
-						"req": false,
+						"title": "Should Refund",
 						"type": "`$BOOLEAN`",
-						"index$": 16,
+						"short": "If you are moving a guest who has paid to `declined`, `waitlist`, or `pending_approval`, should we refund their payment?",
 					},
 					map[string]any{
-						"active": true,
+						"name": "skipped",
+						"title": "Skipped",
+						"type": "`$ARRAY`",
+						"req": true,
+						"short": "Guests that won't be added because they unsubscribed from your calendar, were removed or blocked by a calendar admin, or there is a block between you and them.",
+					},
+					map[string]any{
 						"name": "solana_address",
-						"req": true,
+						"title": "Solana Address",
 						"type": "`$ANY`",
-						"index$": 17,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "status",
-						"req": true,
+						"title": "Status",
 						"type": "`$STRING`",
-						"index$": 18,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "ticket",
-						"req": false,
+						"title": "Ticket",
 						"type": "`$ANY`",
-						"index$": 19,
+						"short": "Optional.",
 					},
 					map[string]any{
-						"active": true,
+						"name": "tickets",
+						"title": "Tickets",
+						"type": "`$ANY`",
+						"short": "Optional.",
+					},
+					map[string]any{
 						"name": "user_email",
-						"req": true,
+						"title": "User Email",
 						"type": "`$STRING`",
-						"index$": 20,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "user_first_name",
+						"title": "User First Name",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 21,
 					},
 					map[string]any{
-						"active": true,
 						"name": "user_id",
-						"req": true,
+						"title": "User Id",
 						"type": "`$STRING`",
-						"index$": 22,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "user_last_name",
+						"title": "User Last Name",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 23,
 					},
 					map[string]any{
-						"active": true,
 						"name": "user_name",
+						"title": "User Name",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 24,
 					},
 					map[string]any{
-						"active": true,
 						"name": "utm_source",
+						"title": "Utm Source",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 25,
+						"short": "The UTM source parameter captured when the guest registered (from the `?utm_source=` query parameter).",
 					},
+				},
+				"id": map[string]any{
+					"field": "id",
+					"name": "id",
 				},
 				"name": "guest",
 				"op": map[string]any{
@@ -2766,144 +4088,183 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/events/guests/add",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "guests",
+									},
+									map[string]any{
+										"lit": "add",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"guests",
 									"add",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 					"list": map[string]any{
 						"input": "data",
 						"name": "list",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{
-									"query": []any{
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "approval_status",
-											"orig": "approval_status",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "event_id",
-											"orig": "event_id",
-											"reqd": true,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "pagination_cursor",
-											"orig": "pagination_cursor",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "pagination_limit",
-											"orig": "pagination_limit",
-											"reqd": false,
-											"type": "`$NUMBER`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "sort_column",
-											"orig": "sort_column",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "sort_direction",
-											"orig": "sort_direction",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-									},
-								},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/events/guests/list",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "guests",
+									},
+									map[string]any{
+										"lit": "list",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"guests",
 									"list",
 								},
-								"select": map[string]any{
-									"exist": []any{
-										"approval_status",
-										"event_id",
-										"pagination_cursor",
-										"pagination_limit",
-										"sort_column",
-										"sort_direction",
-									},
-								},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body.entries`",
 								},
-								"index$": 0,
+								"args": map[string]any{
+									"query": []any{
+										map[string]any{
+											"name": "approval_status",
+											"orig": "approval_status",
+											"type": "`$STRING`",
+											"kind": "query",
+											"field": true,
+										},
+										map[string]any{
+											"name": "event_id",
+											"orig": "event_id",
+											"type": "`$STRING`",
+											"kind": "query",
+											"reqd": true,
+											"field": true,
+										},
+										map[string]any{
+											"name": "pagination_cursor",
+											"orig": "pagination_cursor",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "pagination_limit",
+											"orig": "pagination_limit",
+											"type": "`$NUMBER`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "sort_column",
+											"orig": "sort_column",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "sort_direction",
+											"orig": "sort_direction",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+									},
+								},
+								"select": map[string]any{
+									"exist": []any{
+										"event_id",
+									},
+								},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "list",
 					},
 					"load": map[string]any{
 						"input": "data",
 						"name": "load",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{
-									"query": []any{
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "event_id",
-											"orig": "event_id",
-											"reqd": true,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "id",
-											"orig": "id",
-											"reqd": true,
-											"type": "`$STRING`",
-										},
-									},
-								},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/events/guests/get",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "guests",
+									},
+									map[string]any{
+										"lit": "get",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"guests",
 									"get",
+								},
+								"rename": map[string]any{},
+								"transform": map[string]any{
+									"req": "`reqdata`",
+									"res": "`body`",
+								},
+								"args": map[string]any{
+									"query": []any{
+										map[string]any{
+											"name": "event_id",
+											"orig": "event_id",
+											"type": "`$STRING`",
+											"kind": "query",
+											"reqd": true,
+											"field": true,
+										},
+										map[string]any{
+											"name": "id",
+											"orig": "id",
+											"type": "`$STRING`",
+											"kind": "query",
+											"reqd": true,
+											"field": true,
+										},
+									},
 								},
 								"select": map[string]any{
 									"exist": []any{
@@ -2911,39 +4272,54 @@ func MakeConfig() map[string]any {
 										"id",
 									},
 								},
-								"transform": map[string]any{
-									"req": "`reqdata`",
-									"res": "`body`",
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
 								},
-								"index$": 0,
 							},
 						},
-						"key$": "load",
 					},
 					"update": map[string]any{
 						"input": "data",
 						"name": "update",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/events/guests/update-status",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "guests",
+									},
+									map[string]any{
+										"lit": "update-status",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"guests",
 									"update-status",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "update",
 					},
 				},
 				"relations": map[string]any{
@@ -2953,25 +4329,31 @@ func MakeConfig() map[string]any {
 			"guest_invite": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "event_id",
-						"req": true,
+						"title": "Event Id",
 						"type": "`$STRING`",
-						"index$": 0,
-					},
-					map[string]any{
-						"active": true,
-						"name": "guest",
 						"req": true,
-						"type": "`$ARRAY`",
-						"index$": 1,
+						"short": "Event ID, this usually starts with evt-",
 					},
 					map[string]any{
-						"active": true,
+						"name": "guests",
+						"title": "Guests",
+						"type": "`$ARRAY`",
+						"req": true,
+						"short": "Information about the guests you want to invite to the event.",
+					},
+					map[string]any{
 						"name": "message",
-						"req": false,
+						"title": "Message",
 						"type": "`$ANY`",
-						"index$": 2,
+						"short": "Personalize the message that will be included in the invite.",
+					},
+					map[string]any{
+						"name": "skipped",
+						"title": "Skipped",
+						"type": "`$ARRAY`",
+						"req": true,
+						"short": "Guests that won't be added because they unsubscribed from your calendar, were removed or blocked by a calendar admin, or there is a block between you and them.",
 					},
 				},
 				"name": "guest_invite",
@@ -2981,25 +4363,42 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/events/guests/send-invites",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "guests",
+									},
+									map[string]any{
+										"lit": "send-invites",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"guests",
 									"send-invites",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 				},
 				"relations": map[string]any{
@@ -3009,39 +4408,61 @@ func MakeConfig() map[string]any {
 			"guest_ticket": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "event_id",
-						"req": true,
+						"title": "Event Id",
 						"type": "`$STRING`",
-						"index$": 0,
+						"req": true,
+						"short": "Event ID, this usually starts with evt-",
 					},
 					map[string]any{
-						"active": true,
 						"name": "guest_id",
-						"req": true,
+						"title": "Guest Id",
 						"type": "`$STRING`",
-						"index$": 1,
+						"req": true,
+						"short": "Guest identifier — the guest ID (gst-), a ticket key, a guest key (g-), or the user's email.",
 					},
 					map[string]any{
-						"active": true,
+						"name": "refunds",
+						"title": "Refunds",
+						"type": "`$ARRAY`",
+						"req": true,
+						"short": "Refunds issued for the removed tickets, one per ticket order.",
+					},
+					map[string]any{
 						"name": "send_email",
-						"req": false,
-						"type": "`$ANY`",
-						"index$": 2,
+						"title": "Send Email",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$BOOLEAN`",
+								"`$NULL`",
+							},
+						},
+						"short": "Optional.",
 					},
 					map[string]any{
-						"active": true,
+						"name": "should_refund",
+						"title": "Should Refund",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$BOOLEAN`",
+								"`$NULL`",
+							},
+						},
+						"short": "Optional.",
+					},
+					map[string]any{
 						"name": "ticket_ids_to_remove",
-						"req": false,
+						"title": "Ticket Ids To Remove",
 						"type": "`$ARRAY`",
-						"index$": 3,
+						"short": "Existing ticket IDs to invalidate.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "tickets_to_add",
-						"req": false,
+						"title": "Tickets To Add",
 						"type": "`$ARRAY`",
-						"index$": 4,
+						"short": "Complimentary tickets to grant.",
 					},
 				},
 				"name": "guest_ticket",
@@ -3051,25 +4472,42 @@ func MakeConfig() map[string]any {
 						"name": "update",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/events/guests/update-tickets",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "guests",
+									},
+									map[string]any{
+										"lit": "update-tickets",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"guests",
 									"update-tickets",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "update",
 					},
 				},
 				"relations": map[string]any{
@@ -3079,39 +4517,36 @@ func MakeConfig() map[string]any {
 			"host": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "access_level",
-						"req": false,
+						"title": "Access Level",
 						"type": "`$ANY`",
-						"index$": 0,
+						"short": "Defaults to manager.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "email",
-						"req": true,
+						"title": "Email",
 						"type": "`$STRING`",
-						"index$": 1,
+						"req": true,
+						"short": "Email of the host to update.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "event_id",
+						"title": "Event Id",
+						"type": "`$STRING`",
 						"req": true,
-						"type": "`$STRING`",
-						"index$": 2,
+						"short": "Event ID, this usually starts with evt-",
 					},
 					map[string]any{
-						"active": true,
 						"name": "is_visible",
-						"req": false,
+						"title": "Is Visible",
 						"type": "`$BOOLEAN`",
-						"index$": 3,
+						"short": "Whether the host is shown on the event page.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "name",
-						"req": false,
+						"title": "Name",
 						"type": "`$STRING`",
-						"index$": 4,
+						"short": "Name of the host you are adding.",
 					},
 				},
 				"name": "host",
@@ -3121,75 +4556,126 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/events/hosts/add",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "hosts",
+									},
+									map[string]any{
+										"lit": "add",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"hosts",
 									"add",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 					"remove": map[string]any{
 						"input": "data",
 						"name": "remove",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/events/hosts/remove",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "hosts",
+									},
+									map[string]any{
+										"lit": "remove",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"hosts",
 									"remove",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "remove",
 					},
 					"update": map[string]any{
 						"input": "data",
 						"name": "update",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/events/hosts/update",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "hosts",
+									},
+									map[string]any{
+										"lit": "update",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"hosts",
 									"update",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "update",
 					},
 				},
 				"relations": map[string]any{
@@ -3199,25 +4685,22 @@ func MakeConfig() map[string]any {
 			"image_upload": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "content_type",
-						"req": false,
+						"title": "Content Type",
 						"type": "`$ANY`",
-						"index$": 0,
 					},
 					map[string]any{
-						"active": true,
 						"name": "file_url",
-						"req": true,
+						"title": "File Url",
 						"type": "`$STRING`",
-						"index$": 1,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "upload_url",
-						"req": true,
+						"title": "Upload Url",
 						"type": "`$STRING`",
-						"index$": 2,
+						"req": true,
+						"short": "You'll upload your image here using a PUT request.",
 					},
 				},
 				"name": "image_upload",
@@ -3227,24 +4710,38 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/images/create-upload-url",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "images",
+									},
+									map[string]any{
+										"lit": "create-upload-url",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"images",
 									"create-upload-url",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 				},
 				"relations": map[string]any{
@@ -3254,53 +4751,47 @@ func MakeConfig() map[string]any {
 			"member": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "email",
-						"req": true,
+						"title": "Email",
 						"type": "`$STRING`",
-						"index$": 0,
+						"req": true,
+						"format": "email",
 					},
 					map[string]any{
-						"active": true,
 						"name": "membership_id",
-						"req": true,
+						"title": "Membership Id",
 						"type": "`$STRING`",
-						"index$": 1,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "membership_tier_id",
-						"req": true,
+						"title": "Membership Tier Id",
 						"type": "`$STRING`",
-						"index$": 2,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
-						"name": "registration_answer",
-						"req": false,
+						"name": "registration_answers",
+						"title": "Registration Answers",
 						"type": "`$ARRAY`",
-						"index$": 3,
 					},
 					map[string]any{
-						"active": true,
 						"name": "skip_payment",
-						"req": false,
+						"title": "Skip Payment",
 						"type": "`$BOOLEAN`",
-						"index$": 4,
+						"short": "Set to true for paid tiers when handling payment externally.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "status",
-						"req": true,
+						"title": "Status",
 						"type": "`$STRING`",
-						"index$": 5,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "user_id",
-						"req": true,
+						"title": "User Id",
 						"type": "`$STRING`",
-						"index$": 6,
+						"req": true,
+						"short": "User ID (e.g., 'usr-xxx') or email address",
 					},
 				},
 				"name": "member",
@@ -3310,50 +4801,84 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/memberships/members/add",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "memberships",
+									},
+									map[string]any{
+										"lit": "members",
+									},
+									map[string]any{
+										"lit": "add",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"memberships",
 									"members",
 									"add",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 					"update": map[string]any{
 						"input": "data",
 						"name": "update",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/memberships/members/update-status",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "memberships",
+									},
+									map[string]any{
+										"lit": "members",
+									},
+									map[string]any{
+										"lit": "update-status",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"memberships",
 									"members",
 									"update-status",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "update",
 					},
 				},
 				"relations": map[string]any{
@@ -3363,40 +4888,60 @@ func MakeConfig() map[string]any {
 			"membership_tier": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "access_info",
-						"req": true,
+						"title": "Access Info",
 						"type": "`$ANY`",
-						"index$": 0,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "description",
+						"title": "Description",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$STRING`",
-						"index$": 1,
 					},
 					map[string]any{
-						"active": true,
 						"name": "id",
-						"req": true,
+						"title": "Id",
 						"type": "`$STRING`",
-						"index$": 2,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
+						"name": "is_hidden",
+						"title": "Is Hidden",
+						"type": "`$BOOLEAN`",
+						"req": true,
+						"short": "Hidden tiers aren't shown on the calendar page and can't be joined by visitors, but members can still be added via the API.",
+					},
+					map[string]any{
 						"name": "name",
-						"req": true,
+						"title": "Name",
 						"type": "`$STRING`",
-						"index$": 3,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
-						"name": "tint_color",
+						"name": "registration_questions",
+						"title": "Registration Questions",
+						"type": "`$ARRAY`",
 						"req": true,
-						"type": "`$STRING`",
-						"index$": 4,
+						"short": "Questions members answer when joining this tier.",
 					},
+					map[string]any{
+						"name": "tint_color",
+						"title": "Tint Color",
+						"type": "`$STRING`",
+						"req": true,
+						"short": "A hex color like '#bb2dc7'.",
+					},
+				},
+				"id": map[string]any{
+					"field": "id",
+					"name": "id",
 				},
 				"name": "membership_tier",
 				"op": map[string]any{
@@ -3405,49 +4950,57 @@ func MakeConfig() map[string]any {
 						"name": "list",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{
-									"query": []any{
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "pagination_cursor",
-											"orig": "pagination_cursor",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "pagination_limit",
-											"orig": "pagination_limit",
-											"reqd": false,
-											"type": "`$NUMBER`",
-										},
-									},
-								},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/memberships/tiers/list",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "memberships",
+									},
+									map[string]any{
+										"lit": "tiers",
+									},
+									map[string]any{
+										"lit": "list",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"memberships",
 									"tiers",
 									"list",
 								},
-								"select": map[string]any{
-									"exist": []any{
-										"pagination_cursor",
-										"pagination_limit",
-									},
-								},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body.entries`",
 								},
-								"index$": 0,
+								"args": map[string]any{
+									"query": []any{
+										map[string]any{
+											"name": "pagination_cursor",
+											"orig": "pagination_cursor",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "pagination_limit",
+											"orig": "pagination_limit",
+											"type": "`$NUMBER`",
+											"kind": "query",
+										},
+									},
+								},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "list",
 					},
 				},
 				"relations": map[string]any{
@@ -3457,54 +5010,71 @@ func MakeConfig() map[string]any {
 			"organization_admin": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "api_id",
-						"req": true,
+						"title": "Api Id",
 						"type": "`$STRING`",
-						"index$": 0,
+						"req": true,
+						"short": "Use `id` instead.",
+						"deprecated": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "avatar_url",
-						"req": true,
+						"title": "Avatar Url",
 						"type": "`$STRING`",
-						"index$": 1,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "email",
-						"req": true,
+						"title": "Email",
 						"type": "`$STRING`",
-						"index$": 2,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "first_name",
+						"title": "First Name",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 3,
 					},
 					map[string]any{
-						"active": true,
 						"name": "id",
-						"req": true,
+						"title": "Id",
 						"type": "`$STRING`",
-						"index$": 4,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "last_name",
+						"title": "Last Name",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 5,
 					},
 					map[string]any{
-						"active": true,
 						"name": "name",
+						"title": "Name",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$STRING`",
-						"index$": 6,
 					},
+				},
+				"id": map[string]any{
+					"field": "id",
+					"name": "id",
 				},
 				"name": "organization_admin",
 				"op": map[string]any{
@@ -3513,25 +5083,42 @@ func MakeConfig() map[string]any {
 						"name": "list",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/organizations/admins/list",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "organizations",
+									},
+									map[string]any{
+										"lit": "admins",
+									},
+									map[string]any{
+										"lit": "list",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"organizations",
 									"admins",
 									"list",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body.entries`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "list",
 					},
 				},
 				"relations": map[string]any{
@@ -3541,135 +5128,300 @@ func MakeConfig() map[string]any {
 			"organization_calendar": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "avatar_url",
-						"op": map[string]any{
-							"create": map[string]any{
-								"req": false,
-								"type": "`$STRING`",
+						"title": "Avatar Url",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
 							},
 						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 0,
+						"op": map[string]any{
+							"create": map[string]any{
+								"type": "`$STRING`",
+							},
+						},
+						"short": "Specify an image that has been uploaded to the Luma CDN.",
+						"format": "uri",
 					},
 					map[string]any{
-						"active": true,
 						"name": "coordinate",
-						"req": true,
+						"title": "Coordinate",
 						"type": "`$ANY`",
-						"index$": 1,
+						"req": true,
+						"short": "Latitude and longitude of the calendar's primary location (e.g.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "cover_image_url",
+						"title": "Cover Image Url",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 2,
 					},
 					map[string]any{
-						"active": true,
 						"name": "description",
-						"op": map[string]any{
-							"create": map[string]any{
-								"req": false,
-								"type": "`$STRING`",
+						"title": "Description",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
 							},
 						},
 						"req": true,
-						"type": "`$STRING`",
-						"index$": 3,
+						"op": map[string]any{
+							"create": map[string]any{
+								"type": "`$STRING`",
+							},
+						},
+						"short": "Short description of the calendar.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "id",
-						"req": true,
+						"title": "Id",
 						"type": "`$STRING`",
-						"index$": 4,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "instagram_handle",
-						"req": true,
-						"type": "`$ANY`",
-						"index$": 5,
-					},
-					map[string]any{
-						"active": true,
-						"name": "is_personal",
-						"req": true,
-						"type": "`$BOOLEAN`",
-						"index$": 6,
-					},
-					map[string]any{
-						"active": true,
-						"name": "location",
-						"req": true,
-						"type": "`$ANY`",
-						"index$": 7,
-					},
-					map[string]any{
-						"active": true,
-						"name": "name",
-						"req": true,
-						"type": "`$STRING`",
-						"index$": 8,
-					},
-					map[string]any{
-						"active": true,
-						"name": "slug",
-						"op": map[string]any{
-							"create": map[string]any{
-								"req": false,
-								"type": "`$STRING`",
+						"title": "Instagram Handle",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
 							},
 						},
 						"req": true,
-						"type": "`$STRING`",
-						"index$": 9,
+						"op": map[string]any{
+							"create": map[string]any{
+								"type": []any{
+									"`$ONE`",
+									[]any{
+										"`$STRING`",
+										"`$NULL`",
+									},
+								},
+							},
+						},
+						"short": "Instagram handle or profile URL (e.g.",
 					},
 					map[string]any{
-						"active": true,
+						"name": "is_personal",
+						"title": "Is Personal",
+						"type": "`$BOOLEAN`",
+						"req": true,
+					},
+					map[string]any{
+						"name": "launch_status",
+						"title": "Launch Status",
+						"type": "`$STRING`",
+						"req": true,
+						"op": map[string]any{
+							"create": map[string]any{
+								"type": "`$STRING`",
+							},
+						},
+						"short": "Calendar status: launched means Active; coming-soon shows a placeholder page; archived stops new follows and visitor event submissions.",
+					},
+					map[string]any{
+						"name": "linkedin_handle",
+						"title": "Linkedin Handle",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
+						"req": true,
+						"op": map[string]any{
+							"create": map[string]any{
+								"type": []any{
+									"`$ONE`",
+									[]any{
+										"`$STRING`",
+										"`$NULL`",
+									},
+								},
+							},
+						},
+						"short": "LinkedIn path, e.g.",
+					},
+					map[string]any{
+						"name": "location",
+						"title": "Location",
+						"type": "`$ANY`",
+						"req": true,
+						"op": map[string]any{
+							"create": map[string]any{
+								"type": "`$ANY`",
+							},
+						},
+						"short": "City the calendar is based in (e.g.",
+					},
+					map[string]any{
+						"name": "name",
+						"title": "Name",
+						"type": "`$STRING`",
+						"req": true,
+						"short": "Name of the calendar.",
+					},
+					map[string]any{
+						"name": "slug",
+						"title": "Slug",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
+						"req": true,
+						"op": map[string]any{
+							"create": map[string]any{
+								"type": "`$STRING`",
+							},
+						},
+						"short": "URL slug for the calendar page (e.g.",
+					},
+					map[string]any{
 						"name": "social_image_url",
+						"title": "Social Image Url",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 10,
 					},
 					map[string]any{
-						"active": true,
+						"name": "tiktok_handle",
+						"title": "Tiktok Handle",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
+						"req": true,
+						"op": map[string]any{
+							"create": map[string]any{
+								"type": []any{
+									"`$ONE`",
+									[]any{
+										"`$STRING`",
+										"`$NULL`",
+									},
+								},
+							},
+						},
+						"short": "TikTok handle or profile URL (e.g.",
+					},
+					map[string]any{
 						"name": "tint_color",
-						"req": false,
-						"type": "`$STRING`",
-						"index$": 11,
+						"title": "Tint Color",
+						"type": "`$ANY`",
+						"req": true,
+						"op": map[string]any{
+							"create": map[string]any{
+								"type": "`$STRING`",
+							},
+						},
+						"short": "Tint color for the calendar in hex format (e.g.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "twitter_handle",
+						"title": "Twitter Handle",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 12,
+						"op": map[string]any{
+							"create": map[string]any{
+								"type": []any{
+									"`$ONE`",
+									[]any{
+										"`$STRING`",
+										"`$NULL`",
+									},
+								},
+							},
+						},
+						"short": "X (Twitter) handle or profile URL (e.g.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "url",
-						"req": true,
+						"title": "Url",
 						"type": "`$STRING`",
-						"index$": 13,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "website",
+						"title": "Website",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 14,
+						"op": map[string]any{
+							"create": map[string]any{
+								"type": []any{
+									"`$ONE`",
+									[]any{
+										"`$STRING`",
+										"`$NULL`",
+									},
+								},
+							},
+						},
+						"short": "Website URL.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "youtube_handle",
+						"title": "Youtube Handle",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 15,
+						"op": map[string]any{
+							"create": map[string]any{
+								"type": []any{
+									"`$ONE`",
+									[]any{
+										"`$STRING`",
+										"`$NULL`",
+									},
+								},
+							},
+						},
+						"short": "YouTube handle or channel URL (e.g.",
 					},
+				},
+				"id": map[string]any{
+					"field": "id",
+					"name": "id",
 				},
 				"name": "organization_calendar",
 				"op": map[string]any{
@@ -3678,74 +5430,99 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v2/organizations/calendars/create",
+								"segments": []any{
+									map[string]any{
+										"lit": "v2",
+									},
+									map[string]any{
+										"lit": "organizations",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "create",
+									},
+								},
 								"parts": []any{
 									"v2",
 									"organizations",
 									"calendars",
 									"create",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 					"list": map[string]any{
 						"input": "data",
 						"name": "list",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{
-									"query": []any{
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "pagination_cursor",
-											"orig": "pagination_cursor",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "pagination_limit",
-											"orig": "pagination_limit",
-											"reqd": false,
-											"type": "`$NUMBER`",
-										},
-									},
-								},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/organizations/calendars/list",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "organizations",
+									},
+									map[string]any{
+										"lit": "calendars",
+									},
+									map[string]any{
+										"lit": "list",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"organizations",
 									"calendars",
 									"list",
 								},
-								"select": map[string]any{
-									"exist": []any{
-										"pagination_cursor",
-										"pagination_limit",
-									},
-								},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body.entries`",
 								},
-								"index$": 0,
+								"args": map[string]any{
+									"query": []any{
+										map[string]any{
+											"name": "pagination_cursor",
+											"orig": "pagination_cursor",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "pagination_limit",
+											"orig": "pagination_limit",
+											"type": "`$NUMBER`",
+											"kind": "query",
+										},
+									},
+								},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "list",
 					},
 				},
 				"relations": map[string]any{
@@ -3755,229 +5532,280 @@ func MakeConfig() map[string]any {
 			"organization_event": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "api_id",
-						"req": true,
+						"title": "Api Id",
 						"type": "`$STRING`",
-						"index$": 0,
+						"req": true,
+						"short": "Use `id` instead.",
+						"deprecated": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "calendar_api_id",
-						"req": true,
+						"title": "Calendar Api Id",
 						"type": "`$STRING`",
-						"index$": 1,
+						"req": true,
+						"short": "Use `calendar_id` instead.",
+						"deprecated": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "calendar_id",
-						"req": true,
+						"title": "Calendar Id",
 						"type": "`$STRING`",
-						"index$": 2,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
+						"name": "can_register_for_multiple_tickets",
+						"title": "Can Register For Multiple Tickets",
+						"type": "`$BOOLEAN`",
+						"req": true,
+						"short": "Whether a guest can register for multiple tickets in one registration (Group Registration).",
+					},
+					map[string]any{
 						"name": "coordinate",
-						"req": true,
+						"title": "Coordinate",
 						"type": "`$ANY`",
-						"index$": 3,
+						"req": true,
+						"short": "Latitude and longitude of the event location.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "cover_url",
-						"req": true,
+						"title": "Cover Url",
 						"type": "`$STRING`",
-						"index$": 4,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "created_at",
-						"req": true,
+						"title": "Created At",
 						"type": "`$STRING`",
-						"index$": 5,
+						"req": true,
+						"short": "ISO 8601 Datetime.",
+						"format": "date-time",
 					},
 					map[string]any{
-						"active": true,
 						"name": "display_price",
-						"req": true,
+						"title": "Display Price",
 						"type": "`$ANY`",
-						"index$": 6,
+						"req": true,
+						"short": "The starting ticket price shown on the event card.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "duration_interval",
-						"req": true,
+						"title": "Duration Interval",
 						"type": "`$STRING`",
-						"index$": 7,
+						"req": true,
+						"short": "ISO 8601 Duration.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "end_at",
-						"req": true,
+						"title": "End At",
 						"type": "`$STRING`",
-						"index$": 8,
+						"req": true,
+						"short": "ISO 8601 Datetime.",
+						"format": "date-time",
 					},
 					map[string]any{
-						"active": true,
 						"name": "feedback_email",
-						"req": true,
+						"title": "Feedback Email",
 						"type": "`$OBJECT`",
-						"index$": 9,
+						"req": true,
+						"short": "Settings for the post-event feedback email sent to guests.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "geo_address_json",
-						"req": true,
+						"title": "Geo Address Json",
 						"type": "`$ANY`",
-						"index$": 10,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "geo_latitude",
+						"title": "Geo Latitude",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 11,
+						"short": "Use `coordinate.latitude` instead.",
+						"deprecated": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "geo_longitude",
+						"title": "Geo Longitude",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 12,
+						"short": "Use `coordinate.longitude` instead.",
+						"deprecated": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "id",
-						"req": true,
+						"title": "Id",
 						"type": "`$STRING`",
-						"index$": 13,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "location_type",
-						"req": true,
+						"title": "Location Type",
 						"type": "`$STRING`",
-						"index$": 14,
+						"req": true,
+						"short": "`offline` for in-person events.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "location_visibility",
-						"req": true,
+						"title": "Location Visibility",
 						"type": "`$STRING`",
-						"index$": 15,
-					},
-					map[string]any{
-						"active": true,
-						"name": "managing_calendar",
 						"req": true,
-						"type": "`$ARRAY`",
-						"index$": 16,
+						"short": "Whether the event's address is shown to everyone or only to approved guests.",
 					},
 					map[string]any{
-						"active": true,
+						"name": "managing_calendars",
+						"title": "Managing Calendars",
+						"type": "`$ARRAY`",
+						"req": true,
+						"short": "Calendars with manage access to this event, with the event's status on each.",
+					},
+					map[string]any{
+						"name": "max_capacity",
+						"title": "Max Capacity",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$NUMBER`",
+								"`$NULL`",
+							},
+						},
+						"req": true,
+						"short": "The maximum number of approved tickets allowed across all ticket types, as configured by the host.",
+					},
+					map[string]any{
 						"name": "meeting_url",
+						"title": "Meeting Url",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 17,
 					},
 					map[string]any{
-						"active": true,
 						"name": "name",
-						"req": true,
+						"title": "Name",
 						"type": "`$STRING`",
-						"index$": 18,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "platform",
-						"req": true,
+						"title": "Platform",
 						"type": "`$STRING`",
-						"index$": 19,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "registration_open",
-						"req": true,
+						"title": "Registration Open",
 						"type": "`$BOOLEAN`",
-						"index$": 20,
+						"req": true,
+						"short": "Whether the host is accepting registrations.",
 					},
 					map[string]any{
-						"active": true,
-						"name": "registration_question",
-						"req": false,
+						"name": "registration_questions",
+						"title": "Registration Questions",
 						"type": "`$ARRAY`",
-						"index$": 21,
 					},
 					map[string]any{
-						"active": true,
 						"name": "require_approval",
-						"req": true,
+						"title": "Require Approval",
 						"type": "`$BOOLEAN`",
-						"index$": 22,
+						"req": true,
+						"short": "`true` if registering requires host approval — i.e.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "spots_remaining",
+						"title": "Spots Remaining",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$NUMBER`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 23,
+						"short": "Spots left before the event hits its max capacity.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "start_at",
-						"req": true,
+						"title": "Start At",
 						"type": "`$STRING`",
-						"index$": 24,
+						"req": true,
+						"short": "ISO 8601 Datetime.",
+						"format": "date-time",
 					},
 					map[string]any{
-						"active": true,
 						"name": "timezone",
-						"req": true,
+						"title": "Timezone",
 						"type": "`$STRING`",
-						"index$": 25,
+						"req": true,
+						"short": "IANA Timezone, e.g.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "url",
-						"req": true,
+						"title": "Url",
 						"type": "`$STRING`",
-						"index$": 26,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "user_api_id",
-						"req": true,
+						"title": "User Api Id",
 						"type": "`$STRING`",
-						"index$": 27,
+						"req": true,
+						"short": "Use `user_id` instead.",
+						"deprecated": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "user_id",
-						"req": true,
+						"title": "User Id",
 						"type": "`$STRING`",
-						"index$": 28,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "visibility",
-						"req": true,
+						"title": "Visibility",
 						"type": "`$STRING`",
-						"index$": 29,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "waitlist_status",
-						"req": true,
+						"title": "Waitlist Status",
 						"type": "`$STRING`",
-						"index$": 30,
+						"req": true,
+						"short": "`enabled` if the event has a waitlist.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "zoom_meeting_url",
+						"title": "Zoom Meeting Url",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 31,
+						"short": "Use `meeting_url` instead.",
+						"deprecated": true,
 					},
+				},
+				"id": map[string]any{
+					"field": "id",
+					"name": "id",
 				},
 				"name": "organization_event",
 				"op": map[string]any{
@@ -3986,76 +5814,75 @@ func MakeConfig() map[string]any {
 						"name": "list",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{
-									"query": []any{
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "after",
-											"orig": "after",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "before",
-											"orig": "before",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "pagination_cursor",
-											"orig": "pagination_cursor",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "pagination_limit",
-											"orig": "pagination_limit",
-											"reqd": false,
-											"type": "`$NUMBER`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "sort_direction",
-											"orig": "sort_direction",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-									},
-								},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/organizations/events/list",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "organizations",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "list",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"organizations",
 									"events",
 									"list",
 								},
-								"select": map[string]any{
-									"exist": []any{
-										"after",
-										"before",
-										"pagination_cursor",
-										"pagination_limit",
-										"sort_direction",
-									},
-								},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body.entries`",
 								},
-								"index$": 0,
+								"args": map[string]any{
+									"query": []any{
+										map[string]any{
+											"name": "after",
+											"orig": "after",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "before",
+											"orig": "before",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "pagination_cursor",
+											"orig": "pagination_cursor",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "pagination_limit",
+											"orig": "pagination_limit",
+											"type": "`$NUMBER`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "sort_direction",
+											"orig": "sort_direction",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+									},
+								},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "list",
 					},
 				},
 				"relations": map[string]any{
@@ -4065,18 +5892,18 @@ func MakeConfig() map[string]any {
 			"organization_event_transfer": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "calendar_id",
-						"req": true,
+						"title": "Calendar Id",
 						"type": "`$STRING`",
-						"index$": 0,
+						"req": true,
+						"short": "Destination calendar ID, this usually starts with cal-.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "event_id",
-						"req": true,
+						"title": "Event Id",
 						"type": "`$STRING`",
-						"index$": 1,
+						"req": true,
+						"short": "Event ID, this usually starts with evt-",
 					},
 				},
 				"name": "organization_event_transfer",
@@ -4086,25 +5913,141 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/organizations/events/transfer-calendar",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "organizations",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "transfer-calendar",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"organizations",
 									"events",
 									"transfer-calendar",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
+					},
+				},
+				"relations": map[string]any{
+					"ancestors": []any{},
+				},
+			},
+			"place": map[string]any{
+				"fields": []any{
+					map[string]any{
+						"name": "coordinate",
+						"title": "Coordinate",
+						"type": "`$ANY`",
+						"req": true,
+					},
+					map[string]any{
+						"name": "full_address",
+						"title": "Full Address",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
+						"req": true,
+					},
+					map[string]any{
+						"name": "name",
+						"title": "Name",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
+						"req": true,
+					},
+					map[string]any{
+						"name": "place_id",
+						"title": "Place Id",
+						"type": "`$STRING`",
+						"req": true,
+						"short": "Google Maps Place ID.",
+					},
+				},
+				"name": "place",
+				"op": map[string]any{
+					"list": map[string]any{
+						"input": "data",
+						"name": "list",
+						"points": []any{
+							map[string]any{
+								"kind": "http",
+								"method": "GET",
+								"orig": "/v1/places/search",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "places",
+									},
+									map[string]any{
+										"lit": "search",
+									},
+								},
+								"parts": []any{
+									"v1",
+									"places",
+									"search",
+								},
+								"rename": map[string]any{},
+								"transform": map[string]any{
+									"req": "`reqdata`",
+									"res": "`body.entries`",
+								},
+								"args": map[string]any{
+									"query": []any{
+										map[string]any{
+											"name": "query",
+											"orig": "query",
+											"type": "`$STRING`",
+											"kind": "query",
+											"reqd": true,
+										},
+									},
+								},
+								"select": map[string]any{
+									"exist": []any{
+										"query",
+									},
+								},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
+							},
+						},
 					},
 				},
 				"relations": map[string]any{
@@ -4114,96 +6057,117 @@ func MakeConfig() map[string]any {
 			"ticket_type": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
-						"name": "cent",
-						"req": false,
+						"name": "cents",
+						"title": "Cents",
 						"type": "`$ANY`",
-						"index$": 0,
+						"short": "Price in the currency's minor unit (e.g.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "currency",
-						"req": false,
-						"type": "`$ANY`",
-						"index$": 1,
+						"title": "Currency",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
+						"short": "ISO 4217 currency code like `usd`.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "description",
-						"req": false,
+						"title": "Description",
 						"type": "`$STRING`",
-						"index$": 2,
 					},
 					map[string]any{
-						"active": true,
+						"name": "event_id",
+						"title": "Event Id",
+						"type": "`$STRING`",
+						"req": true,
+						"short": "Event ID, this usually starts with evt-",
+					},
+					map[string]any{
+						"name": "event_ticket_type_id",
+						"title": "Event Ticket Type Id",
+						"type": "`$STRING`",
+						"req": true,
+						"short": "Ticket type ID, this usually starts with ttype-",
+					},
+					map[string]any{
 						"name": "id",
-						"req": true,
+						"title": "Id",
 						"type": "`$STRING`",
-						"index$": 3,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "is_flexible",
-						"req": false,
+						"title": "Is Flexible",
 						"type": "`$BOOLEAN`",
-						"index$": 4,
+						"short": "Pay-what-you-want pricing: guests choose an amount of at least `min_cents`.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "is_hidden",
-						"req": false,
+						"title": "Is Hidden",
 						"type": "`$BOOLEAN`",
-						"index$": 5,
 					},
 					map[string]any{
-						"active": true,
 						"name": "max_capacity",
-						"req": false,
-						"type": "`$ANY`",
-						"index$": 6,
+						"title": "Max Capacity",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$NUMBER`",
+								"`$NULL`",
+							},
+						},
 					},
 					map[string]any{
-						"active": true,
-						"name": "min_cent",
-						"req": false,
+						"name": "min_cents",
+						"title": "Min Cents",
 						"type": "`$ANY`",
-						"index$": 7,
+						"short": "Minimum amount for pay-what-you-want pricing, in the currency's minor unit.",
 					},
 					map[string]any{
-						"active": true,
 						"name": "name",
-						"req": true,
+						"title": "Name",
 						"type": "`$STRING`",
-						"index$": 8,
+						"req": true,
+						"op": map[string]any{
+							"update": map[string]any{
+								"type": "`$STRING`",
+							},
+						},
 					},
 					map[string]any{
-						"active": true,
 						"name": "require_approval",
-						"req": false,
+						"title": "Require Approval",
 						"type": "`$BOOLEAN`",
-						"index$": 9,
 					},
 					map[string]any{
-						"active": true,
 						"name": "type",
-						"req": true,
+						"title": "Type",
 						"type": "`$STRING`",
-						"index$": 10,
+						"req": true,
+						"op": map[string]any{
+							"update": map[string]any{
+								"type": "`$STRING`",
+							},
+						},
 					},
 					map[string]any{
-						"active": true,
 						"name": "valid_end_at",
-						"req": false,
+						"title": "Valid End At",
 						"type": "`$ANY`",
-						"index$": 11,
 					},
 					map[string]any{
-						"active": true,
 						"name": "valid_start_at",
-						"req": false,
+						"title": "Valid Start At",
 						"type": "`$ANY`",
-						"index$": 12,
 					},
+				},
+				"id": map[string]any{
+					"field": "id",
+					"name": "id",
 				},
 				"name": "ticket_type",
 				"op": map[string]any{
@@ -4212,164 +6176,246 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/events/ticket-types/create",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "ticket-types",
+									},
+									map[string]any{
+										"lit": "create",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"ticket-types",
 									"create",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 					"list": map[string]any{
 						"input": "data",
 						"name": "list",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{
-									"query": []any{
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "event_id",
-											"orig": "event_id",
-											"reqd": true,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "include_hidden",
-											"orig": "include_hidden",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-									},
-								},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/events/ticket-types/list",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "ticket-types",
+									},
+									map[string]any{
+										"lit": "list",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"ticket-types",
 									"list",
 								},
-								"select": map[string]any{
-									"exist": []any{
-										"event_id",
-										"include_hidden",
-									},
-								},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body.entries`",
 								},
-								"index$": 0,
+								"args": map[string]any{
+									"query": []any{
+										map[string]any{
+											"name": "event_id",
+											"orig": "event_id",
+											"type": "`$STRING`",
+											"kind": "query",
+											"reqd": true,
+											"field": true,
+										},
+										map[string]any{
+											"name": "include_hidden",
+											"orig": "include_hidden",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+									},
+								},
+								"select": map[string]any{
+									"exist": []any{
+										"event_id",
+									},
+								},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "list",
 					},
 					"load": map[string]any{
 						"input": "data",
 						"name": "load",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{
-									"query": []any{
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "event_ticket_type_id",
-											"orig": "event_ticket_type_id",
-											"reqd": true,
-											"type": "`$STRING`",
-										},
-									},
-								},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/events/ticket-types/get",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "ticket-types",
+									},
+									map[string]any{
+										"lit": "get",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"ticket-types",
 									"get",
 								},
+								"rename": map[string]any{},
+								"transform": map[string]any{
+									"req": "`reqdata`",
+									"res": "`body`",
+								},
+								"args": map[string]any{
+									"query": []any{
+										map[string]any{
+											"name": "event_ticket_type_id",
+											"orig": "event_ticket_type_id",
+											"type": "`$STRING`",
+											"kind": "query",
+											"reqd": true,
+											"field": true,
+										},
+									},
+								},
 								"select": map[string]any{
 									"exist": []any{
 										"event_ticket_type_id",
 									},
 								},
-								"transform": map[string]any{
-									"req": "`reqdata`",
-									"res": "`body`",
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
 								},
-								"index$": 0,
 							},
 						},
-						"key$": "load",
 					},
 					"remove": map[string]any{
 						"input": "data",
 						"name": "remove",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/events/ticket-types/delete",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "ticket-types",
+									},
+									map[string]any{
+										"lit": "delete",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"ticket-types",
 									"delete",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "remove",
 					},
 					"update": map[string]any{
 						"input": "data",
 						"name": "update",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/events/ticket-types/update",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "events",
+									},
+									map[string]any{
+										"lit": "ticket-types",
+									},
+									map[string]any{
+										"lit": "update",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"events",
 									"ticket-types",
 									"update",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "update",
 					},
 				},
 				"relations": map[string]any{
@@ -4379,47 +6425,63 @@ func MakeConfig() map[string]any {
 			"user": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "avatar_url",
-						"req": true,
+						"title": "Avatar Url",
 						"type": "`$STRING`",
-						"index$": 0,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "email",
-						"req": true,
+						"title": "Email",
 						"type": "`$STRING`",
-						"index$": 1,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "first_name",
+						"title": "First Name",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 2,
 					},
 					map[string]any{
-						"active": true,
 						"name": "id",
-						"req": true,
+						"title": "Id",
 						"type": "`$STRING`",
-						"index$": 3,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "last_name",
+						"title": "Last Name",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$ANY`",
-						"index$": 4,
 					},
 					map[string]any{
-						"active": true,
 						"name": "name",
+						"title": "Name",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
-						"type": "`$STRING`",
-						"index$": 5,
 					},
+				},
+				"id": map[string]any{
+					"field": "id",
+					"name": "id",
 				},
 				"name": "user",
 				"op": map[string]any{
@@ -4428,24 +6490,38 @@ func MakeConfig() map[string]any {
 						"name": "load",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/users/get-self",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "users",
+									},
+									map[string]any{
+										"lit": "get-self",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"users",
 									"get-self",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "load",
 					},
 				},
 				"relations": map[string]any{
@@ -4455,59 +6531,58 @@ func MakeConfig() map[string]any {
 			"webhook": map[string]any{
 				"fields": []any{
 					map[string]any{
-						"active": true,
 						"name": "created_at",
-						"req": true,
+						"title": "Created At",
 						"type": "`$STRING`",
-						"index$": 0,
+						"req": true,
+						"short": "ISO 8601 Datetime.",
+						"format": "date-time",
 					},
 					map[string]any{
-						"active": true,
-						"name": "event_type",
+						"name": "event_types",
+						"title": "Event Types",
+						"type": "`$ARRAY`",
+						"req": true,
 						"op": map[string]any{
 							"update": map[string]any{
-								"req": false,
 								"type": "`$ARRAY`",
 							},
 						},
-						"req": true,
-						"type": "`$ARRAY`",
-						"index$": 1,
 					},
 					map[string]any{
-						"active": true,
 						"name": "id",
-						"req": true,
+						"title": "Id",
 						"type": "`$STRING`",
-						"index$": 2,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "secret",
-						"req": true,
+						"title": "Secret",
 						"type": "`$STRING`",
-						"index$": 3,
+						"req": true,
 					},
 					map[string]any{
-						"active": true,
 						"name": "status",
+						"title": "Status",
+						"type": "`$STRING`",
+						"req": true,
 						"op": map[string]any{
 							"update": map[string]any{
-								"req": false,
 								"type": "`$STRING`",
 							},
 						},
-						"req": true,
-						"type": "`$STRING`",
-						"index$": 4,
 					},
 					map[string]any{
-						"active": true,
 						"name": "url",
-						"req": true,
+						"title": "Url",
 						"type": "`$STRING`",
-						"index$": 5,
+						"req": true,
+						"format": "starts_with",
 					},
+				},
+				"id": map[string]any{
+					"field": "id",
+					"name": "id",
 				},
 				"name": "webhook",
 				"op": map[string]any{
@@ -4516,159 +6591,220 @@ func MakeConfig() map[string]any {
 						"name": "create",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v2/webhooks/create",
+								"segments": []any{
+									map[string]any{
+										"lit": "v2",
+									},
+									map[string]any{
+										"lit": "webhooks",
+									},
+									map[string]any{
+										"lit": "create",
+									},
+								},
 								"parts": []any{
 									"v2",
 									"webhooks",
 									"create",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "create",
 					},
 					"list": map[string]any{
 						"input": "data",
 						"name": "list",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{
-									"query": []any{
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "pagination_cursor",
-											"orig": "pagination_cursor",
-											"reqd": false,
-											"type": "`$STRING`",
-										},
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "pagination_limit",
-											"orig": "pagination_limit",
-											"reqd": false,
-											"type": "`$NUMBER`",
-										},
-									},
-								},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v1/webhooks/list",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "webhooks",
+									},
+									map[string]any{
+										"lit": "list",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"webhooks",
 									"list",
 								},
-								"select": map[string]any{
-									"exist": []any{
-										"pagination_cursor",
-										"pagination_limit",
-									},
-								},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body.entries`",
 								},
-								"index$": 0,
+								"args": map[string]any{
+									"query": []any{
+										map[string]any{
+											"name": "pagination_cursor",
+											"orig": "pagination_cursor",
+											"type": "`$STRING`",
+											"kind": "query",
+										},
+										map[string]any{
+											"name": "pagination_limit",
+											"orig": "pagination_limit",
+											"type": "`$NUMBER`",
+											"kind": "query",
+										},
+									},
+								},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "list",
 					},
 					"load": map[string]any{
 						"input": "data",
 						"name": "load",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{
-									"query": []any{
-										map[string]any{
-											"active": true,
-											"kind": "query",
-											"name": "id",
-											"orig": "id",
-											"reqd": true,
-											"type": "`$STRING`",
-										},
-									},
-								},
+								"kind": "http",
 								"method": "GET",
 								"orig": "/v2/webhooks/get",
+								"segments": []any{
+									map[string]any{
+										"lit": "v2",
+									},
+									map[string]any{
+										"lit": "webhooks",
+									},
+									map[string]any{
+										"lit": "get",
+									},
+								},
 								"parts": []any{
 									"v2",
 									"webhooks",
 									"get",
+								},
+								"rename": map[string]any{},
+								"transform": map[string]any{
+									"req": "`reqdata`",
+									"res": "`body`",
+								},
+								"args": map[string]any{
+									"query": []any{
+										map[string]any{
+											"name": "id",
+											"orig": "id",
+											"type": "`$STRING`",
+											"kind": "query",
+											"reqd": true,
+											"field": true,
+										},
+									},
 								},
 								"select": map[string]any{
 									"exist": []any{
 										"id",
 									},
 								},
-								"transform": map[string]any{
-									"req": "`reqdata`",
-									"res": "`body`",
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
 								},
-								"index$": 0,
 							},
 						},
-						"key$": "load",
 					},
 					"remove": map[string]any{
 						"input": "data",
 						"name": "remove",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v1/webhooks/delete",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "webhooks",
+									},
+									map[string]any{
+										"lit": "delete",
+									},
+								},
 								"parts": []any{
 									"v1",
 									"webhooks",
 									"delete",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "remove",
 					},
 					"update": map[string]any{
 						"input": "data",
 						"name": "update",
 						"points": []any{
 							map[string]any{
-								"active": true,
-								"args": map[string]any{},
+								"kind": "http",
 								"method": "POST",
 								"orig": "/v2/webhooks/update",
+								"segments": []any{
+									map[string]any{
+										"lit": "v2",
+									},
+									map[string]any{
+										"lit": "webhooks",
+									},
+									map[string]any{
+										"lit": "update",
+									},
+								},
 								"parts": []any{
 									"v2",
 									"webhooks",
 									"update",
 								},
-								"select": map[string]any{},
+								"rename": map[string]any{},
 								"transform": map[string]any{
 									"req": "`reqdata`",
 									"res": "`body`",
 								},
-								"index$": 0,
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
 							},
 						},
-						"key$": "update",
 					},
 				},
 				"relations": map[string]any{
@@ -4679,11 +6815,68 @@ func MakeConfig() map[string]any {
 	}
 }
 
+// The plugin definitions the model selected per feature, as []any so a
+// feature package can consume them without core naming its types. Empty
+// when no active feature declares active plugin groups for this target.
+var featurePlugins = map[string][]any{
+}
+
+// FeaturePlugins is the definitions list for one feature's chain.
+func FeaturePlugins(name string) []any {
+	return featurePlugins[name]
+}
+
+var (
+	sharedConfigOnce sync.Once
+	sharedConfigVal  map[string]any
+)
+
+// SharedConfig returns the process-wide config, built once on first use.
+// The SDK reads the config on every request and never writes to it, so one
+// instance is shared by every client rather than rebuilt per client.
+//
+// The returned map is shared: treat it as read-only. Callers that need to
+// mutate should use MakeConfig, which always returns a fresh copy.
+func SharedConfig() map[string]any {
+	sharedConfigOnce.Do(func() {
+		sharedConfigVal = MakeConfig()
+	})
+	return sharedConfigVal
+}
+
 func makeFeature(name string) Feature {
 	switch name {
+	case "debug":
+		if NewDebugFeatureFunc != nil {
+			return NewDebugFeatureFunc()
+		}
+	case "idempotency":
+		if NewIdempotencyFeatureFunc != nil {
+			return NewIdempotencyFeatureFunc()
+		}
+	case "metrics":
+		if NewMetricsFeatureFunc != nil {
+			return NewMetricsFeatureFunc()
+		}
+	case "paging":
+		if NewPagingFeatureFunc != nil {
+			return NewPagingFeatureFunc()
+		}
+	case "ratelimit":
+		if NewRatelimitFeatureFunc != nil {
+			return NewRatelimitFeatureFunc()
+		}
+	case "retry":
+		if NewRetryFeatureFunc != nil {
+			return NewRetryFeatureFunc()
+		}
 	case "test":
 		if NewTestFeatureFunc != nil {
 			return NewTestFeatureFunc()
+		}
+	case "timeout":
+		if NewTimeoutFeatureFunc != nil {
+			return NewTimeoutFeatureFunc()
 		}
 	default:
 		if NewBaseFeatureFunc != nil {

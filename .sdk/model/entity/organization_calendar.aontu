@@ -4,106 +4,311 @@ main: kit: entity: organization_calendar: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "avatar_url"
+  fields: {
+    avatar_url: {
+      fo: "uri"
+      h: "Avatar Url"
+      n: "avatar_url"
       op: {
         create: {
           req: false
           type: "`$STRING`"
         }
       }
-      req: true
-      type: "`$ANY`"
+      r: true
+      sh: "Specify an image that has been uploaded to the Luma CDN."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "coordinate"
-      req: true
-      type: "`$ANY`"
+    coordinate: {
+      h: "Coordinate"
+      n: "coordinate"
+      r: true
+      sh: "Latitude and longitude of the calendar's primary location (e.g."
+      t: "`$ANY`"
     }
-    {
-      name: "cover_image_url"
-      req: true
-      type: "`$ANY`"
+    cover_image_url: {
+      h: "Cover Image Url"
+      n: "cover_image_url"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "description"
+    description: {
+      h: "Description"
+      n: "description"
       op: {
         create: {
           req: false
           type: "`$STRING`"
         }
       }
-      req: true
-      type: "`$STRING`"
+      r: true
+      sh: "Short description of the calendar."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "id"
-      req: true
-      type: "`$STRING`"
+    id: {
+      h: "Id"
+      n: "id"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "instagram_handle"
-      req: true
-      type: "`$ANY`"
+    instagram_handle: {
+      h: "Instagram Handle"
+      n: "instagram_handle"
+      op: {
+        create: {
+          req: false
+          type: [
+            "`$ONE`"
+            [
+              "`$STRING`"
+              "`$NULL`"
+            ]
+          ]
+        }
+      }
+      r: true
+      sh: "Instagram handle or profile URL (e.g."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "is_personal"
-      req: true
-      type: "`$BOOLEAN`"
+    is_personal: {
+      h: "Is Personal"
+      n: "is_personal"
+      r: true
+      t: "`$BOOLEAN`"
     }
-    {
-      name: "location"
-      req: true
-      type: "`$ANY`"
-    }
-    {
-      name: "name"
-      req: true
-      type: "`$STRING`"
-    }
-    {
-      name: "slug"
+    launch_status: {
+      h: "Launch Status"
+      n: "launch_status"
       op: {
         create: {
           req: false
           type: "`$STRING`"
         }
       }
-      req: true
-      type: "`$STRING`"
+      r: true
+      sh: "Calendar status: launched means Active; coming-soon shows a placeholder page; archived stops new follows and visitor event submissions."
+      t: "`$STRING`"
     }
-    {
-      name: "social_image_url"
-      req: true
-      type: "`$ANY`"
+    linkedin_handle: {
+      h: "Linkedin Handle"
+      n: "linkedin_handle"
+      op: {
+        create: {
+          req: false
+          type: [
+            "`$ONE`"
+            [
+              "`$STRING`"
+              "`$NULL`"
+            ]
+          ]
+        }
+      }
+      r: true
+      sh: "LinkedIn path, e.g."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "tint_color"
-      req: false
-      type: "`$STRING`"
+    location: {
+      h: "Location"
+      n: "location"
+      op: {
+        create: {
+          req: false
+          type: "`$ANY`"
+        }
+      }
+      r: true
+      sh: "City the calendar is based in (e.g."
+      t: "`$ANY`"
     }
-    {
-      name: "twitter_handle"
-      req: true
-      type: "`$ANY`"
+    name: {
+      h: "Name"
+      n: "name"
+      r: true
+      sh: "Name of the calendar."
+      t: "`$STRING`"
     }
-    {
-      name: "url"
-      req: true
-      type: "`$STRING`"
+    slug: {
+      h: "Slug"
+      n: "slug"
+      op: {
+        create: {
+          req: false
+          type: "`$STRING`"
+        }
+      }
+      r: true
+      sh: "URL slug for the calendar page (e.g."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "website"
-      req: true
-      type: "`$ANY`"
+    social_image_url: {
+      h: "Social Image Url"
+      n: "social_image_url"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "youtube_handle"
-      req: true
-      type: "`$ANY`"
+    tiktok_handle: {
+      h: "Tiktok Handle"
+      n: "tiktok_handle"
+      op: {
+        create: {
+          req: false
+          type: [
+            "`$ONE`"
+            [
+              "`$STRING`"
+              "`$NULL`"
+            ]
+          ]
+        }
+      }
+      r: true
+      sh: "TikTok handle or profile URL (e.g."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-  ]
+    tint_color: {
+      h: "Tint Color"
+      n: "tint_color"
+      op: {
+        create: {
+          req: false
+          type: "`$STRING`"
+        }
+      }
+      r: true
+      sh: "Tint color for the calendar in hex format (e.g."
+      t: "`$ANY`"
+    }
+    twitter_handle: {
+      h: "Twitter Handle"
+      n: "twitter_handle"
+      op: {
+        create: {
+          req: false
+          type: [
+            "`$ONE`"
+            [
+              "`$STRING`"
+              "`$NULL`"
+            ]
+          ]
+        }
+      }
+      r: true
+      sh: "X (Twitter) handle or profile URL (e.g."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
+    }
+    url: {
+      h: "Url"
+      n: "url"
+      r: true
+      t: "`$STRING`"
+    }
+    website: {
+      h: "Website"
+      n: "website"
+      op: {
+        create: {
+          req: false
+          type: [
+            "`$ONE`"
+            [
+              "`$STRING`"
+              "`$NULL`"
+            ]
+          ]
+        }
+      }
+      r: true
+      sh: "Website URL."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
+    }
+    youtube_handle: {
+      h: "Youtube Handle"
+      n: "youtube_handle"
+      op: {
+        create: {
+          req: false
+          type: [
+            "`$ONE`"
+            [
+              "`$STRING`"
+              "`$NULL`"
+            ]
+          ]
+        }
+      }
+      r: true
+      sh: "YouTube handle or channel URL (e.g."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
+    }
+  }
 
   id: {
     field: "id"
@@ -116,15 +321,47 @@ main: kit: entity: organization_calendar: {
       name: "create"
       points: [
         {
-          method: "POST"
-          orig: "/v2/organizations/calendars/create"
-          parts: [
-            "v2"
-            "organizations"
-            "calendars"
-            "create"
+          bf: [
+            "avatar_url"
+            "description"
+            "instagram_handle"
+            "launch_status"
+            "linkedin_handle"
+            "location"
+            "name"
+            "slug"
+            "tiktok_handle"
+            "tint_color"
+            "twitter_handle"
+            "website"
+            "youtube_handle"
           ]
-          transform: {
+          co: {
+            id: "POST /v2/organizations/calendars/create"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v2/organizations/calendars/create"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v2"
+            }
+            {
+              lit: "organizations"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "create"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -135,39 +372,50 @@ main: kit: entity: organization_calendar: {
       name: "list"
       points: [
         {
-          args: {
+          co: {
+            id: "GET /v1/organizations/calendars/list"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
             query: [
               {
-                kind: "query"
-                name: "pagination_cursor"
-                orig: "pagination_cursor"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "pagination_cursor"
+                or: "pagination_cursor"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "pagination_limit"
-                orig: "pagination_limit"
-                reqd: false
-                type: "`$NUMBER`"
+                k: "query"
+                n: "pagination_limit"
+                or: "pagination_limit"
+                r: false
+                t: "`$NUMBER`"
               }
             ]
           }
-          method: "GET"
-          orig: "/v1/organizations/calendars/list"
-          parts: [
-            "v1"
-            "organizations"
-            "calendars"
-            "list"
-          ]
-          select: {
-            exist: [
-              "pagination_cursor"
-              "pagination_limit"
-            ]
+          m: "GET"
+          o: "/v1/organizations/calendars/list"
+          rs: {
+            kind: "json"
+            media: "application/json"
           }
-          transform: {
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "organizations"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "list"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body.entries`"
           }

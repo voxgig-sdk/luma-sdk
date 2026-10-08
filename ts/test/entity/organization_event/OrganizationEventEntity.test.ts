@@ -1,19 +1,21 @@
 
-const envlocal = __dirname + '/../../../.env.local'
-require('dotenv').config({ quiet: true, path: [envlocal] })
 
 import Path from 'node:path'
 import * as Fs from 'node:fs'
 
 import { test, describe, afterEach } from 'node:test'
 import assert from 'node:assert'
+import { createLiveTransport } from '../../live-runner'
+import { runLiveEntity } from '../../live-entity'
 
 
-import { LumaSDK, BaseFeature, stdutil } from '../../..'
+import { LumaSDK, BaseFeature, config, stdutil } from '../../..'
 
 import {
   envOverride,
+  liveClientOptions,
   liveDelay,
+  loadEnvLocal,
   makeCtrl,
   makeMatch,
   makeReqdata,
@@ -21,6 +23,9 @@ import {
   makeValid,
   maybeSkipControl,
 } from '../../utility'
+
+
+loadEnvLocal(__dirname + '/../../../.env.local')
 
 
 describe('OrganizationEventEntity', async () => {
@@ -36,20 +41,75 @@ describe('OrganizationEventEntity', async () => {
   })
 
 
+  class FailHook extends BaseFeature {
+    name = 'failhook'
+    version = '0.0.1'
+    active = true
+    unexpected = 0
+    init() { }
+    PreSpec() { throw new Error('organization_event hook failed') }
+    PreUnexpected() { this.unexpected++ }
+  }
+
+  test('stream-error', async () => {
+    const offline = { net: { offline: true } }
+    await assert.rejects(async () => {
+      for await (const _item of LumaSDK.test(offline).OrganizationEvent().stream('list')) { }
+    }, /offline/)
+
+    for await (const _item of LumaSDK.test(offline).OrganizationEvent()
+      .stream('list', undefined, { ctrl: { throw: false } })) { }
+
+    if (null != (config as any).feature?.rbac) {
+      const denied = LumaSDK.test(undefined, { feature: { rbac: { active: true, deny: true } } })
+      await assert.rejects(async () => {
+        for await (const _item of denied.OrganizationEvent().stream('list')) { }
+      }, (err: any) => 'rbac_denied' === err.code)
+    }
+  })
+
+  test('stream-ctrl', async () => {
+    const explain: any = {}
+    const ctrl: any = { explain }
+    for await (const _item of LumaSDK.test().OrganizationEvent().stream('list', undefined, { ctrl })) { }
+    assert.deepStrictEqual(Object.keys(ctrl), ['explain'])
+    assert(explain === ctrl.explain && 0 < Object.keys(explain).length)
+  })
+
+  test('unexpected', async () => {
+    const hook = new FailHook()
+    const client = new LumaSDK({ feature: { test: { active: true } }, extend: [hook] })
+    await assert.rejects(client.OrganizationEvent().list(), /hook failed/)
+    assert(0 < hook.unexpected)
+
+    const fired = hook.unexpected
+    assert.strictEqual(await client.OrganizationEvent().list(undefined, { throw: false }), undefined)
+    assert(fired < hook.unexpected)
+  })
+
+  test('validate', async (t) => {
+    if (null == (config as any).feature?.validate) {
+      t.skip('feature not present in this SDK: validate')
+      return
+    }
+    const client = LumaSDK.test(undefined, { feature: { validate: { active: true } } })
+    await assert.rejects(client.OrganizationEvent().list({"after":1} as any),
+      (err: any) => 'validate_failed' === err.code)
+  })
+
+
+
   test('basic', async (t) => {
 
     const live = 'TRUE' === process.env.LUMA_TEST_LIVE
     for (const op of ['list']) {
-      if (maybeSkipControl(t, 'entityOp', 'organization_event.' + op, live)) return
+      if (!live && maybeSkipControl(t, 'entityOp', 'organization_event.' + op, live)) return
     }
 
+    
     const setup = basicSetup()
-    // The basic flow consumes synthetic IDs and field values from the
-    // fixture (entity TestData.json). Those don't exist on the live API.
-    // Skip live runs unless the user provided a real ENTID env override.
-    if (setup.syntheticOnly) {
-      t.skip('live entity test uses synthetic IDs from fixture — set LUMA_TEST_ORGANIZATION_EVENT_ENTID JSON to run live')
-      return
+    if (setup.live) {
+      return runLiveEntity(setup, {"active":true,"alias":{"field":{}},"fields":{"api_id":{"a":true,"de":true,"h":"Api Id","n":"api_id","r":true,"sh":"Use `id` instead.","t":"`$STRING`","key$":"api_id","index$":0},"calendar_api_id":{"a":true,"de":true,"h":"Calendar Api Id","n":"calendar_api_id","r":true,"sh":"Use `calendar_id` instead.","t":"`$STRING`","key$":"calendar_api_id","index$":1},"calendar_id":{"a":true,"h":"Calendar Id","n":"calendar_id","r":true,"t":"`$STRING`","key$":"calendar_id","index$":2},"can_register_for_multiple_tickets":{"a":true,"h":"Can Register For Multiple Tickets","n":"can_register_for_multiple_tickets","r":true,"sh":"Whether a guest can register for multiple tickets in one registration (Group Registration).","t":"`$BOOLEAN`","key$":"can_register_for_multiple_tickets","index$":3},"coordinate":{"a":true,"h":"Coordinate","n":"coordinate","r":true,"sh":"Latitude and longitude of the event location.","t":"`$ANY`","key$":"coordinate","index$":4},"cover_url":{"a":true,"h":"Cover Url","n":"cover_url","r":true,"t":"`$STRING`","key$":"cover_url","index$":5},"created_at":{"a":true,"fo":"date-time","h":"Created At","n":"created_at","r":true,"sh":"ISO 8601 Datetime.","t":"`$STRING`","key$":"created_at","index$":6},"display_price":{"a":true,"h":"Display Price","n":"display_price","r":true,"sh":"The starting ticket price shown on the event card.","t":"`$ANY`","key$":"display_price","index$":7},"duration_interval":{"a":true,"h":"Duration Interval","n":"duration_interval","r":true,"sh":"ISO 8601 Duration.","t":"`$STRING`","key$":"duration_interval","index$":8},"end_at":{"a":true,"fo":"date-time","h":"End At","n":"end_at","r":true,"sh":"ISO 8601 Datetime.","t":"`$STRING`","key$":"end_at","index$":9},"feedback_email":{"a":true,"h":"Feedback Email","n":"feedback_email","r":true,"sh":"Settings for the post-event feedback email sent to guests.","t":"`$OBJECT`","key$":"feedback_email","index$":10},"geo_address_json":{"a":true,"h":"Geo Address Json","n":"geo_address_json","r":true,"t":"`$ANY`","key$":"geo_address_json","index$":11},"geo_latitude":{"a":true,"de":true,"h":"Geo Latitude","n":"geo_latitude","r":true,"sh":"Use `coordinate.latitude` instead.","t":["`$ONE`",["`$STRING`","`$NULL`"]],"key$":"geo_latitude","index$":12},"geo_longitude":{"a":true,"de":true,"h":"Geo Longitude","n":"geo_longitude","r":true,"sh":"Use `coordinate.longitude` instead.","t":["`$ONE`",["`$STRING`","`$NULL`"]],"key$":"geo_longitude","index$":13},"id":{"a":true,"h":"Id","n":"id","r":true,"t":"`$STRING`","key$":"id","index$":14},"location_type":{"a":true,"h":"Location Type","n":"location_type","r":true,"sh":"`offline` for in-person events.","t":"`$STRING`","key$":"location_type","index$":15},"location_visibility":{"a":true,"h":"Location Visibility","n":"location_visibility","r":true,"sh":"Whether the event's address is shown to everyone or only to approved guests.","t":"`$STRING`","key$":"location_visibility","index$":16},"managing_calendars":{"a":true,"h":"Managing Calendars","n":"managing_calendars","r":true,"sh":"Calendars with manage access to this event, with the event's status on each.","t":"`$ARRAY`","key$":"managing_calendars","index$":17},"max_capacity":{"a":true,"h":"Max Capacity","n":"max_capacity","r":true,"sh":"The maximum number of approved tickets allowed across all ticket types, as configured by the host.","t":["`$ONE`",["`$NUMBER`","`$NULL`"]],"key$":"max_capacity","index$":18},"meeting_url":{"a":true,"h":"Meeting Url","n":"meeting_url","r":true,"t":["`$ONE`",["`$STRING`","`$NULL`"]],"key$":"meeting_url","index$":19},"name":{"a":true,"h":"Name","n":"name","r":true,"t":"`$STRING`","key$":"name","index$":20},"platform":{"a":true,"h":"Platform","n":"platform","r":true,"t":"`$STRING`","key$":"platform","index$":21},"registration_open":{"a":true,"h":"Registration Open","n":"registration_open","r":true,"sh":"Whether the host is accepting registrations.","t":"`$BOOLEAN`","key$":"registration_open","index$":22},"registration_questions":{"a":true,"h":"Registration Questions","n":"registration_questions","r":false,"t":"`$ARRAY`","union":{"branches":13,"count":2,"depth":5},"key$":"registration_questions","index$":23},"require_approval":{"a":true,"h":"Require Approval","n":"require_approval","r":true,"sh":"`true` if registering requires host approval — i.e.","t":"`$BOOLEAN`","key$":"require_approval","index$":24},"spots_remaining":{"a":true,"h":"Spots Remaining","n":"spots_remaining","r":true,"sh":"Spots left before the event hits its max capacity.","t":["`$ONE`",["`$NUMBER`","`$NULL`"]],"key$":"spots_remaining","index$":25},"start_at":{"a":true,"fo":"date-time","h":"Start At","n":"start_at","r":true,"sh":"ISO 8601 Datetime.","t":"`$STRING`","key$":"start_at","index$":26},"timezone":{"a":true,"h":"Timezone","n":"timezone","r":true,"sh":"IANA Timezone, e.g.","t":"`$STRING`","key$":"timezone","index$":27},"url":{"a":true,"h":"Url","n":"url","r":true,"t":"`$STRING`","key$":"url","index$":28},"user_api_id":{"a":true,"de":true,"h":"User Api Id","n":"user_api_id","r":true,"sh":"Use `user_id` instead.","t":"`$STRING`","key$":"user_api_id","index$":29},"user_id":{"a":true,"h":"User Id","n":"user_id","r":true,"t":"`$STRING`","key$":"user_id","index$":30},"visibility":{"a":true,"h":"Visibility","n":"visibility","r":true,"t":"`$STRING`","key$":"visibility","index$":31},"waitlist_status":{"a":true,"h":"Waitlist Status","n":"waitlist_status","r":true,"sh":"`enabled` if the event has a waitlist.","t":"`$STRING`","key$":"waitlist_status","index$":32},"zoom_meeting_url":{"a":true,"de":true,"h":"Zoom Meeting Url","n":"zoom_meeting_url","r":true,"sh":"Use `meeting_url` instead.","t":["`$ONE`",["`$STRING`","`$NULL`"]],"key$":"zoom_meeting_url","index$":33}},"id":{"field":"id","name":"id"},"name":"organization_event","op":{"list":{"input":"data","name":"list","points":[{"a":true,"co":{"id":"GET /v1/organizations/events/list","source":"openapi3","version":2},"g":{"query":[{"a":true,"k":"query","n":"after","or":"after","r":false,"t":"`$STRING`","index$":0},{"a":true,"k":"query","n":"before","or":"before","r":false,"t":"`$STRING`","index$":1},{"a":true,"k":"query","n":"pagination_cursor","or":"pagination_cursor","r":false,"t":"`$STRING`","index$":2},{"a":true,"k":"query","n":"pagination_limit","or":"pagination_limit","r":false,"t":"`$NUMBER`","index$":3},{"a":true,"k":"query","n":"sort_direction","or":"sort_direction","r":false,"t":"`$STRING`","index$":4}]},"k":"http","m":"GET","o":"/v1/organizations/events/list","q":{},"r":{},"rs":{"kind":"json","media":"application/json"},"s":[{"lit":"v1"},{"lit":"organizations"},{"lit":"events"},{"lit":"list"}],"t":{"req":"`reqdata`","res":"`body.entries`"},"index$":0}],"key$":"list"}},"relations":{"ancestors":[]},"key$":"organization_event","name__orig":"organization_event","Name":"OrganizationEvent","name_":"organization_event","name-":"organization-event","NAME":"ORGANIZATION_EVENT","index$":28}, {"active":true,"entity":"organization_event","key$":"BasicOrganizationEventFlow","kind":"basic","name":"BasicOrganizationEventFlow","param":{},"step":[{"a":true,"d":{},"i":{},"m":{},"o":"list","s":[],"v":[{"apply":"ItemExists","def":{"ref":"organization_event_ref01"}}],"index$":0}]}, 'OrganizationEvent', {"GET /v1/organizations/events/list":{"protocol":"http","parameters":[{"name":"before","in":"query","required":false,"schema":{"type":"string","format":"date-time","description":"ISO 8601 Datetime. For example, 2022-10-19T03:27:13.673Z"},"description":"ISO 8601 Datetime. For example, 2022-10-19T03:27:13.673Z","index$":0},{"name":"after","in":"query","required":false,"schema":{"type":"string","format":"date-time","description":"ISO 8601 Datetime. For example, 2022-10-19T03:27:13.673Z"},"description":"ISO 8601 Datetime. For example, 2022-10-19T03:27:13.673Z","index$":1},{"name":"pagination_cursor","in":"query","required":false,"schema":{"description":"Value of `next_cursor` from a previous request.","type":"string"},"description":"Value of `next_cursor` from a previous request.","index$":2},{"name":"pagination_limit","in":"query","required":false,"schema":{"description":"The number of items to return. The server will enforce a maximum number.","type":"number"},"description":"The number of items to return. The server will enforce a maximum number.","index$":3},{"name":"sort_direction","in":"query","required":false,"schema":{"type":"string","enum":["asc","desc","asc nulls last","desc nulls last"]},"index$":4}]}}, { strict: LIVE_STRICT, t })
     }
     const client = setup.client
     const struct = setup.struct
@@ -63,13 +123,19 @@ describe('OrganizationEventEntity', async () => {
     const organization_event_ref01_ent = client.OrganizationEvent()
     const organization_event_ref01_match: any = {}
 
-    const organization_event_ref01_list = await organization_event_ref01_ent.list(organization_event_ref01_match)
+    const organization_event_ref01_list = (await organization_event_ref01_ent.list(organization_event_ref01_match)).map((e: any) => e.data())
 
 
   })
 })
 
 
+
+// main.kit.test.live.strict is true (the default is true): a live
+// request that fails, or a live test missing an input it needs,
+// fails the test.
+// An account with no record for a test to read skips it either way.
+const LIVE_STRICT = true
 
 function basicSetup(extra?: any) {
   // TODO: fix test def options
@@ -102,30 +168,38 @@ function basicSetup(extra?: any) {
       }]
     })
 
-  // Detect whether the user provided a real ENTID JSON via env var. The
-  // basic flow consumes synthetic IDs from the fixture file; without an
-  // override those synthetic IDs reach the live API and 4xx. Surface this
-  // to the test so it can skip rather than fail.
-  const idmapEnvVal = process.env['LUMA_TEST_ORGANIZATION_EVENT_ENTID']
-  const idmapOverridden = null != idmapEnvVal && idmapEnvVal.trim().startsWith('{')
-
   const env = envOverride({
     'LUMA_TEST_ORGANIZATION_EVENT_ENTID': idmap,
     'LUMA_TEST_LIVE': 'FALSE',
     'LUMA_TEST_EXPLAIN': 'FALSE',
-    'LUMA_APIKEY': 'NONE',
+    'LUMA_APIKEY': '',
   })
 
   idmap = env['LUMA_TEST_ORGANIZATION_EVENT_ENTID']
 
   const live = 'TRUE' === env.LUMA_TEST_LIVE
 
+  const transport = createLiveTransport()
   if (live) {
+    const rawIds = process.env['LUMA_TEST_ORGANIZATION_EVENT_ENTID']
+    idmap = rawIds && rawIds.trim() ? JSON.parse(rawIds) : {}
+    if (!idmap || Array.isArray(idmap) || typeof idmap !== 'object') {
+      throw new Error('Live ENTID must be a JSON object')
+    }
     client = new LumaSDK(merge([
+      // FIRST, so the generated fields below win: sdk-test-control.json's
+      // test.client.options adds to the live client, it does not redirect it.
+      liveClientOptions(),
       {
         apikey: env.LUMA_APIKEY,
       },
-      extra
+      // 'extra || {}', not a bare 'extra': struct.merge returns UNDEFINED when the
+      // last entry is undefined, and basicSetup is normally called with no
+      // argument at all - so a bare 'extra' silently discarded the apikey
+      // and server values above and handed the SDK undefined. Harmless
+      // while there was nothing in that object; not harmless now.
+      extra || {},
+      { system: { fetch: transport.fetch } }
     ]))
   }
 
@@ -138,7 +212,7 @@ function basicSetup(extra?: any) {
     data: entityData,
     explain: 'TRUE' === env.LUMA_TEST_EXPLAIN,
     live,
-    syntheticOnly: live && !idmapOverridden,
+    transport,
     now: Date.now(),
   }
 

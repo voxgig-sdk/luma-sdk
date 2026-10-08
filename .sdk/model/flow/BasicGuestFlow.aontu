@@ -7,16 +7,16 @@ main: kit: flow: BasicGuestFlow:
   name: "BasicGuestFlow",
   step: [
     {
-      input: {
+      i: {
         ref: "guest_ref01"
       }
 
-      op: "create"
+      o: "create"
     }
 
     {
-      op: "list",
-      valid: [
+      o: "list",
+      v: [
         {
           apply: "ItemExists",
           def: {
@@ -27,15 +27,15 @@ main: kit: flow: BasicGuestFlow:
     }
 
     {
-      input: {
+      i: {
         ref: "guest_ref01",
         srcdatavar: "guest_ref01_data",
         suffix: "_up0",
         textfield: "approval_status"
       }
 
-      op: "update",
-      spec: [
+      o: "update",
+      s: [
         {
           apply: "TextFieldMark",
           def: {
@@ -46,14 +46,14 @@ main: kit: flow: BasicGuestFlow:
     }
 
     {
-      input: {
+      i: {
         ref: "guest_ref01",
         srcdatavar: "guest_ref01_data",
         suffix: "_dt0"
       }
 
-      op: "load",
-      valid: [
+      o: "load",
+      v: [
         {
           apply: "TextFieldMark",
           def: {

@@ -7,14 +7,14 @@ main: kit: flow: BasicUserFlow:
   name: "BasicUserFlow",
   step: [
     {
-      input: {
+      i: {
         ref: "user_ref01",
         srcdatavar: "user_ref01_data",
         suffix: "_dt0"
       }
 
-      op: "load",
-      valid: [
+      o: "load",
+      v: [
         {
           apply: "TextFieldMark",
           def: {

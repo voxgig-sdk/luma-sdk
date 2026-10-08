@@ -7,11 +7,11 @@ main: kit: flow: BasicCalendarEventApprovalFlow:
   name: "BasicCalendarEventApprovalFlow",
   step: [
     {
-      input: {
+      i: {
         ref: "calendar_event_approval_ref01"
       }
 
-      op: "create"
+      o: "create"
     }
   ],
   "key$": "BasicCalendarEventApprovalFlow"

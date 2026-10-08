@@ -7,8 +7,8 @@ main: kit: flow: BasicOrganizationAdminFlow:
   name: "BasicOrganizationAdminFlow",
   step: [
     {
-      op: "list",
-      valid: [
+      o: "list",
+      v: [
         {
           apply: "ItemExists",
           def: {

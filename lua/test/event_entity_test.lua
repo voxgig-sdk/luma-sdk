@@ -8,11 +8,29 @@ local runner = require("test.runner")
 
 local _test_dir = debug.getinfo(1, "S").source:match("^@(.+/)")  or "./"
 
+-- main.kit.test.live.strict is true (the default is true): a live
+-- request that fails, or a live test missing an input it needs,
+-- fails the test.
+-- An account with no record for a test to read skips it either way.
+local LIVE_STRICT = true
+
+
 describe("EventEntity", function()
   it("should create instance", function()
     local testsdk = sdk.test(nil, nil)
     local ent = testsdk:Event(nil)
     assert.is_not_nil(ent)
+  end)
+
+  it("should refuse an invalid request", function()
+    local config = require("config_shared")()
+    if type(config.feature) ~= "table" or config.feature.validate == nil then
+      pending("feature not present in this SDK: validate")
+      return
+    end
+    local client = sdk.test(nil, { feature = { validate = { active = true } } })
+    local _, err = client:Event(nil):load({ ["event_id"] = 1 }, nil)
+    assert.are.equal("validate_failed", type(err) == "table" and err.code or nil)
   end)
 
   it("should run basic flow", function()
@@ -26,12 +44,6 @@ describe("EventEntity", function()
         return
       end
     end
-    -- The basic flow consumes synthetic IDs from the fixture. In live mode
-    -- without an *_ENTID env override, those IDs hit the live API and 4xx.
-    if setup.synthetic_only then
-      pending("live entity test uses synthetic IDs from fixture — set LUMA_TEST_EVENT_ENTID JSON to run live")
-      return
-    end
     local client = setup.client
 
     -- CREATE
@@ -41,7 +53,7 @@ describe("EventEntity", function()
 
     local event_ref01_data_result, err = event_ref01_ent:create(event_ref01_data, nil)
     assert.is_nil(err)
-    event_ref01_data = helpers.to_map(event_ref01_data_result)
+    event_ref01_data = helpers.to_map(type(event_ref01_data_result) == 'table' and event_ref01_data_result.data_get and event_ref01_data_result:data_get() or event_ref01_data_result)
     assert.is_not_nil(event_ref01_data)
     assert.is_not_nil(event_ref01_data["id"])
 
@@ -50,13 +62,13 @@ describe("EventEntity", function()
       id = event_ref01_data["id"],
     }
 
-    local event_ref01_markdef_up0_name = "access"
+    local event_ref01_markdef_up0_name = "confirmation_email_md"
     local event_ref01_markdef_up0_value = "Mark01-event_ref01_" .. tostring(setup.now)
     event_ref01_data_up0_up[event_ref01_markdef_up0_name] = event_ref01_markdef_up0_value
 
     local event_ref01_resdata_up0_result, err = event_ref01_ent:update(event_ref01_data_up0_up, nil)
     assert.is_nil(err)
-    local event_ref01_resdata_up0 = helpers.to_map(event_ref01_resdata_up0_result)
+    local event_ref01_resdata_up0 = helpers.to_map(type(event_ref01_resdata_up0_result) == 'table' and event_ref01_resdata_up0_result.data_get and event_ref01_resdata_up0_result:data_get() or event_ref01_resdata_up0_result)
     assert.is_not_nil(event_ref01_resdata_up0)
     assert.are.equal(event_ref01_resdata_up0["id"], event_ref01_data_up0_up["id"])
     assert.are.equal(event_ref01_resdata_up0[event_ref01_markdef_up0_name], event_ref01_markdef_up0_value)
@@ -67,7 +79,7 @@ describe("EventEntity", function()
     }
     local event_ref01_data_dt0_loaded, err = event_ref01_ent:load(event_ref01_match_dt0, nil)
     assert.is_nil(err)
-    local event_ref01_data_dt0_load_result = helpers.to_map(event_ref01_data_dt0_loaded)
+    local event_ref01_data_dt0_load_result = helpers.to_map(type(event_ref01_data_dt0_loaded) == 'table' and event_ref01_data_dt0_loaded.data_get and event_ref01_data_dt0_loaded:data_get() or event_ref01_data_dt0_loaded)
     assert.is_not_nil(event_ref01_data_dt0_load_result)
     assert.are.equal(event_ref01_data_dt0_load_result["id"], event_ref01_data["id"])
 
@@ -110,9 +122,8 @@ function event_basic_setup(extra)
     }
   )
 
-  -- Detect ENTID env override before envOverride consumes it. When live
-  -- mode is on without a real override, the basic test runs against synthetic
-  -- IDs from the fixture and 4xx's. Surface this so the test can skip.
+  -- Whether *_ENTID supplied the idmap, read before env_override consumes
+  -- it: without it, the ids a live flow binds are the fixture's synthetic ones.
   local entid_env_raw = os.getenv("LUMA_TEST_EVENT_ENTID")
   local idmap_overridden = entid_env_raw ~= nil and entid_env_raw:match("^%s*{") ~= nil
 
@@ -120,7 +131,7 @@ function event_basic_setup(extra)
     ["LUMA_TEST_EVENT_ENTID"] = idmap,
     ["LUMA_TEST_LIVE"] = "FALSE",
     ["LUMA_TEST_EXPLAIN"] = "FALSE",
-    ["LUMA_APIKEY"] = "NONE",
+    ["LUMA_APIKEY"] = "",
   })
 
   local idmap_resolved = helpers.to_map(
@@ -131,6 +142,9 @@ function event_basic_setup(extra)
 
   if env["LUMA_TEST_LIVE"] == "TRUE" then
     local merged_opts = vs.merge({
+      -- FIRST, so the generated fields below win: sdk-test-control.json's
+      -- test.client.options adds to the live client, it does not redirect it.
+      runner.live_client_options(),
       {
         apikey = env["LUMA_APIKEY"],
       },

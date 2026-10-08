@@ -7,8 +7,16 @@ main: kit: flow: BasicCalendarAdminFlow:
   name: "BasicCalendarAdminFlow",
   step: [
     {
-      op: "list",
-      valid: [
+      i: {
+        ref: "calendar_admin_ref01"
+      }
+
+      o: "create"
+    }
+
+    {
+      o: "list",
+      v: [
         {
           apply: "ItemExists",
           def: {

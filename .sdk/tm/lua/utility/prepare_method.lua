@@ -1,5 +1,7 @@
 -- Luma SDK utility: prepare_method
 
+local vs = require("utility.struct.struct")
+
 local METHOD_MAP = {
   create = "POST",
   update = "PUT",
@@ -10,16 +12,21 @@ local METHOD_MAP = {
 }
 
 local function prepare_method_util(ctx)
-  -- Luma: the OpenAPI spec is authoritative for the HTTP method. Luma uses POST
-  -- for every write, so METHOD_MAP would send PUT/DELETE to POST-only endpoints.
-  -- Prefer the method carried on the resolved point (set from the spec).
-  local point = ctx.point
-  if point ~= nil and point.method ~= nil and point.method ~= "" then
-    return string.upper(point.method)
+  local opname = ctx.op.name
+
+  -- The API definition is authoritative: a POST-only or PATCH-based API
+  -- exposes `update` as POST or PATCH, not the PUT the op name implies.
+  -- Only fall back to the op-name convention when the point has no method.
+  local method = vs.getprop(ctx.point, "method")
+  if "string" == type(method) and "" ~= method then
+    return string.upper(method)
   end
 
-  local opname = ctx.op.name
-  return METHOD_MAP[opname] or "GET"
+  -- No default: an op name outside the convention resolves to no method,
+  -- exactly as the ts reference (`methodMap[key]` is undefined there).
+  -- The silent-pass inline runner hid a stray "GET" fallback here; the
+  -- shared corpus (prepareMethod, opname "bad" -> null) pins it now.
+  return METHOD_MAP[opname]
 end
 
 return prepare_method_util

@@ -4,7 +4,9 @@
       "GUEST_TICKET00": {
         "event_id": "EVENT01",
         "guest_id": "GUEST01",
-        "send_email": "s34",
+        "refunds": [],
+        "send_email": "s49",
+        "should_refund": "s4a",
         "ticket_ids_to_remove": [],
         "tickets_to_add": [],
         "id": "GUEST_TICKET00"
@@ -12,7 +14,9 @@
       "GUEST_TICKET01": {
         "event_id": "EVENT01",
         "guest_id": "GUEST01",
-        "send_email": "s66",
+        "refunds": [],
+        "send_email": "s8f",
+        "should_refund": "s90",
         "ticket_ids_to_remove": [],
         "tickets_to_add": [],
         "id": "GUEST_TICKET01"
@@ -20,7 +24,9 @@
       "GUEST_TICKET02": {
         "event_id": "EVENT01",
         "guest_id": "GUEST01",
-        "send_email": "s98",
+        "refunds": [],
+        "send_email": "sd5",
+        "should_refund": "sd6",
         "ticket_ids_to_remove": [],
         "tickets_to_add": [],
         "id": "GUEST_TICKET02"
@@ -32,10 +38,19 @@
       "guest_ticket_ref01": {
         "event_id": "EVENT01",
         "guest_id": "GUEST01",
-        "send_email": "sca",
+        "refunds": [],
+        "send_email": "s11b",
+        "should_refund": "s11c",
         "ticket_ids_to_remove": [],
         "tickets_to_add": []
       }
+    }
+  },
+  "requests": {
+    "POST /v1/events/guests/update-tickets": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
     }
   }
 }

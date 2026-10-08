@@ -21,7 +21,6 @@ import type {
   CalendarEventCreateData,
 } from '../LumaTypes'
 
-// TODO: needs Entity superclass
 class CalendarEventEntity extends LumaEntityBase<CalendarEvent> {
 
   constructor(client: LumaSDK, entopts: any) {
@@ -38,14 +37,15 @@ class CalendarEventEntity extends LumaEntityBase<CalendarEvent> {
 
 
 
-  async load(this: any, reqmatch?: CalendarEventLoadMatch, ctrl?: Control): Promise<CalendarEvent> {
+  async load(this: any, reqmatch?: CalendarEventLoadMatch, ctrl?: Control): Promise<CalendarEventEntity> {
 
     const utility = this._utility
 
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -129,12 +129,20 @@ class CalendarEventEntity extends LumaEntityBase<CalendarEvent> {
         }
       }
 
-      return done(ctx)
+      const out = done(ctx)
+
+      return (ctx.result && ctx.result.ok) ? this : out
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -143,7 +151,7 @@ class CalendarEventEntity extends LumaEntityBase<CalendarEvent> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<CalendarEvent> return stays clean under strict null checks.
+        // Promise<CalendarEventEntity> return stays clean under strict null checks.
         return undefined as any
       }
     }
@@ -151,14 +159,15 @@ class CalendarEventEntity extends LumaEntityBase<CalendarEvent> {
 
 
 
-  async list(this: any, reqmatch?: CalendarEventListMatch, ctrl?: Control): Promise<CalendarEvent[]> {
+  async list(this: any, reqmatch?: CalendarEventListMatch, ctrl?: Control): Promise<CalendarEventEntity[]> {
 
     const utility = this._utility
 
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -241,9 +250,15 @@ class CalendarEventEntity extends LumaEntityBase<CalendarEvent> {
       return done(ctx)
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -252,7 +267,7 @@ class CalendarEventEntity extends LumaEntityBase<CalendarEvent> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<CalendarEvent[]> return stays clean under strict null checks.
+        // Promise<CalendarEventEntity[]> return stays clean under strict null checks.
         return undefined as any
       }
     }
@@ -260,13 +275,14 @@ class CalendarEventEntity extends LumaEntityBase<CalendarEvent> {
 
 
 
-  async create(this: any, reqdata?: CalendarEventCreateData, ctrl?: Control): Promise<CalendarEvent> {
+  async create(this: any, reqdata?: CalendarEventCreateData, ctrl?: Control): Promise<CalendarEventEntity> {
 
     const utility = this._utility
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -346,12 +362,20 @@ class CalendarEventEntity extends LumaEntityBase<CalendarEvent> {
         }
       }
 
-      return done(ctx)
+      const out = done(ctx)
+
+      return (ctx.result && ctx.result.ok) ? this : out
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -360,11 +384,12 @@ class CalendarEventEntity extends LumaEntityBase<CalendarEvent> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<CalendarEvent> return stays clean under strict null checks.
+        // Promise<CalendarEventEntity> return stays clean under strict null checks.
         return undefined as any
       }
     }
   }
+
 
 
 

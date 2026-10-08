@@ -10,6 +10,12 @@ import (
 	"github.com/voxgig-sdk/luma-sdk/go/core"
 )
 
+// main.kit.test.live.strict is true (the default is true): a live
+// request that fails, or a live test missing an input it needs,
+// fails the test.
+// An account with no record for a test to read skips it either way.
+const event_tagDirectLiveStrict = true
+
 func TestEventTagDirect(t *testing.T) {
 	t.Run("direct-list-event_tag", func(t *testing.T) {
 		setup := event_tagDirectSetup([]any{
@@ -36,18 +42,14 @@ func TestEventTagDirect(t *testing.T) {
 			"params": map[string]any{},
 		})
 		if setup.live {
-			// Live mode is lenient: synthetic IDs frequently 4xx and the
-			// list-response shape varies wildly across public APIs. Skip
-			// rather than fail when the call doesn't return a usable list.
 			if err != nil {
-				t.Skipf("list call failed (likely synthetic IDs against live API): %v", err)
+				liveMiss(t, event_tagDirectLiveStrict, "Live list failed: %v", err)
 			}
-			if result["ok"] != true {
-				t.Skipf("list call not ok (likely synthetic IDs against live API): %v", result)
+			if status := core.ToInt(result["status"]); result["ok"] != true || status < 200 || status >= 300 {
+				liveMiss(t, event_tagDirectLiveStrict, "Live list failed: %s", liveDescribe(result))
 			}
-			status := core.ToInt(result["status"])
-			if status < 200 || status >= 300 {
-				t.Skipf("expected 2xx status, got %v", result["status"])
+			if _, ok := liveList(result["data"]); !ok {
+				liveMiss(t, event_tagDirectLiveStrict, "Live list returned no list: %s", liveDescribe(result))
 			}
 		} else {
 			if err != nil {
@@ -93,14 +95,22 @@ func event_tagDirectSetup(mockres any) *event_tagDirectSetupResult {
 	env := envOverride(map[string]any{
 		"LUMA_TEST_EVENT_TAG_ENTID": map[string]any{},
 		"LUMA_TEST_LIVE":    "FALSE",
-		"LUMA_APIKEY":       "NONE",
+		"LUMA_APIKEY":       "",
 	})
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"
 
 	if live {
-		mergedOpts := map[string]any{
+		// sdk-test-control.json's test.client.options seeds the live
+		// client; the generated fields below overwrite anything they name.
+		mergedOpts := map[string]any{}
+		for k, v := range liveClientOptions() {
+			mergedOpts[k] = v
+		}
+		for k, v := range map[string]any{
 			"apikey": env["LUMA_APIKEY"],
+		} {
+			mergedOpts[k] = v
 		}
 		client := sdk.NewLumaSDK(mergedOpts)
 

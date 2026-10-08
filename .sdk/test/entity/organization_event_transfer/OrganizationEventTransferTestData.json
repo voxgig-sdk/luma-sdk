@@ -25,5 +25,12 @@
         "event_id": "EVENT01"
       }
     }
+  },
+  "requests": {
+    "POST /v1/organizations/events/transfer-calendar": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
   }
 }

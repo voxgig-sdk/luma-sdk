@@ -22,7 +22,6 @@ import type {
   EventRemoveMatch,
 } from '../LumaTypes'
 
-// TODO: needs Entity superclass
 class EventEntity extends LumaEntityBase<Event> {
 
   constructor(client: LumaSDK, entopts: any) {
@@ -39,14 +38,15 @@ class EventEntity extends LumaEntityBase<Event> {
 
 
 
-  async load(this: any, reqmatch?: EventLoadMatch, ctrl?: Control): Promise<Event> {
+  async load(this: any, reqmatch?: EventLoadMatch, ctrl?: Control): Promise<EventEntity> {
 
     const utility = this._utility
 
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -130,12 +130,20 @@ class EventEntity extends LumaEntityBase<Event> {
         }
       }
 
-      return done(ctx)
+      const out = done(ctx)
+
+      return (ctx.result && ctx.result.ok) ? this : out
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -144,7 +152,7 @@ class EventEntity extends LumaEntityBase<Event> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<Event> return stays clean under strict null checks.
+        // Promise<EventEntity> return stays clean under strict null checks.
         return undefined as any
       }
     }
@@ -153,13 +161,14 @@ class EventEntity extends LumaEntityBase<Event> {
 
 
 
-  async create(this: any, reqdata?: EventCreateData, ctrl?: Control): Promise<Event> {
+  async create(this: any, reqdata?: EventCreateData, ctrl?: Control): Promise<EventEntity> {
 
     const utility = this._utility
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -239,12 +248,20 @@ class EventEntity extends LumaEntityBase<Event> {
         }
       }
 
-      return done(ctx)
+      const out = done(ctx)
+
+      return (ctx.result && ctx.result.ok) ? this : out
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -253,7 +270,7 @@ class EventEntity extends LumaEntityBase<Event> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<Event> return stays clean under strict null checks.
+        // Promise<EventEntity> return stays clean under strict null checks.
         return undefined as any
       }
     }
@@ -261,14 +278,15 @@ class EventEntity extends LumaEntityBase<Event> {
 
 
 
-  async update(this: any, reqdata?: EventUpdateData, ctrl?: Control): Promise<Event> {
+  async update(this: any, reqdata?: EventUpdateData, ctrl?: Control): Promise<EventEntity> {
 
     const utility = this._utility
 
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -353,12 +371,20 @@ class EventEntity extends LumaEntityBase<Event> {
         }
       }
 
-      return done(ctx)
+      const out = done(ctx)
+
+      return (ctx.result && ctx.result.ok) ? this : out
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -367,7 +393,7 @@ class EventEntity extends LumaEntityBase<Event> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<Event> return stays clean under strict null checks.
+        // Promise<EventEntity> return stays clean under strict null checks.
         return undefined as any
       }
     }
@@ -375,14 +401,18 @@ class EventEntity extends LumaEntityBase<Event> {
 
 
 
-  async remove(this: any, reqmatch?: EventRemoveMatch, ctrl?: Control): Promise<Event> {
+
+  async remove(
+    this: any, reqmatch?: EventRemoveMatch, ctrl?: Control,
+  ): Promise<EventEntity> {
 
     const utility = this._utility
 
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -467,12 +497,25 @@ class EventEntity extends LumaEntityBase<Event> {
         }
       }
 
-      return done(ctx)
+      const out = done(ctx)
+
+      if (ctx.result && ctx.result.ok) {
+        this.markDeleted()
+        return this
+      }
+
+      return out
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -481,7 +524,7 @@ class EventEntity extends LumaEntityBase<Event> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<Event> return stays clean under strict null checks.
+        // Promise<EventEntity> return stays clean under strict null checks.
         return undefined as any
       }
     }

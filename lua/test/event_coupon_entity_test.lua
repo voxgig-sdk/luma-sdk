@@ -8,6 +8,37 @@ local runner = require("test.runner")
 
 local _test_dir = debug.getinfo(1, "S").source:match("^@(.+/)")  or "./"
 
+-- main.kit.test.live.strict is true (the default is true): a live
+-- request that fails, or a live test missing an input it needs,
+-- fails the test.
+-- An account with no record for a test to read skips it either way.
+local LIVE_STRICT = true
+
+
+local BaseFeature = require("feature.base_feature")
+
+local FailHook = {}
+FailHook.__index = FailHook
+setmetatable(FailHook, { __index = BaseFeature })
+
+function FailHook.new()
+  local self = setmetatable(BaseFeature.new(), FailHook)
+  self.name = "failhook"
+  self.unexpected = 0
+  return self
+end
+
+function FailHook:init(_ctx, _options) end
+function FailHook:PreSpec(_ctx) error("event_coupon hook failed") end
+function FailHook:PreUnexpected(_ctx) self.unexpected = self.unexpected + 1 end
+
+local function errtext(err)
+  if type(err) == "table" then
+    return tostring(err.msg or err.message or "")
+  end
+  return tostring(err)
+end
+
 describe("EventCouponEntity", function()
   it("should create instance", function()
     local testsdk = sdk.test(nil, nil)
@@ -39,7 +70,7 @@ describe("EventCouponEntity", function()
     assert.are.equal(3, #seen)
 
     -- Inbound: streaming active -> yields each item from the feature.
-    local config = require("config")()
+    local config = require("config_shared")()
     if type(config.feature) == "table" and config.feature.streaming ~= nil then
       local streamsdk = sdk.test(seed, { feature = { streaming = { active = true } } })
       local got = {}
@@ -56,6 +87,62 @@ describe("EventCouponEntity", function()
     end
   end)
 
+  it("should report a failed stream", function()
+    local offline = { net = { offline = true } }
+    local ok, err = pcall(function()
+      for _ in sdk.test(offline, nil):EventCoupon(nil):stream("list", nil, nil) do end
+    end)
+    assert.is_false(ok)
+    assert.truthy(string.find(errtext(err), "offline", 1, true))
+
+    for _ in sdk.test(offline, nil):EventCoupon(nil):stream("list", nil, { ctrl = { throw = false } }) do end
+
+    local config = require("config_shared")()
+    if type(config.feature) == "table" and config.feature.rbac ~= nil then
+      local denied = sdk.test(nil, { feature = { rbac = { active = true, deny = true } } })
+      local dok, derr = pcall(function()
+        for _ in denied:EventCoupon(nil):stream("list", nil, nil) do end
+      end)
+      assert.is_false(dok)
+      assert.are.equal("rbac_denied", type(derr) == "table" and derr.code or nil)
+    end
+  end)
+
+  it("should leave the caller's ctrl", function()
+    local explain = {}
+    local ctrl = { explain = explain }
+    for _ in sdk.test(nil, nil):EventCoupon(nil):stream("list", nil, { ctrl = ctrl }) do end
+    assert.is_nil(ctrl.stream)
+    assert.are.equal(explain, ctrl.explain)
+    assert.is_not_nil(next(explain))
+  end)
+
+  it("should fire PreUnexpected", function()
+    local hook = FailHook.new()
+    local client = sdk.new({ feature = { test = { active = true } }, extend = { hook } })
+
+    local out, err = client:EventCoupon(nil):list(nil, nil)
+    assert.is_nil(out)
+    assert.truthy(string.find(errtext(err), "hook failed", 1, true))
+    assert.is_true(hook.unexpected > 0)
+
+    local fired = hook.unexpected
+    out, err = client:EventCoupon(nil):list(nil, { throw = false })
+    assert.is_nil(err)
+    assert.is_true(hook.unexpected > fired)
+  end)
+
+  it("should refuse an invalid request", function()
+    local config = require("config_shared")()
+    if type(config.feature) ~= "table" or config.feature.validate == nil then
+      pending("feature not present in this SDK: validate")
+      return
+    end
+    local client = sdk.test(nil, { feature = { validate = { active = true } } })
+    local _, err = client:EventCoupon(nil):list({ ["event_id"] = 1 }, nil)
+    assert.are.equal("validate_failed", type(err) == "table" and err.code or nil)
+  end)
+
   it("should run basic flow", function()
     local setup = event_coupon_basic_setup(nil)
     -- Per-op sdk-test-control.json skip.
@@ -67,12 +154,6 @@ describe("EventCouponEntity", function()
         return
       end
     end
-    -- The basic flow consumes synthetic IDs from the fixture. In live mode
-    -- without an *_ENTID env override, those IDs hit the live API and 4xx.
-    if setup.synthetic_only then
-      pending("live entity test uses synthetic IDs from fixture — set LUMA_TEST_EVENT_COUPON_ENTID JSON to run live")
-      return
-    end
     local client = setup.client
 
     -- CREATE
@@ -82,7 +163,7 @@ describe("EventCouponEntity", function()
 
     local event_coupon_ref01_data_result, err = event_coupon_ref01_ent:create(event_coupon_ref01_data, nil)
     assert.is_nil(err)
-    event_coupon_ref01_data = helpers.to_map(event_coupon_ref01_data_result)
+    event_coupon_ref01_data = helpers.to_map(type(event_coupon_ref01_data_result) == 'table' and event_coupon_ref01_data_result.data_get and event_coupon_ref01_data_result:data_get() or event_coupon_ref01_data_result)
     assert.is_not_nil(event_coupon_ref01_data)
     assert.is_not_nil(event_coupon_ref01_data["id"])
 
@@ -109,7 +190,7 @@ describe("EventCouponEntity", function()
 
     local event_coupon_ref01_resdata_up0_result, err = event_coupon_ref01_ent:update(event_coupon_ref01_data_up0_up, nil)
     assert.is_nil(err)
-    local event_coupon_ref01_resdata_up0 = helpers.to_map(event_coupon_ref01_resdata_up0_result)
+    local event_coupon_ref01_resdata_up0 = helpers.to_map(type(event_coupon_ref01_resdata_up0_result) == 'table' and event_coupon_ref01_resdata_up0_result.data_get and event_coupon_ref01_resdata_up0_result:data_get() or event_coupon_ref01_resdata_up0_result)
     assert.is_not_nil(event_coupon_ref01_resdata_up0)
     assert.are.equal(event_coupon_ref01_resdata_up0["id"], event_coupon_ref01_data_up0_up["id"])
     assert.are.equal(event_coupon_ref01_resdata_up0[event_coupon_ref01_markdef_up0_name], event_coupon_ref01_markdef_up0_value)
@@ -146,9 +227,8 @@ function event_coupon_basic_setup(extra)
     }
   )
 
-  -- Detect ENTID env override before envOverride consumes it. When live
-  -- mode is on without a real override, the basic test runs against synthetic
-  -- IDs from the fixture and 4xx's. Surface this so the test can skip.
+  -- Whether *_ENTID supplied the idmap, read before env_override consumes
+  -- it: without it, the ids a live flow binds are the fixture's synthetic ones.
   local entid_env_raw = os.getenv("LUMA_TEST_EVENT_COUPON_ENTID")
   local idmap_overridden = entid_env_raw ~= nil and entid_env_raw:match("^%s*{") ~= nil
 
@@ -156,7 +236,7 @@ function event_coupon_basic_setup(extra)
     ["LUMA_TEST_EVENT_COUPON_ENTID"] = idmap,
     ["LUMA_TEST_LIVE"] = "FALSE",
     ["LUMA_TEST_EXPLAIN"] = "FALSE",
-    ["LUMA_APIKEY"] = "NONE",
+    ["LUMA_APIKEY"] = "",
   })
 
   local idmap_resolved = helpers.to_map(
@@ -167,6 +247,9 @@ function event_coupon_basic_setup(extra)
 
   if env["LUMA_TEST_LIVE"] == "TRUE" then
     local merged_opts = vs.merge({
+      -- FIRST, so the generated fields below win: sdk-test-control.json's
+      -- test.client.options adds to the live client, it does not redirect it.
+      runner.live_client_options(),
       {
         apikey = env["LUMA_APIKEY"],
       },

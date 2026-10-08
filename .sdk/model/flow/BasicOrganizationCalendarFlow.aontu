@@ -7,16 +7,16 @@ main: kit: flow: BasicOrganizationCalendarFlow:
   name: "BasicOrganizationCalendarFlow",
   step: [
     {
-      input: {
+      i: {
         ref: "organization_calendar_ref01"
       }
 
-      op: "create"
+      o: "create"
     }
 
     {
-      op: "list",
-      valid: [
+      o: "list",
+      v: [
         {
           apply: "ItemExists",
           def: {

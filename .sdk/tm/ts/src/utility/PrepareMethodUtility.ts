@@ -7,16 +7,6 @@ function prepareMethod(ctx: Context) {
 
   let key = opname
 
-  // Luma: the OpenAPI spec is authoritative for the HTTP method. Luma is an
-  // RPC-style API that uses POST for every write (/v1/events/update,
-  // /v1/webhooks/delete), so the op-name map below would send PUT and DELETE to
-  // endpoints that only accept POST. Prefer the method carried on the resolved
-  // point (set from the spec); fall back to the map only if the point has none.
-  const pointMethod = ctx.point && ctx.point.method
-  if (pointMethod) {
-    return String(pointMethod).toUpperCase()
-  }
-
   const methodMap: any = {
     create: 'POST',
     update: 'PUT',
@@ -26,10 +16,28 @@ function prepareMethod(ctx: Context) {
     patch: 'PATCH',
   }
 
+  // The API definition is authoritative: a POST-only or PATCH-based API
+  // exposes `update` as POST or PATCH, not the PUT the op name implies.
+  // Only fall back to the op-name convention when the point has no method.
+  const method = ctx.point?.method
+
+  if (null != method && '' !== method) {
+    return method.toUpperCase()
+  }
+
   return methodMap[key]
 }
 
 
+// Whether a comma-separated allow option names the item: whole names, any case.
+function allowed(list: any, item: any): boolean {
+  const want = 'string' === typeof item ? item.toUpperCase() : ''
+  return '' !== want && 'string' === typeof list &&
+    list.split(',').some((name: string) => name.trim().toUpperCase() === want)
+}
+
+
 export {
+  allowed,
   prepareMethod
 }

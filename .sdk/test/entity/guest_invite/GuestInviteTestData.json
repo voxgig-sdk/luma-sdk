@@ -3,20 +3,23 @@
     "guest_invite": {
       "GUEST_INVITE00": {
         "event_id": "EVENT01",
-        "guest": [],
-        "message": "s20",
+        "guests": [],
+        "message": "s2a",
+        "skipped": [],
         "id": "GUEST_INVITE00"
       },
       "GUEST_INVITE01": {
         "event_id": "EVENT01",
-        "guest": [],
-        "message": "s3e",
+        "guests": [],
+        "message": "s52",
+        "skipped": [],
         "id": "GUEST_INVITE01"
       },
       "GUEST_INVITE02": {
         "event_id": "EVENT01",
-        "guest": [],
-        "message": "s5c",
+        "guests": [],
+        "message": "s7a",
+        "skipped": [],
         "id": "GUEST_INVITE02"
       }
     }
@@ -25,9 +28,17 @@
     "guest_invite": {
       "guest_invite_ref01": {
         "event_id": "EVENT01",
-        "guest": [],
-        "message": "s7a"
+        "guests": [],
+        "message": "sa2",
+        "skipped": []
       }
+    }
+  },
+  "requests": {
+    "POST /v1/events/guests/send-invites": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
     }
   }
 }

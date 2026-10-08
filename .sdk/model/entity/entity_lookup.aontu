@@ -10,36 +10,54 @@ main: kit: entity: entity_lookup: {
       name: "load"
       points: [
         {
-          args: {
+          co: {
+            id: "GET /v1/entities/lookup"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
             query: [
               {
-                kind: "query"
-                name: "slug"
-                orig: "slug"
-                reqd: true
-                type: "`$STRING`"
+                k: "query"
+                n: "slug"
+                or: "slug"
+                r: true
+                t: "`$STRING`"
               }
             ]
           }
-          method: "GET"
-          orig: "/v1/entities/lookup"
-          parts: [
-            "v1"
-            "entities"
-            "lookup"
-          ]
-          select: {
+          m: "GET"
+          o: "/v1/entities/lookup"
+          q: {
             exist: [
               "slug"
             ]
           }
-          transform: {
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "entities"
+            }
+            {
+              lit: "lookup"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body.entity`"
           }
         }
       ]
     }
+  }
+
+  fields: {
   }
 
 

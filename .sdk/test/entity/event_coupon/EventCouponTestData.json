@@ -10,7 +10,7 @@
         "event_ticket_type_id": "EVENT_TICKET_TYPE01",
         "id": "EVENT_COUPON00",
         "percent_off": "s75",
-        "remaining_count": "s76",
+        "remaining_count": 118,
         "valid_end_at": "s77",
         "valid_start_at": "s78"
       },
@@ -23,7 +23,7 @@
         "event_ticket_type_id": "EVENT_TICKET_TYPE01",
         "id": "EVENT_COUPON01",
         "percent_off": "se3",
-        "remaining_count": "se4",
+        "remaining_count": 228,
         "valid_end_at": "se5",
         "valid_start_at": "se6"
       },
@@ -36,7 +36,7 @@
         "event_ticket_type_id": "EVENT_TICKET_TYPE01",
         "id": "EVENT_COUPON02",
         "percent_off": "s151",
-        "remaining_count": "s152",
+        "remaining_count": 338,
         "valid_end_at": "s153",
         "valid_start_at": "s154"
       }
@@ -52,10 +52,27 @@
         "event_id": "EVENT01",
         "event_ticket_type_id": "EVENT_TICKET_TYPE01",
         "percent_off": "s1bf",
-        "remaining_count": "s1c0",
+        "remaining_count": 448,
         "valid_end_at": "s1c1",
         "valid_start_at": "s1c2"
       }
+    }
+  },
+  "requests": {
+    "POST /v1/events/coupons/create": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "GET /v1/events/coupons/list": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "POST /v1/events/coupons/update": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
     }
   }
 }

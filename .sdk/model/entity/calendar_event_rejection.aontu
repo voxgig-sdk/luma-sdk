@@ -4,18 +4,29 @@ main: kit: entity: calendar_event_rejection: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "calendar_event_id"
-      req: true
-      type: "`$STRING`"
+  fields: {
+    calendar_event_id: {
+      h: "Calendar Event Id"
+      n: "calendar_event_id"
+      r: true
+      sh: "Calendar event ID (starts with `calev-`)."
+      t: "`$STRING`"
     }
-    {
-      name: "message"
-      req: false
-      type: "`$STRING`"
+    message: {
+      h: "Message"
+      n: "message"
+      r: false
+      sh: "Optional message to email the submitter explaining the rejection."
+      t: "`$STRING`"
     }
-  ]
+    notify_submitter: {
+      h: "Notify Submitter"
+      n: "notify_submitter"
+      r: false
+      sh: "Email the submitter that their event wasn’t included."
+      t: "`$BOOLEAN`"
+    }
+  }
 
   name: "calendar_event_rejection"
   op: {
@@ -23,15 +34,37 @@ main: kit: entity: calendar_event_rejection: {
       name: "create"
       points: [
         {
-          method: "POST"
-          orig: "/v1/calendars/events/reject"
-          parts: [
-            "v1"
-            "calendars"
-            "events"
-            "reject"
+          bf: [
+            "calendar_event_id"
+            "message"
+            "notify_submitter"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/calendars/events/reject"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/calendars/events/reject"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "reject"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }

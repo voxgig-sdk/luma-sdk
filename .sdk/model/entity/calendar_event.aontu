@@ -4,28 +4,33 @@ main: kit: entity: calendar_event: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "id"
-      req: true
-      type: "`$STRING`"
+  fields: {
+    id: {
+      h: "Id"
+      n: "id"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "status"
-      req: true
-      type: "`$STRING`"
+    status: {
+      h: "Status"
+      n: "status"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "submitted_by"
-      req: true
-      type: "`$ANY`"
+    submitted_by: {
+      h: "Submitted By"
+      n: "submitted_by"
+      r: true
+      sh: "The user who submitted or added this event to the calendar."
+      t: "`$ANY`"
     }
-    {
-      name: "tag"
-      req: true
-      type: "`$ARRAY`"
+    tags: {
+      h: "Tags"
+      n: "tags"
+      r: true
+      t: "`$ARRAY`"
     }
-  ]
+  }
 
   id: {
     field: "id"
@@ -38,15 +43,45 @@ main: kit: entity: calendar_event: {
       name: "create"
       points: [
         {
-          method: "POST"
-          orig: "/v1/calendars/events/add"
-          parts: [
-            "v1"
-            "calendars"
-            "events"
-            "add"
+          bf: [
+            "duration_interval"
+            "event_api_id"
+            "event_id"
+            "geo_address_json"
+            "host"
+            "name"
+            "platform"
+            "start_at"
+            "submission_mode"
+            "timezone"
+            "url"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/calendars/events/add"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/calendars/events/add"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "add"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -57,95 +92,99 @@ main: kit: entity: calendar_event: {
       name: "list"
       points: [
         {
-          args: {
+          co: {
+            id: "GET /v1/calendars/events/list"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
             query: [
               {
-                kind: "query"
-                name: "access"
-                orig: "access"
-                reqd: false
-                type: "`$ARRAY`"
+                k: "query"
+                n: "access"
+                or: "access"
+                r: false
+                t: "`$ARRAY`"
               }
               {
-                kind: "query"
-                name: "after"
-                orig: "after"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "after"
+                or: "after"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "before"
-                orig: "before"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "before"
+                or: "before"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "pagination_cursor"
-                orig: "pagination_cursor"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "pagination_cursor"
+                or: "pagination_cursor"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "pagination_limit"
-                orig: "pagination_limit"
-                reqd: false
-                type: "`$NUMBER`"
+                k: "query"
+                n: "pagination_limit"
+                or: "pagination_limit"
+                r: false
+                t: "`$NUMBER`"
               }
               {
-                kind: "query"
-                name: "platform"
-                orig: "platform"
-                reqd: false
-                type: "`$ARRAY`"
+                k: "query"
+                n: "platform"
+                or: "platforms"
+                r: false
+                t: "`$ARRAY`"
               }
               {
-                kind: "query"
-                name: "sort_column"
-                orig: "sort_column"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "sort_column"
+                or: "sort_column"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "sort_direction"
-                orig: "sort_direction"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "sort_direction"
+                or: "sort_direction"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "status"
-                orig: "status"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "status"
+                or: "status"
+                r: false
+                t: "`$STRING`"
               }
             ]
           }
-          method: "GET"
-          orig: "/v1/calendars/events/list"
-          parts: [
-            "v1"
-            "calendars"
-            "events"
-            "list"
+          m: "GET"
+          o: "/v1/calendars/events/list"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "list"
+            }
           ]
-          select: {
-            exist: [
-              "access"
-              "after"
-              "before"
-              "pagination_cursor"
-              "pagination_limit"
-              "platform"
-              "sort_column"
-              "sort_direction"
-              "status"
-            ]
-          }
-          transform: {
+          t: {
             req: "`reqdata`"
             res: "`body.entries`"
           }
@@ -156,55 +195,64 @@ main: kit: entity: calendar_event: {
       name: "load"
       points: [
         {
-          args: {
+          co: {
+            id: "GET /v1/calendars/events/lookup"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
             query: [
               {
-                kind: "query"
-                name: "event_api_id"
-                orig: "event_api_id"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "event_api_id"
+                or: "event_api_id"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "event_id"
-                orig: "event_id"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "event_id"
+                or: "event_id"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "platform"
-                orig: "platform"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "platform"
+                or: "platform"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "url"
-                orig: "url"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "url"
+                or: "url"
+                r: false
+                t: "`$STRING`"
               }
             ]
           }
-          method: "GET"
-          orig: "/v1/calendars/events/lookup"
-          parts: [
-            "v1"
-            "calendars"
-            "events"
-            "lookup"
+          m: "GET"
+          o: "/v1/calendars/events/lookup"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "lookup"
+            }
           ]
-          select: {
-            exist: [
-              "event_api_id"
-              "event_id"
-              "platform"
-              "url"
-            ]
-          }
-          transform: {
+          t: {
             req: "`reqdata`"
             res: "`body.event`"
           }

@@ -16,8 +16,3 @@ logs/
 # Editor
 *~
 *.swp
-
-# Generator build cache (a full duplicate of the generated tree)
-.jostraca/
-.sdk/log/
-.sdk/dist/

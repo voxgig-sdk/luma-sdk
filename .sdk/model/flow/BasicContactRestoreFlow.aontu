@@ -7,11 +7,11 @@ main: kit: flow: BasicContactRestoreFlow:
   name: "BasicContactRestoreFlow",
   step: [
     {
-      input: {
+      i: {
         ref: "contact_restore_ref01"
       }
 
-      op: "create"
+      o: "create"
     }
   ],
   "key$": "BasicContactRestoreFlow"

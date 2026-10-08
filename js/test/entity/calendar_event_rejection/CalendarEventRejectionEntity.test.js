@@ -1,18 +1,22 @@
 
 const envlocal = __dirname + '/../../../.env.local'
-require('dotenv').config({ quiet: true, path: [envlocal] })
+require('../../utility').loadEnvLocal(envlocal)
 
 const Path = require('node:path')
 const Fs = require('node:fs')
 
-const { test, describe } = require('node:test')
+const { test, describe, afterEach } = require('node:test')
 const assert = require('node:assert')
+const { createLiveTransport } = require('../../live-runner')
+const { runLiveEntity } = require('../../live-entity')
 
 
 const { LumaSDK, BaseFeature, stdutil, config } = require('../../..')
 
 const {
   envOverride,
+  liveClientOptions,
+  liveDelay,
   makeCtrl,
   makeMatch,
   makeReqdata,
@@ -23,6 +27,10 @@ const {
 
 describe('CalendarEventRejectionEntity', async () => {
 
+  // Per-test live pacing. Delay is read from sdk-test-control.json's
+  // `test.live.delayMs`; only sleeps when LUMA_TEST_LIVE=TRUE.
+  afterEach(liveDelay('LUMA_TEST_LIVE'))
+
   test('instance', async () => {
     const testsdk = LumaSDK.test()
     const ent = testsdk.CalendarEventRejection()
@@ -30,9 +38,25 @@ describe('CalendarEventRejectionEntity', async () => {
   })
 
 
-  test('basic', async () => {
+  test('validate', async (t) => {
+    if (null == config.feature?.validate) {
+      t.skip('feature not present in this SDK: validate')
+      return
+    }
+    const client = LumaSDK.test(undefined, { feature: { validate: { active: true } } })
+    await assert.rejects(client.CalendarEventRejection().create({"calendar_event_id":1}),
+      (err) => 'validate_failed' === err.code)
+  })
 
+
+
+  test('basic', async (t) => {
+
+    
     const setup = basicSetup()
+    if (setup.live) {
+      return runLiveEntity(setup, {"active":true,"alias":{"field":{}},"fields":{"calendar_event_id":{"a":true,"h":"Calendar Event Id","n":"calendar_event_id","r":true,"sh":"Calendar event ID (starts with `calev-`).","t":"`$STRING`","key$":"calendar_event_id","index$":0},"message":{"a":true,"h":"Message","n":"message","r":false,"sh":"Optional message to email the submitter explaining the rejection.","t":"`$STRING`","key$":"message","index$":1},"notify_submitter":{"a":true,"h":"Notify Submitter","n":"notify_submitter","r":false,"sh":"Email the submitter that their event wasn’t included.","t":"`$BOOLEAN`","key$":"notify_submitter","index$":2}},"name":"calendar_event_rejection","op":{"create":{"input":"data","name":"create","points":[{"a":true,"bf":["calendar_event_id","message","notify_submitter"],"co":{"id":"POST /v1/calendars/events/reject","source":"openapi3","version":2},"g":{},"k":"http","m":"POST","o":"/v1/calendars/events/reject","q":{},"r":{},"rs":{"kind":"json","media":"application/json"},"s":[{"lit":"v1"},{"lit":"calendars"},{"lit":"events"},{"lit":"reject"}],"t":{"req":"`reqdata`","res":"`body`"},"index$":0}],"key$":"create"}},"relations":{"ancestors":[]},"key$":"calendar_event_rejection","name__orig":"calendar_event_rejection","Name":"CalendarEventRejection","name_":"calendar_event_rejection","name-":"calendar-event-rejection","NAME":"CALENDAR_EVENT_REJECTION","index$":5}, {"active":true,"entity":"calendar_event_rejection","key$":"BasicCalendarEventRejectionFlow","kind":"basic","name":"BasicCalendarEventRejectionFlow","param":{},"step":[{"a":true,"d":{},"i":{"ref":"calendar_event_rejection_ref01"},"m":{},"o":"create","s":[],"v":[],"index$":0}]}, 'CalendarEventRejection', {"POST /v1/calendars/events/reject":{"protocol":"http","requestBody":{"required":true,"content":{"application/json":{"schema":{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"calendar_event_id":{"type":"string","description":"Calendar event ID (starts with `calev-`). You can also pass the Luma event ID (starts with `evt-`) — we'll resolve it to the active submission on your calendar.","key$":"calendar_event_id"},"message":{"description":"Optional message to email the submitter explaining the rejection. Passing a message notifies the submitter.","type":"string","key$":"message"},"notify_submitter":{"description":"Email the submitter that their event wasn’t included. Defaults to `false`, unless you pass a `message`.","type":"boolean","key$":"notify_submitter"}},"required":["calendar_event_id"],"index$":1}}}},"parameters":[]}}, { strict: LIVE_STRICT, t })
+    }
     const client = setup.client
     const struct = setup.struct
 
@@ -44,7 +68,7 @@ describe('CalendarEventRejectionEntity', async () => {
     const calendar_event_rejection_ref01_ent = client.CalendarEventRejection()
     let calendar_event_rejection_ref01_data = setup.data.new.calendar_event_rejection['calendar_event_rejection_ref01']
 
-    calendar_event_rejection_ref01_data = await calendar_event_rejection_ref01_ent.create(calendar_event_rejection_ref01_data)
+    calendar_event_rejection_ref01_data = (await calendar_event_rejection_ref01_ent.create(calendar_event_rejection_ref01_data)).data()
     assert(null != calendar_event_rejection_ref01_data)
 
 
@@ -52,6 +76,12 @@ describe('CalendarEventRejectionEntity', async () => {
 })
 
 
+
+// main.kit.test.live.strict is true (the default is true): a live
+// request that fails, or a live test missing an input it needs,
+// fails the test.
+// An account with no record for a test to read skips it either way.
+const LIVE_STRICT = true
 
 function basicSetup(extra) {
   // TODO: fix test def options
@@ -88,17 +118,32 @@ function basicSetup(extra) {
     'LUMA_TEST_CALENDAR_EVENT_REJECTION_ENTID': idmap,
     'LUMA_TEST_LIVE': 'FALSE',
     'LUMA_TEST_EXPLAIN': 'FALSE',
-    'LUMA_APIKEY': 'NONE',
+    'LUMA_APIKEY': '',
   })
 
   idmap = env['LUMA_TEST_CALENDAR_EVENT_REJECTION_ENTID']
 
-  if ('TRUE' === env.LUMA_TEST_LIVE) {
+  const live = 'TRUE' === env.LUMA_TEST_LIVE
+  const transport = createLiveTransport()
+  if (live) {
+    const rawIds = process.env['LUMA_TEST_CALENDAR_EVENT_REJECTION_ENTID']
+    idmap = rawIds && rawIds.trim() ? JSON.parse(rawIds) : {}
+    if (!idmap || Array.isArray(idmap) || typeof idmap !== 'object') {
+      throw new Error('Live ENTID must be a JSON object')
+    }
     client = new LumaSDK(merge([
+      // FIRST, so the generated fields below win: sdk-test-control.json's
+      // test.client.options adds to the live client, it does not redirect it.
+      liveClientOptions(),
       {
         apikey: env.LUMA_APIKEY,
       },
-      extra
+      // 'extra || {}', not a bare 'extra': struct.merge returns UNDEFINED when
+      // the last entry is undefined, and basicSetup is normally called with no
+      // argument at all - so a bare 'extra' silently discarded the apikey and
+      // server values above and handed the SDK undefined.
+      extra || {},
+      { system: { fetch: transport.fetch } }
     ]))
   }
 
@@ -110,6 +155,8 @@ function basicSetup(extra) {
     struct,
     data: entityData,
     explain: 'TRUE' === env.LUMA_TEST_EXPLAIN,
+    live,
+    transport,
     now: Date.now(),
   }
 

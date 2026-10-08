@@ -1,18 +1,15 @@
 
-import {
-  KIT,
-  getModelPath
-} from '@voxgig/apidef'
-
 import type {
   ModelEntity
 } from '@voxgig/apidef'
 
-import { cmp, each, Folder, File, Content } from '@voxgig/sdkgen'
+import { cmp, each, Folder, File, Content, entityCollection,
+  TestControl } from '@voxgig/sdkgen'
 
 
 import { TestEntity } from './TestEntity_py'
 import { TestDirect } from './TestDirect_py'
+import { TestClean } from './TestClean_py'
 import { ReadmeExamplesTest } from './ReadmeExamplesTest_py'
 
 
@@ -22,6 +19,9 @@ const Test = cmp(function Test(props: any) {
 
   Folder({ name: 'test' }, () => {
 
+    // Write-once: a project's edited control file survives regeneration.
+    TestControl({ target, dir: 'test' })
+
     // Generate __init__.py for test package
     File({ name: '__init__.' + target.ext }, () => {
       Content(``)
@@ -29,6 +29,9 @@ const Test = cmp(function Test(props: any) {
 
     // Generate exists test
     File({ name: 'test_exists.' + target.ext }, () => {
+      // The header names the SDK like every other line here — a literal
+      // `ProjectName` is the raw placeholder, not a substituted value: Content
+      // does not apply the standard replacements.
       Content(`# ${model.const.Name} SDK exists test
 
 import pytest
@@ -43,10 +46,15 @@ class TestExists:
 `)
     })
 
-    each(model.main[KIT].entity, (entity: ModelEntity) => {
+    const entity = each(entityCollection(model))
+      .filter((e: any) => false !== e.active)
+
+    each(entity, (entity: ModelEntity) => {
       TestEntity({ target, entity })
       TestDirect({ target, entity })
     })
+
+    TestClean({ target })
 
     // Validate the documented python examples in the root README.
     ReadmeExamplesTest({ target })

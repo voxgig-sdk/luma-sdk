@@ -8,11 +8,29 @@ local runner = require("test.runner")
 
 local _test_dir = debug.getinfo(1, "S").source:match("^@(.+/)")  or "./"
 
+-- main.kit.test.live.strict is true (the default is true): a live
+-- request that fails, or a live test missing an input it needs,
+-- fails the test.
+-- An account with no record for a test to read skips it either way.
+local LIVE_STRICT = true
+
+
 describe("MemberEntity", function()
   it("should create instance", function()
     local testsdk = sdk.test(nil, nil)
     local ent = testsdk:Member(nil)
     assert.is_not_nil(ent)
+  end)
+
+  it("should refuse an invalid request", function()
+    local config = require("config_shared")()
+    if type(config.feature) ~= "table" or config.feature.validate == nil then
+      pending("feature not present in this SDK: validate")
+      return
+    end
+    local client = sdk.test(nil, { feature = { validate = { active = true } } })
+    local _, err = client:Member(nil):create({ ["email"] = 1, ["membership_id"] = "x", ["membership_tier_id"] = "x", ["status"] = "x", ["user_id"] = "x" }, nil)
+    assert.are.equal("validate_failed", type(err) == "table" and err.code or nil)
   end)
 
   it("should run basic flow", function()
@@ -26,12 +44,6 @@ describe("MemberEntity", function()
         return
       end
     end
-    -- The basic flow consumes synthetic IDs from the fixture. In live mode
-    -- without an *_ENTID env override, those IDs hit the live API and 4xx.
-    if setup.synthetic_only then
-      pending("live entity test uses synthetic IDs from fixture — set LUMA_TEST_MEMBER_ENTID JSON to run live")
-      return
-    end
     local client = setup.client
 
     -- CREATE
@@ -41,7 +53,7 @@ describe("MemberEntity", function()
 
     local member_ref01_data_result, err = member_ref01_ent:create(member_ref01_data, nil)
     assert.is_nil(err)
-    member_ref01_data = helpers.to_map(member_ref01_data_result)
+    member_ref01_data = helpers.to_map(type(member_ref01_data_result) == 'table' and member_ref01_data_result.data_get and member_ref01_data_result:data_get() or member_ref01_data_result)
     assert.is_not_nil(member_ref01_data)
 
     -- UPDATE
@@ -54,7 +66,7 @@ describe("MemberEntity", function()
 
     local member_ref01_resdata_up0_result, err = member_ref01_ent:update(member_ref01_data_up0_up, nil)
     assert.is_nil(err)
-    local member_ref01_resdata_up0 = helpers.to_map(member_ref01_resdata_up0_result)
+    local member_ref01_resdata_up0 = helpers.to_map(type(member_ref01_resdata_up0_result) == 'table' and member_ref01_resdata_up0_result.data_get and member_ref01_resdata_up0_result:data_get() or member_ref01_resdata_up0_result)
     assert.is_not_nil(member_ref01_resdata_up0)
     assert.are.equal(member_ref01_resdata_up0[member_ref01_markdef_up0_name], member_ref01_markdef_up0_value)
 
@@ -90,9 +102,8 @@ function member_basic_setup(extra)
     }
   )
 
-  -- Detect ENTID env override before envOverride consumes it. When live
-  -- mode is on without a real override, the basic test runs against synthetic
-  -- IDs from the fixture and 4xx's. Surface this so the test can skip.
+  -- Whether *_ENTID supplied the idmap, read before env_override consumes
+  -- it: without it, the ids a live flow binds are the fixture's synthetic ones.
   local entid_env_raw = os.getenv("LUMA_TEST_MEMBER_ENTID")
   local idmap_overridden = entid_env_raw ~= nil and entid_env_raw:match("^%s*{") ~= nil
 
@@ -100,7 +111,7 @@ function member_basic_setup(extra)
     ["LUMA_TEST_MEMBER_ENTID"] = idmap,
     ["LUMA_TEST_LIVE"] = "FALSE",
     ["LUMA_TEST_EXPLAIN"] = "FALSE",
-    ["LUMA_APIKEY"] = "NONE",
+    ["LUMA_APIKEY"] = "",
   })
 
   local idmap_resolved = helpers.to_map(
@@ -111,6 +122,9 @@ function member_basic_setup(extra)
 
   if env["LUMA_TEST_LIVE"] == "TRUE" then
     local merged_opts = vs.merge({
+      -- FIRST, so the generated fields below win: sdk-test-control.json's
+      -- test.client.options adds to the live client, it does not redirect it.
+      runner.live_client_options(),
       {
         apikey = env["LUMA_APIKEY"],
       },

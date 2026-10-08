@@ -21,7 +21,6 @@ import type {
   EventCouponUpdateData,
 } from '../LumaTypes'
 
-// TODO: needs Entity superclass
 class EventCouponEntity extends LumaEntityBase<EventCoupon> {
 
   constructor(client: LumaSDK, entopts: any) {
@@ -39,14 +38,15 @@ class EventCouponEntity extends LumaEntityBase<EventCoupon> {
 
 
 
-  async list(this: any, reqmatch?: EventCouponListMatch, ctrl?: Control): Promise<EventCoupon[]> {
+  async list(this: any, reqmatch?: EventCouponListMatch, ctrl?: Control): Promise<EventCouponEntity[]> {
 
     const utility = this._utility
 
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -129,9 +129,15 @@ class EventCouponEntity extends LumaEntityBase<EventCoupon> {
       return done(ctx)
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -140,7 +146,7 @@ class EventCouponEntity extends LumaEntityBase<EventCoupon> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<EventCoupon[]> return stays clean under strict null checks.
+        // Promise<EventCouponEntity[]> return stays clean under strict null checks.
         return undefined as any
       }
     }
@@ -148,13 +154,14 @@ class EventCouponEntity extends LumaEntityBase<EventCoupon> {
 
 
 
-  async create(this: any, reqdata?: EventCouponCreateData, ctrl?: Control): Promise<EventCoupon> {
+  async create(this: any, reqdata?: EventCouponCreateData, ctrl?: Control): Promise<EventCouponEntity> {
 
     const utility = this._utility
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -234,12 +241,20 @@ class EventCouponEntity extends LumaEntityBase<EventCoupon> {
         }
       }
 
-      return done(ctx)
+      const out = done(ctx)
+
+      return (ctx.result && ctx.result.ok) ? this : out
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -248,7 +263,7 @@ class EventCouponEntity extends LumaEntityBase<EventCoupon> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<EventCoupon> return stays clean under strict null checks.
+        // Promise<EventCouponEntity> return stays clean under strict null checks.
         return undefined as any
       }
     }
@@ -256,14 +271,15 @@ class EventCouponEntity extends LumaEntityBase<EventCoupon> {
 
 
 
-  async update(this: any, reqdata?: EventCouponUpdateData, ctrl?: Control): Promise<EventCoupon> {
+  async update(this: any, reqdata?: EventCouponUpdateData, ctrl?: Control): Promise<EventCouponEntity> {
 
     const utility = this._utility
 
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -348,12 +364,20 @@ class EventCouponEntity extends LumaEntityBase<EventCoupon> {
         }
       }
 
-      return done(ctx)
+      const out = done(ctx)
+
+      return (ctx.result && ctx.result.ok) ? this : out
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -362,11 +386,12 @@ class EventCouponEntity extends LumaEntityBase<EventCoupon> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<EventCoupon> return stays clean under strict null checks.
+        // Promise<EventCouponEntity> return stays clean under strict null checks.
         return undefined as any
       }
     }
   }
+
 
 
 

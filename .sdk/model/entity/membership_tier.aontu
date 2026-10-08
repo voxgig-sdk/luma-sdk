@@ -4,33 +4,69 @@ main: kit: entity: membership_tier: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "access_info"
-      req: true
-      type: "`$ANY`"
+  fields: {
+    access_info: {
+      h: "Access Info"
+      n: "access_info"
+      r: true
+      t: "`$ANY`"
+      union: {
+        branches: 3
+        count: 1
+        depth: 0
+      }
     }
-    {
-      name: "description"
-      req: true
-      type: "`$STRING`"
+    description: {
+      h: "Description"
+      n: "description"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "id"
-      req: true
-      type: "`$STRING`"
+    id: {
+      h: "Id"
+      n: "id"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "name"
-      req: true
-      type: "`$STRING`"
+    is_hidden: {
+      h: "Is Hidden"
+      n: "is_hidden"
+      r: true
+      sh: "Hidden tiers aren't shown on the calendar page and can't be joined by visitors, but members can still be added via the API."
+      t: "`$BOOLEAN`"
     }
-    {
-      name: "tint_color"
-      req: true
-      type: "`$STRING`"
+    name: {
+      h: "Name"
+      n: "name"
+      r: true
+      t: "`$STRING`"
     }
-  ]
+    registration_questions: {
+      h: "Registration Questions"
+      n: "registration_questions"
+      r: true
+      sh: "Questions members answer when joining this tier."
+      t: "`$ARRAY`"
+      union: {
+        branches: 13
+        count: 2
+        depth: 5
+      }
+    }
+    tint_color: {
+      h: "Tint Color"
+      n: "tint_color"
+      r: true
+      sh: "A hex color like '#bb2dc7'."
+      t: "`$STRING`"
+    }
+  }
 
   id: {
     field: "id"
@@ -43,39 +79,50 @@ main: kit: entity: membership_tier: {
       name: "list"
       points: [
         {
-          args: {
+          co: {
+            id: "GET /v1/memberships/tiers/list"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
             query: [
               {
-                kind: "query"
-                name: "pagination_cursor"
-                orig: "pagination_cursor"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "pagination_cursor"
+                or: "pagination_cursor"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "pagination_limit"
-                orig: "pagination_limit"
-                reqd: false
-                type: "`$NUMBER`"
+                k: "query"
+                n: "pagination_limit"
+                or: "pagination_limit"
+                r: false
+                t: "`$NUMBER`"
               }
             ]
           }
-          method: "GET"
-          orig: "/v1/memberships/tiers/list"
-          parts: [
-            "v1"
-            "memberships"
-            "tiers"
-            "list"
-          ]
-          select: {
-            exist: [
-              "pagination_cursor"
-              "pagination_limit"
-            ]
+          m: "GET"
+          o: "/v1/memberships/tiers/list"
+          rs: {
+            kind: "json"
+            media: "application/json"
           }
-          transform: {
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "memberships"
+            }
+            {
+              lit: "tiers"
+            }
+            {
+              lit: "list"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body.entries`"
           }

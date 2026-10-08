@@ -4,7 +4,21 @@ var UtilityRegistrar func(u *Utility)
 
 var NewBaseFeatureFunc func() Feature
 
+var NewDebugFeatureFunc func() Feature
+
+var NewIdempotencyFeatureFunc func() Feature
+
+var NewMetricsFeatureFunc func() Feature
+
+var NewPagingFeatureFunc func() Feature
+
+var NewRatelimitFeatureFunc func() Feature
+
+var NewRetryFeatureFunc func() Feature
+
 var NewTestFeatureFunc func() Feature
+
+var NewTimeoutFeatureFunc func() Feature
 
 var NewCalendarEntityFunc func(client *LumaSDK, entopts map[string]any) LumaEntity
 
@@ -28,9 +42,13 @@ var NewContactTagEntityFunc func(client *LumaSDK, entopts map[string]any) LumaEn
 
 var NewContactTagAssignmentEntityFunc func(client *LumaSDK, entopts map[string]any) LumaEntity
 
+var NewCoverImageEntityFunc func(client *LumaSDK, entopts map[string]any) LumaEntity
+
 var NewEntityLookupEntityFunc func(client *LumaSDK, entopts map[string]any) LumaEntity
 
 var NewEventEntityFunc func(client *LumaSDK, entopts map[string]any) LumaEntity
+
+var NewEventBlastEntityFunc func(client *LumaSDK, entopts map[string]any) LumaEntity
 
 var NewEventCancelRequestEntityFunc func(client *LumaSDK, entopts map[string]any) LumaEntity
 
@@ -61,6 +79,8 @@ var NewOrganizationCalendarEntityFunc func(client *LumaSDK, entopts map[string]a
 var NewOrganizationEventEntityFunc func(client *LumaSDK, entopts map[string]any) LumaEntity
 
 var NewOrganizationEventTransferEntityFunc func(client *LumaSDK, entopts map[string]any) LumaEntity
+
+var NewPlaceEntityFunc func(client *LumaSDK, entopts map[string]any) LumaEntity
 
 var NewTicketTypeEntityFunc func(client *LumaSDK, entopts map[string]any) LumaEntity
 

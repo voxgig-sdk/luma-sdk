@@ -1,19 +1,21 @@
 
-const envlocal = __dirname + '/../../../.env.local'
-require('dotenv').config({ quiet: true, path: [envlocal] })
 
 import Path from 'node:path'
 import * as Fs from 'node:fs'
 
 import { test, describe, afterEach } from 'node:test'
 import assert from 'node:assert'
+import { createLiveTransport } from '../../live-runner'
+import { runLiveEntity } from '../../live-entity'
 
 
-import { LumaSDK, BaseFeature, stdutil } from '../../..'
+import { LumaSDK, BaseFeature, config, stdutil } from '../../..'
 
 import {
   envOverride,
+  liveClientOptions,
   liveDelay,
+  loadEnvLocal,
   makeCtrl,
   makeMatch,
   makeReqdata,
@@ -21,6 +23,9 @@ import {
   makeValid,
   maybeSkipControl,
 } from '../../utility'
+
+
+loadEnvLocal(__dirname + '/../../../.env.local')
 
 
 describe('MembershipTierEntity', async () => {
@@ -36,20 +41,75 @@ describe('MembershipTierEntity', async () => {
   })
 
 
+  class FailHook extends BaseFeature {
+    name = 'failhook'
+    version = '0.0.1'
+    active = true
+    unexpected = 0
+    init() { }
+    PreSpec() { throw new Error('membership_tier hook failed') }
+    PreUnexpected() { this.unexpected++ }
+  }
+
+  test('stream-error', async () => {
+    const offline = { net: { offline: true } }
+    await assert.rejects(async () => {
+      for await (const _item of LumaSDK.test(offline).MembershipTier().stream('list')) { }
+    }, /offline/)
+
+    for await (const _item of LumaSDK.test(offline).MembershipTier()
+      .stream('list', undefined, { ctrl: { throw: false } })) { }
+
+    if (null != (config as any).feature?.rbac) {
+      const denied = LumaSDK.test(undefined, { feature: { rbac: { active: true, deny: true } } })
+      await assert.rejects(async () => {
+        for await (const _item of denied.MembershipTier().stream('list')) { }
+      }, (err: any) => 'rbac_denied' === err.code)
+    }
+  })
+
+  test('stream-ctrl', async () => {
+    const explain: any = {}
+    const ctrl: any = { explain }
+    for await (const _item of LumaSDK.test().MembershipTier().stream('list', undefined, { ctrl })) { }
+    assert.deepStrictEqual(Object.keys(ctrl), ['explain'])
+    assert(explain === ctrl.explain && 0 < Object.keys(explain).length)
+  })
+
+  test('unexpected', async () => {
+    const hook = new FailHook()
+    const client = new LumaSDK({ feature: { test: { active: true } }, extend: [hook] })
+    await assert.rejects(client.MembershipTier().list(), /hook failed/)
+    assert(0 < hook.unexpected)
+
+    const fired = hook.unexpected
+    assert.strictEqual(await client.MembershipTier().list(undefined, { throw: false }), undefined)
+    assert(fired < hook.unexpected)
+  })
+
+  test('validate', async (t) => {
+    if (null == (config as any).feature?.validate) {
+      t.skip('feature not present in this SDK: validate')
+      return
+    }
+    const client = LumaSDK.test(undefined, { feature: { validate: { active: true } } })
+    await assert.rejects(client.MembershipTier().list({"pagination_cursor":1} as any),
+      (err: any) => 'validate_failed' === err.code)
+  })
+
+
+
   test('basic', async (t) => {
 
     const live = 'TRUE' === process.env.LUMA_TEST_LIVE
     for (const op of ['list']) {
-      if (maybeSkipControl(t, 'entityOp', 'membership_tier.' + op, live)) return
+      if (!live && maybeSkipControl(t, 'entityOp', 'membership_tier.' + op, live)) return
     }
 
+    
     const setup = basicSetup()
-    // The basic flow consumes synthetic IDs and field values from the
-    // fixture (entity TestData.json). Those don't exist on the live API.
-    // Skip live runs unless the user provided a real ENTID env override.
-    if (setup.syntheticOnly) {
-      t.skip('live entity test uses synthetic IDs from fixture — set LUMA_TEST_MEMBERSHIP_TIER_ENTID JSON to run live')
-      return
+    if (setup.live) {
+      return runLiveEntity(setup, {"active":true,"alias":{"field":{}},"fields":{"access_info":{"a":true,"h":"Access Info","n":"access_info","r":true,"t":"`$ANY`","union":{"branches":3,"count":1,"depth":0},"key$":"access_info","index$":0},"description":{"a":true,"h":"Description","n":"description","r":true,"t":["`$ONE`",["`$STRING`","`$NULL`"]],"key$":"description","index$":1},"id":{"a":true,"h":"Id","n":"id","r":true,"t":"`$STRING`","key$":"id","index$":2},"is_hidden":{"a":true,"h":"Is Hidden","n":"is_hidden","r":true,"sh":"Hidden tiers aren't shown on the calendar page and can't be joined by visitors, but members can still be added via the API.","t":"`$BOOLEAN`","key$":"is_hidden","index$":3},"name":{"a":true,"h":"Name","n":"name","r":true,"t":"`$STRING`","key$":"name","index$":4},"registration_questions":{"a":true,"h":"Registration Questions","n":"registration_questions","r":true,"sh":"Questions members answer when joining this tier.","t":"`$ARRAY`","union":{"branches":13,"count":2,"depth":5},"key$":"registration_questions","index$":5},"tint_color":{"a":true,"h":"Tint Color","n":"tint_color","r":true,"sh":"A hex color like '#bb2dc7'.","t":"`$STRING`","key$":"tint_color","index$":6}},"id":{"field":"id","name":"id"},"name":"membership_tier","op":{"list":{"input":"data","name":"list","points":[{"a":true,"co":{"id":"GET /v1/memberships/tiers/list","source":"openapi3","version":2},"g":{"query":[{"a":true,"k":"query","n":"pagination_cursor","or":"pagination_cursor","r":false,"t":"`$STRING`","index$":0},{"a":true,"k":"query","n":"pagination_limit","or":"pagination_limit","r":false,"t":"`$NUMBER`","index$":1}]},"k":"http","m":"GET","o":"/v1/memberships/tiers/list","q":{},"r":{},"rs":{"kind":"json","media":"application/json"},"s":[{"lit":"v1"},{"lit":"memberships"},{"lit":"tiers"},{"lit":"list"}],"t":{"req":"`reqdata`","res":"`body.entries`"},"index$":0}],"key$":"list"}},"relations":{"ancestors":[]},"key$":"membership_tier","name__orig":"membership_tier","Name":"MembershipTier","name_":"membership_tier","name-":"membership-tier","NAME":"MEMBERSHIP_TIER","index$":25}, {"active":true,"entity":"membership_tier","key$":"BasicMembershipTierFlow","kind":"basic","name":"BasicMembershipTierFlow","param":{},"step":[{"a":true,"d":{},"i":{},"m":{},"o":"list","s":[],"v":[{"apply":"ItemExists","def":{"ref":"membership_tier_ref01"}}],"index$":0}]}, 'MembershipTier', {"GET /v1/memberships/tiers/list":{"protocol":"http","parameters":[{"name":"pagination_cursor","in":"query","required":false,"schema":{"description":"Value of `next_cursor` from a previous request.","type":"string"},"description":"Value of `next_cursor` from a previous request.","index$":0},{"name":"pagination_limit","in":"query","required":false,"schema":{"description":"The number of items to return. The server will enforce a maximum number.","type":"number"},"description":"The number of items to return. The server will enforce a maximum number.","index$":1}]}}, { strict: LIVE_STRICT, t })
     }
     const client = setup.client
     const struct = setup.struct
@@ -63,13 +123,19 @@ describe('MembershipTierEntity', async () => {
     const membership_tier_ref01_ent = client.MembershipTier()
     const membership_tier_ref01_match: any = {}
 
-    const membership_tier_ref01_list = await membership_tier_ref01_ent.list(membership_tier_ref01_match)
+    const membership_tier_ref01_list = (await membership_tier_ref01_ent.list(membership_tier_ref01_match)).map((e: any) => e.data())
 
 
   })
 })
 
 
+
+// main.kit.test.live.strict is true (the default is true): a live
+// request that fails, or a live test missing an input it needs,
+// fails the test.
+// An account with no record for a test to read skips it either way.
+const LIVE_STRICT = true
 
 function basicSetup(extra?: any) {
   // TODO: fix test def options
@@ -102,30 +168,38 @@ function basicSetup(extra?: any) {
       }]
     })
 
-  // Detect whether the user provided a real ENTID JSON via env var. The
-  // basic flow consumes synthetic IDs from the fixture file; without an
-  // override those synthetic IDs reach the live API and 4xx. Surface this
-  // to the test so it can skip rather than fail.
-  const idmapEnvVal = process.env['LUMA_TEST_MEMBERSHIP_TIER_ENTID']
-  const idmapOverridden = null != idmapEnvVal && idmapEnvVal.trim().startsWith('{')
-
   const env = envOverride({
     'LUMA_TEST_MEMBERSHIP_TIER_ENTID': idmap,
     'LUMA_TEST_LIVE': 'FALSE',
     'LUMA_TEST_EXPLAIN': 'FALSE',
-    'LUMA_APIKEY': 'NONE',
+    'LUMA_APIKEY': '',
   })
 
   idmap = env['LUMA_TEST_MEMBERSHIP_TIER_ENTID']
 
   const live = 'TRUE' === env.LUMA_TEST_LIVE
 
+  const transport = createLiveTransport()
   if (live) {
+    const rawIds = process.env['LUMA_TEST_MEMBERSHIP_TIER_ENTID']
+    idmap = rawIds && rawIds.trim() ? JSON.parse(rawIds) : {}
+    if (!idmap || Array.isArray(idmap) || typeof idmap !== 'object') {
+      throw new Error('Live ENTID must be a JSON object')
+    }
     client = new LumaSDK(merge([
+      // FIRST, so the generated fields below win: sdk-test-control.json's
+      // test.client.options adds to the live client, it does not redirect it.
+      liveClientOptions(),
       {
         apikey: env.LUMA_APIKEY,
       },
-      extra
+      // 'extra || {}', not a bare 'extra': struct.merge returns UNDEFINED when the
+      // last entry is undefined, and basicSetup is normally called with no
+      // argument at all - so a bare 'extra' silently discarded the apikey
+      // and server values above and handed the SDK undefined. Harmless
+      // while there was nothing in that object; not harmless now.
+      extra || {},
+      { system: { fetch: transport.fetch } }
     ]))
   }
 
@@ -138,7 +212,7 @@ function basicSetup(extra?: any) {
     data: entityData,
     explain: 'TRUE' === env.LUMA_TEST_EXPLAIN,
     live,
-    syntheticOnly: live && !idmapOverridden,
+    transport,
     now: Date.now(),
   }
 

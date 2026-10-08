@@ -1,0 +1,391 @@
+# Entity: event_blast
+
+main: kit: entity: event_blast: {
+
+  alias: field: {}
+
+  fields: {
+    blast_id: {
+      h: "Blast Id"
+      n: "blast_id"
+      r: true
+      sh: "Blast ID, this usually starts with ep-"
+      t: "`$STRING`"
+    }
+    can_edit: {
+      h: "Can Edit"
+      n: "can_edit"
+      r: true
+      t: "`$BOOLEAN`"
+    }
+    can_reschedule: {
+      h: "Can Reschedule"
+      n: "can_reschedule"
+      r: true
+      sh: "True until the blast is sent."
+      t: "`$BOOLEAN`"
+    }
+    content_md: {
+      h: "Content Md"
+      n: "content_md"
+      op: {
+        update: {
+          req: false
+          type: "`$STRING`"
+        }
+      }
+      r: true
+      sh: "The message, in markdown."
+      t: "`$STRING`"
+    }
+    email_open_count: {
+      h: "Email Open Count"
+      n: "email_open_count"
+      r: true
+      t: "`$NUMBER`"
+    }
+    event_id: {
+      h: "Event Id"
+      n: "event_id"
+      r: true
+      sh: "Event ID, this usually starts with evt-"
+      t: "`$STRING`"
+    }
+    id: {
+      h: "Id"
+      n: "id"
+      r: true
+      t: "`$STRING`"
+    }
+    recipient_count: {
+      h: "Recipient Count"
+      n: "recipient_count"
+      r: true
+      sh: "Guests emailed."
+      t: "`$NUMBER`"
+    }
+    recipient_groups: {
+      h: "Recipient Groups"
+      n: "recipient_groups"
+      op: {
+        create: {
+          req: false
+          type: "`$ARRAY`"
+        }
+        update: {
+          req: false
+          type: "`$ARRAY`"
+        }
+      }
+      r: true
+      sh: "Who gets the blast."
+      t: "`$ARRAY`"
+      union: {
+        branches: 2
+        count: 1
+        depth: 3
+      }
+    }
+    scheduled_for: {
+      fo: "date-time"
+      h: "Scheduled For"
+      n: "scheduled_for"
+      op: {
+        create: {
+          req: false
+          type: "`$STRING`"
+        }
+        update: {
+          req: false
+          type: "`$STRING`"
+        }
+      }
+      r: true
+      sh: "ISO 8601 Datetime."
+      t: "`$STRING`"
+    }
+    sender: {
+      h: "Sender"
+      n: "sender"
+      r: true
+      t: "`$OBJECT`"
+    }
+    sent_at: {
+      h: "Sent At"
+      n: "sent_at"
+      r: true
+      t: "`$ANY`"
+    }
+    status: {
+      h: "Status"
+      n: "status"
+      r: true
+      sh: "`scheduled` until the send finishes, then `sent`."
+      t: "`$STRING`"
+    }
+    subject: {
+      h: "Subject"
+      n: "subject"
+      op: {
+        create: {
+          req: false
+          type: "`$ANY`"
+        }
+        update: {
+          req: false
+          type: "`$ANY`"
+        }
+      }
+      r: true
+      sh: "Email subject line."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
+    }
+  }
+
+  id: {
+    field: "id"
+    name: "id"
+  }
+
+  name: "event_blast"
+  op: {
+    create: {
+      name: "create"
+      points: [
+        {
+          bf: [
+            "content_md"
+            "event_id"
+            "recipient_groups"
+            "scheduled_for"
+            "subject"
+          ]
+          co: {
+            id: "POST /v1/events/blasts/create"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/events/blasts/create"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "blasts"
+            }
+            {
+              lit: "create"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body`"
+          }
+        }
+      ]
+    }
+    list: {
+      name: "list"
+      points: [
+        {
+          co: {
+            id: "GET /v1/events/blasts/list"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
+            query: [
+              {
+                k: "query"
+                n: "event_id"
+                or: "event_id"
+                r: true
+                t: "`$STRING`"
+              }
+            ]
+          }
+          m: "GET"
+          o: "/v1/events/blasts/list"
+          q: {
+            exist: [
+              "event_id"
+            ]
+          }
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "blasts"
+            }
+            {
+              lit: "list"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body.entries`"
+          }
+        }
+      ]
+    }
+    load: {
+      name: "load"
+      points: [
+        {
+          co: {
+            id: "GET /v1/events/blasts/get"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
+            query: [
+              {
+                k: "query"
+                n: "blast_id"
+                or: "blast_id"
+                r: true
+                t: "`$STRING`"
+              }
+            ]
+          }
+          m: "GET"
+          o: "/v1/events/blasts/get"
+          q: {
+            exist: [
+              "blast_id"
+            ]
+          }
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "blasts"
+            }
+            {
+              lit: "get"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body`"
+          }
+        }
+      ]
+    }
+    remove: {
+      name: "remove"
+      points: [
+        {
+          bf: [
+            "blast_id"
+          ]
+          co: {
+            id: "POST /v1/events/blasts/delete"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/events/blasts/delete"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "blasts"
+            }
+            {
+              lit: "delete"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body`"
+          }
+        }
+      ]
+    }
+    update: {
+      name: "update"
+      points: [
+        {
+          bf: [
+            "blast_id"
+            "content_md"
+            "recipient_groups"
+            "scheduled_for"
+            "subject"
+          ]
+          co: {
+            id: "POST /v1/events/blasts/update"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/events/blasts/update"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "blasts"
+            }
+            {
+              lit: "update"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body`"
+          }
+        }
+      ]
+    }
+  }
+
+
+
+}

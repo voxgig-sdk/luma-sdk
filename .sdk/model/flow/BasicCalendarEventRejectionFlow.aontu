@@ -7,11 +7,11 @@ main: kit: flow: BasicCalendarEventRejectionFlow:
   name: "BasicCalendarEventRejectionFlow",
   step: [
     {
-      input: {
+      i: {
         ref: "calendar_event_rejection_ref01"
       }
 
-      op: "create"
+      o: "create"
     }
   ],
   "key$": "BasicCalendarEventRejectionFlow"

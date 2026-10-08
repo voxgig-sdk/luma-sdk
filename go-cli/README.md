@@ -16,12 +16,13 @@ make build
 ./luma-cli --help
 
 # 3. Provide credentials once, via the environment
-export LUMA_APIKEY=your-luma-api-key
+export LUMA_APIKEY=sk_live_xxx
 
 # 4. Each command line is ONE boru expression, run against the API:
 ./luma-cli load 1 calendar            # {id:1} shorthand
 ./luma-cli load '{id:1}' calendar       # explicit match map
 ./luma-cli update '{name:"x"}' calendar
+./luma-cli list calendar_admin
 
 # 5. Override the API base URL for a single call
 LUMA_BASE=https://api.example.com ./luma-cli load 1 calendar
@@ -47,7 +48,7 @@ luma> /quit
 2. **Set your API key** (read from the environment):
 
    ```sh
-   export LUMA_APIKEY=your-luma-api-key
+   export LUMA_APIKEY=sk_live_xxx
    ```
 
 3. **Run a query.** Evaluate an boru expression against the API (or run with no
@@ -88,7 +89,7 @@ record is printed back.
 Configuration is read from the environment — nothing is written to disk:
 
 ```sh
-export LUMA_APIKEY=your-luma-api-key            # API key
+export LUMA_APIKEY=sk_live_xxx            # API key
 export LUMA_BASE=https://api.example.com  # optional: override the API base URL
 ./luma-cli load 1 calendar
 ```
@@ -117,7 +118,7 @@ make build-all   # linux/darwin/windows x amd64/arm64, under dist/<os>-<arch>/
 ### Discover the available entities
 
 `/help` in the REPL prints the full entity list, or see [Entities](#entities)
-below — this SDK exposes 31 entities.
+below — this SDK exposes 34 entities.
 
 ## Reference
 
@@ -172,9 +173,9 @@ Meta-commands use the `/` prefix (everything else on a line is evaluated as boru
 
 ### Entities
 
-The 31 entities this SDK exposes (any is valid as `<entity>`):
+The 34 entities this SDK exposes (any is valid as `<entity>`):
 
-calendar calendar_admin calendar_coupon calendar_event calendar_event_approval calendar_event_rejection contact contact_block contact_restore contact_tag contact_tag_assignment entity_lookup event event_cancel_request event_coupon event_tag event_tag_assignment guest guest_invite guest_ticket host image_upload member membership_tier organization_admin organization_calendar organization_event organization_event_transfer ticket_type user webhook
+calendar calendar_admin calendar_coupon calendar_event calendar_event_approval calendar_event_rejection contact contact_block contact_restore contact_tag contact_tag_assignment cover_image entity_lookup event event_blast event_cancel_request event_coupon event_tag event_tag_assignment guest guest_invite guest_ticket host image_upload member membership_tier organization_admin organization_calendar organization_event organization_event_transfer place ticket_type user webhook
 
 ## Explanation
 

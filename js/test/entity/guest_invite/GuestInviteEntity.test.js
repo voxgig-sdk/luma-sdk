@@ -1,18 +1,22 @@
 
 const envlocal = __dirname + '/../../../.env.local'
-require('dotenv').config({ quiet: true, path: [envlocal] })
+require('../../utility').loadEnvLocal(envlocal)
 
 const Path = require('node:path')
 const Fs = require('node:fs')
 
-const { test, describe } = require('node:test')
+const { test, describe, afterEach } = require('node:test')
 const assert = require('node:assert')
+const { createLiveTransport } = require('../../live-runner')
+const { runLiveEntity } = require('../../live-entity')
 
 
 const { LumaSDK, BaseFeature, stdutil, config } = require('../../..')
 
 const {
   envOverride,
+  liveClientOptions,
+  liveDelay,
   makeCtrl,
   makeMatch,
   makeReqdata,
@@ -23,6 +27,10 @@ const {
 
 describe('GuestInviteEntity', async () => {
 
+  // Per-test live pacing. Delay is read from sdk-test-control.json's
+  // `test.live.delayMs`; only sleeps when LUMA_TEST_LIVE=TRUE.
+  afterEach(liveDelay('LUMA_TEST_LIVE'))
+
   test('instance', async () => {
     const testsdk = LumaSDK.test()
     const ent = testsdk.GuestInvite()
@@ -30,9 +38,25 @@ describe('GuestInviteEntity', async () => {
   })
 
 
-  test('basic', async () => {
+  test('validate', async (t) => {
+    if (null == config.feature?.validate) {
+      t.skip('feature not present in this SDK: validate')
+      return
+    }
+    const client = LumaSDK.test(undefined, { feature: { validate: { active: true } } })
+    await assert.rejects(client.GuestInvite().create({"event_id":1,"guests":"x","skipped":"x"}),
+      (err) => 'validate_failed' === err.code)
+  })
 
+
+
+  test('basic', async (t) => {
+
+    
     const setup = basicSetup()
+    if (setup.live) {
+      return runLiveEntity(setup, {"active":true,"alias":{"field":{}},"fields":{"event_id":{"a":true,"h":"Event Id","n":"event_id","r":true,"sh":"Event ID, this usually starts with evt-","t":"`$STRING`","key$":"event_id","index$":0},"guests":{"a":true,"h":"Guests","n":"guests","r":true,"sh":"Information about the guests you want to invite to the event.","t":"`$ARRAY`","key$":"guests","index$":1},"message":{"a":true,"h":"Message","n":"message","r":false,"sh":"Personalize the message that will be included in the invite.","t":"`$ANY`","key$":"message","index$":2},"skipped":{"a":true,"h":"Skipped","n":"skipped","r":true,"sh":"Guests that won't be added because they unsubscribed from your calendar, were removed or blocked by a calendar admin, or there is a block between you and them.","t":"`$ARRAY`","key$":"skipped","index$":3}},"name":"guest_invite","op":{"create":{"input":"data","name":"create","points":[{"a":true,"bf":["event_id","guests","message"],"co":{"id":"POST /v1/events/guests/send-invites","source":"openapi3","version":2},"g":{},"k":"http","m":"POST","o":"/v1/events/guests/send-invites","q":{},"r":{},"rs":{"kind":"json","media":"application/json"},"s":[{"lit":"v1"},{"lit":"events"},{"lit":"guests"},{"lit":"send-invites"}],"t":{"req":"`reqdata`","res":"`body`"},"index$":0}],"key$":"create"}},"relations":{"ancestors":[]},"key$":"guest_invite","name__orig":"guest_invite","Name":"GuestInvite","name_":"guest_invite","name-":"guest-invite","NAME":"GUEST_INVITE","index$":20}, {"active":true,"entity":"guest_invite","key$":"BasicGuestInviteFlow","kind":"basic","name":"BasicGuestInviteFlow","param":{},"step":[{"a":true,"d":{},"i":{"ref":"guest_invite_ref01"},"m":{},"o":"create","s":[],"v":[],"index$":0}]}, 'GuestInvite', {"POST /v1/events/guests/send-invites":{"protocol":"http","requestBody":{"required":true,"content":{"application/json":{"schema":{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"event_id":{"type":"string","description":"Event ID, this usually starts with evt-","key$":"event_id"},"guests":{"type":"array","items":{"type":"object","properties":{"email":{"type":"string"},"name":{"type":[]}},"required":["email"]},"description":"Information about the guests you want to invite to the event. If a user already has a name, this will not overwrite their name.","key$":"guests"},"message":{"description":"Personalize the message that will be included in the invite. Max of 200 characters.","anyOf":[{"type":"string","maxLength":200},{"type":"null"}],"key$":"message"}},"required":["event_id","guests"],"index$":1}}}},"parameters":[]}}, { strict: LIVE_STRICT, t })
+    }
     const client = setup.client
     const struct = setup.struct
 
@@ -44,7 +68,7 @@ describe('GuestInviteEntity', async () => {
     const guest_invite_ref01_ent = client.GuestInvite()
     let guest_invite_ref01_data = setup.data.new.guest_invite['guest_invite_ref01']
 
-    guest_invite_ref01_data = await guest_invite_ref01_ent.create(guest_invite_ref01_data)
+    guest_invite_ref01_data = (await guest_invite_ref01_ent.create(guest_invite_ref01_data)).data()
     assert(null != guest_invite_ref01_data)
 
 
@@ -52,6 +76,12 @@ describe('GuestInviteEntity', async () => {
 })
 
 
+
+// main.kit.test.live.strict is true (the default is true): a live
+// request that fails, or a live test missing an input it needs,
+// fails the test.
+// An account with no record for a test to read skips it either way.
+const LIVE_STRICT = true
 
 function basicSetup(extra) {
   // TODO: fix test def options
@@ -88,17 +118,32 @@ function basicSetup(extra) {
     'LUMA_TEST_GUEST_INVITE_ENTID': idmap,
     'LUMA_TEST_LIVE': 'FALSE',
     'LUMA_TEST_EXPLAIN': 'FALSE',
-    'LUMA_APIKEY': 'NONE',
+    'LUMA_APIKEY': '',
   })
 
   idmap = env['LUMA_TEST_GUEST_INVITE_ENTID']
 
-  if ('TRUE' === env.LUMA_TEST_LIVE) {
+  const live = 'TRUE' === env.LUMA_TEST_LIVE
+  const transport = createLiveTransport()
+  if (live) {
+    const rawIds = process.env['LUMA_TEST_GUEST_INVITE_ENTID']
+    idmap = rawIds && rawIds.trim() ? JSON.parse(rawIds) : {}
+    if (!idmap || Array.isArray(idmap) || typeof idmap !== 'object') {
+      throw new Error('Live ENTID must be a JSON object')
+    }
     client = new LumaSDK(merge([
+      // FIRST, so the generated fields below win: sdk-test-control.json's
+      // test.client.options adds to the live client, it does not redirect it.
+      liveClientOptions(),
       {
         apikey: env.LUMA_APIKEY,
       },
-      extra
+      // 'extra || {}', not a bare 'extra': struct.merge returns UNDEFINED when
+      // the last entry is undefined, and basicSetup is normally called with no
+      // argument at all - so a bare 'extra' silently discarded the apikey and
+      // server values above and handed the SDK undefined.
+      extra || {},
+      { system: { fetch: transport.fetch } }
     ]))
   }
 
@@ -110,6 +155,8 @@ function basicSetup(extra) {
     struct,
     data: entityData,
     explain: 'TRUE' === env.LUMA_TEST_EXPLAIN,
+    live,
+    transport,
     now: Date.now(),
   }
 

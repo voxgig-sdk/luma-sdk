@@ -4,73 +4,138 @@ main: kit: entity: ticket_type: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "cent"
-      req: false
-      type: "`$ANY`"
+  fields: {
+    cents: {
+      h: "Cents"
+      n: "cents"
+      r: false
+      sh: "Price in the currency's minor unit (e.g."
+      t: "`$ANY`"
     }
-    {
-      name: "currency"
-      req: false
-      type: "`$ANY`"
+    currency: {
+      h: "Currency"
+      n: "currency"
+      r: false
+      sh: "ISO 4217 currency code like `usd`."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "description"
-      req: false
-      type: "`$STRING`"
+    description: {
+      h: "Description"
+      n: "description"
+      r: false
+      t: "`$STRING`"
     }
-    {
-      name: "id"
-      req: true
-      type: "`$STRING`"
+    event_id: {
+      h: "Event Id"
+      n: "event_id"
+      r: true
+      sh: "Event ID, this usually starts with evt-"
+      t: "`$STRING`"
     }
-    {
-      name: "is_flexible"
-      req: false
-      type: "`$BOOLEAN`"
+    event_ticket_type_id: {
+      h: "Event Ticket Type Id"
+      n: "event_ticket_type_id"
+      r: true
+      sh: "Ticket type ID, this usually starts with ttype-"
+      t: "`$STRING`"
     }
-    {
-      name: "is_hidden"
-      req: false
-      type: "`$BOOLEAN`"
+    id: {
+      h: "Id"
+      n: "id"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "max_capacity"
-      req: false
-      type: "`$ANY`"
+    is_flexible: {
+      h: "Is Flexible"
+      n: "is_flexible"
+      r: false
+      sh: "Pay-what-you-want pricing: guests choose an amount of at least `min_cents`."
+      t: "`$BOOLEAN`"
     }
-    {
-      name: "min_cent"
-      req: false
-      type: "`$ANY`"
+    is_hidden: {
+      h: "Is Hidden"
+      n: "is_hidden"
+      r: false
+      t: "`$BOOLEAN`"
     }
-    {
-      name: "name"
-      req: true
-      type: "`$STRING`"
+    max_capacity: {
+      h: "Max Capacity"
+      n: "max_capacity"
+      r: false
+      t: [
+        "`$ONE`"
+        [
+          "`$NUMBER`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "require_approval"
-      req: false
-      type: "`$BOOLEAN`"
+    min_cents: {
+      h: "Min Cents"
+      n: "min_cents"
+      r: false
+      sh: "Minimum amount for pay-what-you-want pricing, in the currency's minor unit."
+      t: "`$ANY`"
     }
-    {
-      name: "type"
-      req: true
-      type: "`$STRING`"
+    name: {
+      h: "Name"
+      n: "name"
+      op: {
+        update: {
+          req: false
+          type: "`$STRING`"
+        }
+      }
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "valid_end_at"
-      req: false
-      type: "`$ANY`"
+    require_approval: {
+      h: "Require Approval"
+      n: "require_approval"
+      r: false
+      t: "`$BOOLEAN`"
     }
-    {
-      name: "valid_start_at"
-      req: false
-      type: "`$ANY`"
+    type: {
+      h: "Type"
+      n: "type"
+      op: {
+        update: {
+          req: false
+          type: "`$STRING`"
+        }
+      }
+      r: true
+      t: "`$STRING`"
     }
-  ]
+    valid_end_at: {
+      h: "Valid End At"
+      n: "valid_end_at"
+      r: false
+      t: "`$ANY`"
+      union: {
+        branches: 2
+        count: 1
+        depth: 2
+      }
+    }
+    valid_start_at: {
+      h: "Valid Start At"
+      n: "valid_start_at"
+      r: false
+      t: "`$ANY`"
+      union: {
+        branches: 2
+        count: 1
+        depth: 2
+      }
+    }
+  }
 
   id: {
     field: "id"
@@ -83,15 +148,47 @@ main: kit: entity: ticket_type: {
       name: "create"
       points: [
         {
-          method: "POST"
-          orig: "/v1/events/ticket-types/create"
-          parts: [
-            "v1"
-            "events"
-            "ticket-types"
-            "create"
+          bf: [
+            "cents"
+            "currency"
+            "description"
+            "event_id"
+            "is_flexible"
+            "is_hidden"
+            "max_capacity"
+            "min_cents"
+            "name"
+            "require_approval"
+            "type"
+            "valid_end_at"
+            "valid_start_at"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/events/ticket-types/create"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/events/ticket-types/create"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "ticket-types"
+            }
+            {
+              lit: "create"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -102,39 +199,55 @@ main: kit: entity: ticket_type: {
       name: "list"
       points: [
         {
-          args: {
+          co: {
+            id: "GET /v1/events/ticket-types/list"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
             query: [
               {
-                kind: "query"
-                name: "event_id"
-                orig: "event_id"
-                reqd: true
-                type: "`$STRING`"
+                k: "query"
+                n: "event_id"
+                or: "event_id"
+                r: true
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "include_hidden"
-                orig: "include_hidden"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "include_hidden"
+                or: "include_hidden"
+                r: false
+                t: "`$STRING`"
               }
             ]
           }
-          method: "GET"
-          orig: "/v1/events/ticket-types/list"
-          parts: [
-            "v1"
-            "events"
-            "ticket-types"
-            "list"
-          ]
-          select: {
+          m: "GET"
+          o: "/v1/events/ticket-types/list"
+          q: {
             exist: [
               "event_id"
-              "include_hidden"
             ]
           }
-          transform: {
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "ticket-types"
+            }
+            {
+              lit: "list"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body.entries`"
           }
@@ -145,31 +258,48 @@ main: kit: entity: ticket_type: {
       name: "load"
       points: [
         {
-          args: {
+          co: {
+            id: "GET /v1/events/ticket-types/get"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
             query: [
               {
-                kind: "query"
-                name: "event_ticket_type_id"
-                orig: "event_ticket_type_id"
-                reqd: true
-                type: "`$STRING`"
+                k: "query"
+                n: "event_ticket_type_id"
+                or: "event_ticket_type_id"
+                r: true
+                t: "`$STRING`"
               }
             ]
           }
-          method: "GET"
-          orig: "/v1/events/ticket-types/get"
-          parts: [
-            "v1"
-            "events"
-            "ticket-types"
-            "get"
-          ]
-          select: {
+          m: "GET"
+          o: "/v1/events/ticket-types/get"
+          q: {
             exist: [
               "event_ticket_type_id"
             ]
           }
-          transform: {
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "ticket-types"
+            }
+            {
+              lit: "get"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -180,15 +310,35 @@ main: kit: entity: ticket_type: {
       name: "remove"
       points: [
         {
-          method: "POST"
-          orig: "/v1/events/ticket-types/delete"
-          parts: [
-            "v1"
-            "events"
-            "ticket-types"
-            "delete"
+          bf: [
+            "event_ticket_type_id"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/events/ticket-types/delete"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/events/ticket-types/delete"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "ticket-types"
+            }
+            {
+              lit: "delete"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -199,15 +349,47 @@ main: kit: entity: ticket_type: {
       name: "update"
       points: [
         {
-          method: "POST"
-          orig: "/v1/events/ticket-types/update"
-          parts: [
-            "v1"
-            "events"
-            "ticket-types"
-            "update"
+          bf: [
+            "cents"
+            "currency"
+            "description"
+            "event_ticket_type_id"
+            "is_flexible"
+            "is_hidden"
+            "max_capacity"
+            "min_cents"
+            "name"
+            "require_approval"
+            "type"
+            "valid_end_at"
+            "valid_start_at"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/events/ticket-types/update"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/events/ticket-types/update"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "ticket-types"
+            }
+            {
+              lit: "update"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }

@@ -7,16 +7,16 @@ main: kit: flow: BasicEventCouponFlow:
   name: "BasicEventCouponFlow",
   step: [
     {
-      input: {
+      i: {
         ref: "event_coupon_ref01"
       }
 
-      op: "create"
+      o: "create"
     }
 
     {
-      op: "list",
-      valid: [
+      o: "list",
+      v: [
         {
           apply: "ItemExists",
           def: {
@@ -27,15 +27,15 @@ main: kit: flow: BasicEventCouponFlow:
     }
 
     {
-      input: {
+      i: {
         ref: "event_coupon_ref01",
         srcdatavar: "event_coupon_ref01_data",
         suffix: "_up0",
         textfield: "code"
       }
 
-      op: "update",
-      spec: [
+      o: "update",
+      s: [
         {
           apply: "TextFieldMark",
           def: {

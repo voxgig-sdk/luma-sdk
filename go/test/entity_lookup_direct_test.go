@@ -10,6 +10,12 @@ import (
 	"github.com/voxgig-sdk/luma-sdk/go/core"
 )
 
+// main.kit.test.live.strict is true (the default is true): a live
+// request that fails, or a live test missing an input it needs,
+// fails the test.
+// An account with no record for a test to read skips it either way.
+const entity_lookupDirectLiveStrict = true
+
 func TestEntityLookupDirect(t *testing.T) {
 	t.Run("direct-load-entity_lookup", func(t *testing.T) {
 		setup := entity_lookupDirectSetup(map[string]any{"id": "direct01"})
@@ -33,18 +39,14 @@ func TestEntityLookupDirect(t *testing.T) {
 			"params": map[string]any{},
 		})
 		if setup.live {
-			// Live mode is lenient: synthetic IDs frequently 4xx. Skip
-			// rather than fail when the load endpoint isn't reachable with
-			// the IDs we can construct from setup.idmap.
 			if err != nil {
-				t.Skipf("load call failed (likely synthetic IDs against live API): %v", err)
+				liveMiss(t, entity_lookupDirectLiveStrict, "Live load failed: %v", err)
 			}
-			if result["ok"] != true {
-				t.Skipf("load call not ok (likely synthetic IDs against live API): %v", result)
+			if status := core.ToInt(result["status"]); result["ok"] != true || status < 200 || status >= 300 {
+				liveMiss(t, entity_lookupDirectLiveStrict, "Live load failed: %s", liveDescribe(result))
 			}
-			status := core.ToInt(result["status"])
-			if status < 200 || status >= 300 {
-				t.Skipf("expected 2xx status, got %v", result["status"])
+			if result["data"] == nil {
+				liveMiss(t, entity_lookupDirectLiveStrict, "Live load returned no data: %s", liveDescribe(result))
 			}
 		} else {
 			if err != nil {
@@ -99,14 +101,22 @@ func entity_lookupDirectSetup(mockres any) *entity_lookupDirectSetupResult {
 	env := envOverride(map[string]any{
 		"LUMA_TEST_ENTITY_LOOKUP_ENTID": map[string]any{},
 		"LUMA_TEST_LIVE":    "FALSE",
-		"LUMA_APIKEY":       "NONE",
+		"LUMA_APIKEY":       "",
 	})
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"
 
 	if live {
-		mergedOpts := map[string]any{
+		// sdk-test-control.json's test.client.options seeds the live
+		// client; the generated fields below overwrite anything they name.
+		mergedOpts := map[string]any{}
+		for k, v := range liveClientOptions() {
+			mergedOpts[k] = v
+		}
+		for k, v := range map[string]any{
 			"apikey": env["LUMA_APIKEY"],
+		} {
+			mergedOpts[k] = v
 		}
 		client := sdk.NewLumaSDK(mergedOpts)
 

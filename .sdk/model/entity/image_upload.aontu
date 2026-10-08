@@ -4,23 +4,27 @@ main: kit: entity: image_upload: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "content_type"
-      req: false
-      type: "`$ANY`"
+  fields: {
+    content_type: {
+      h: "Content Type"
+      n: "content_type"
+      r: false
+      t: "`$ANY`"
     }
-    {
-      name: "file_url"
-      req: true
-      type: "`$STRING`"
+    file_url: {
+      h: "File Url"
+      n: "file_url"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "upload_url"
-      req: true
-      type: "`$STRING`"
+    upload_url: {
+      h: "Upload Url"
+      n: "upload_url"
+      r: true
+      sh: "You'll upload your image here using a PUT request."
+      t: "`$STRING`"
     }
-  ]
+  }
 
   name: "image_upload"
   op: {
@@ -28,14 +32,32 @@ main: kit: entity: image_upload: {
       name: "create"
       points: [
         {
-          method: "POST"
-          orig: "/v1/images/create-upload-url"
-          parts: [
-            "v1"
-            "images"
-            "create-upload-url"
+          bf: [
+            "content_type"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/images/create-upload-url"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/images/create-upload-url"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "images"
+            }
+            {
+              lit: "create-upload-url"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }

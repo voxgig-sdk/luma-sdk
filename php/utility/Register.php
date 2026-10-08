@@ -23,6 +23,7 @@ require_once __DIR__ . '/MakeUrl.php';
 require_once __DIR__ . '/Param.php';
 require_once __DIR__ . '/PrepareAuth.php';
 require_once __DIR__ . '/PrepareBody.php';
+require_once __DIR__ . '/Graphql.php';
 require_once __DIR__ . '/PrepareHeaders.php';
 require_once __DIR__ . '/PrepareMethod.php';
 require_once __DIR__ . '/PrepareParams.php';
@@ -36,6 +37,8 @@ require_once __DIR__ . '/TransformResponse.php';
 
 LumaUtility::setRegistrar(function (LumaUtility $u): void {
     $u->clean = [LumaClean::class, 'call'];
+    $u->clean_add = [LumaClean::class, 'add'];
+    $u->clean_explain = [LumaDone::class, 'clean_explain'];
     $u->done = [LumaDone::class, 'call'];
     $u->make_error = [LumaMakeError::class, 'call'];
     $u->feature_add = [LumaFeatureAdd::class, 'call'];
@@ -59,6 +62,8 @@ LumaUtility::setRegistrar(function (LumaUtility $u): void {
     $u->prepare_params = [LumaPrepareParams::class, 'call'];
     $u->prepare_path = [LumaPreparePath::class, 'call'];
     $u->prepare_query = [LumaPrepareQuery::class, 'call'];
+    $u->graphql_body = [LumaGraphql::class, 'body'];
+    $u->graphql_errors = [LumaGraphql::class, 'errors'];
     $u->result_basic = [LumaResultBasic::class, 'call'];
     $u->result_body = [LumaResultBody::class, 'call'];
     $u->result_headers = [LumaResultHeaders::class, 'call'];

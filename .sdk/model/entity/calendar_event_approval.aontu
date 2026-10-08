@@ -4,13 +4,15 @@ main: kit: entity: calendar_event_approval: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "calendar_event_id"
-      req: true
-      type: "`$STRING`"
+  fields: {
+    calendar_event_id: {
+      h: "Calendar Event Id"
+      n: "calendar_event_id"
+      r: true
+      sh: "Calendar event ID (starts with `calev-`)."
+      t: "`$STRING`"
     }
-  ]
+  }
 
   name: "calendar_event_approval"
   op: {
@@ -18,15 +20,35 @@ main: kit: entity: calendar_event_approval: {
       name: "create"
       points: [
         {
-          method: "POST"
-          orig: "/v1/calendars/events/approve"
-          parts: [
-            "v1"
-            "calendars"
-            "events"
-            "approve"
+          bf: [
+            "calendar_event_id"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/calendars/events/approve"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/calendars/events/approve"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "approve"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }

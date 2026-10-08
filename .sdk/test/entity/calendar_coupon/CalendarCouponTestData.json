@@ -9,7 +9,7 @@
         "event_ticket_type_id": "EVENT_TICKET_TYPE01",
         "id": "CALENDAR_COUPON00",
         "percent_off": "s6a",
-        "remaining_count": "s6b",
+        "remaining_count": 107,
         "valid_end_at": "s6c",
         "valid_start_at": "s6d"
       },
@@ -21,7 +21,7 @@
         "event_ticket_type_id": "EVENT_TICKET_TYPE01",
         "id": "CALENDAR_COUPON01",
         "percent_off": "sce",
-        "remaining_count": "scf",
+        "remaining_count": 207,
         "valid_end_at": "sd0",
         "valid_start_at": "sd1"
       },
@@ -33,7 +33,7 @@
         "event_ticket_type_id": "EVENT_TICKET_TYPE01",
         "id": "CALENDAR_COUPON02",
         "percent_off": "s132",
-        "remaining_count": "s133",
+        "remaining_count": 307,
         "valid_end_at": "s134",
         "valid_start_at": "s135"
       }
@@ -48,10 +48,27 @@
         "discount": "s193",
         "event_ticket_type_id": "EVENT_TICKET_TYPE01",
         "percent_off": "s196",
-        "remaining_count": "s197",
+        "remaining_count": 407,
         "valid_end_at": "s198",
         "valid_start_at": "s199"
       }
+    }
+  },
+  "requests": {
+    "POST /v1/calendars/coupons/create": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "GET /v1/calendars/coupons/list": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "POST /v1/calendars/coupons/update": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
     }
   }
 }

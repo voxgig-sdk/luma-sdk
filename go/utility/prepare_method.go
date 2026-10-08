@@ -3,20 +3,20 @@ package utility
 import (
 	"strings"
 
+	vs "github.com/voxgig-sdk/luma-sdk/go/utility/struct"
+
 	"github.com/voxgig-sdk/luma-sdk/go/core"
 )
 
 func prepareMethodUtil(ctx *core.Context) string {
-	// Luma: the OpenAPI spec is authoritative for the HTTP method. Luma uses POST
-	// for every write, so methodMap would send PUT/DELETE to POST-only endpoints.
-	// Prefer the method carried on the resolved point (set from the spec).
-	if ctx.Point != nil {
-		if pm, ok := ctx.Point["method"].(string); ok && pm != "" {
-			return strings.ToUpper(pm)
-		}
-	}
-
 	opname := ctx.Op.Name
+
+	// The API definition is authoritative: a POST-only or PATCH-based API
+	// exposes `update` as POST or PATCH, not the PUT the op name implies.
+	// Only fall back to the op-name convention when the point has no method.
+	if m, ok := vs.GetProp(ctx.Point, "method").(string); ok && "" != m {
+		return strings.ToUpper(m)
+	}
 
 	methodMap := map[string]string{
 		"create": "POST",
@@ -30,5 +30,9 @@ func prepareMethodUtil(ctx *core.Context) string {
 	if m, ok := methodMap[opname]; ok {
 		return m
 	}
-	return "GET"
+
+	// An op the API does not define resolves NO method - ts answers
+	// undefined here, and "" is go's spelling of the same "no value"
+	// (the corpus pins this via primary.prepareMethod).
+	return ""
 }

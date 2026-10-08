@@ -25,5 +25,12 @@
         "email": "s51"
       }
     }
+  },
+  "requests": {
+    "POST /v1/calendars/contacts/block": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
   }
 }

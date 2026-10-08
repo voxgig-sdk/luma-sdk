@@ -7,23 +7,23 @@ main: kit: flow: BasicMemberFlow:
   name: "BasicMemberFlow",
   step: [
     {
-      input: {
+      i: {
         ref: "member_ref01"
       }
 
-      op: "create"
+      o: "create"
     }
 
     {
-      input: {
+      i: {
         ref: "member_ref01",
         srcdatavar: "member_ref01_data",
         suffix: "_up0",
         textfield: "email"
       }
 
-      op: "update",
-      spec: [
+      o: "update",
+      s: [
         {
           apply: "TextFieldMark",
           def: {

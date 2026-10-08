@@ -4,84 +4,125 @@ main: kit: entity: contact: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "avatar_url"
-      req: true
-      type: "`$STRING`"
+  fields: {
+    avatar_url: {
+      h: "Avatar Url"
+      n: "avatar_url"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "contact"
-      req: true
-      type: "`$ARRAY`"
+    contacts: {
+      h: "Contacts"
+      n: "contacts"
+      r: true
+      sh: "Information about the contacts you want to import."
+      t: "`$ARRAY`"
     }
-    {
-      name: "created_at"
-      req: true
-      type: "`$STRING`"
+    created_at: {
+      fo: "date-time"
+      h: "Created At"
+      n: "created_at"
+      r: true
+      sh: "ISO 8601 Datetime."
+      t: "`$STRING`"
     }
-    {
-      name: "email"
-      req: true
-      type: "`$STRING`"
+    email: {
+      h: "Email"
+      n: "email"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "event_approved_count"
-      req: true
-      type: "`$NUMBER`"
+    event_approved_count: {
+      h: "Event Approved Count"
+      n: "event_approved_count"
+      r: true
+      t: "`$NUMBER`"
     }
-    {
-      name: "event_checked_in_count"
-      req: true
-      type: "`$NUMBER`"
+    event_checked_in_count: {
+      h: "Event Checked In Count"
+      n: "event_checked_in_count"
+      r: true
+      t: "`$NUMBER`"
     }
-    {
-      name: "first_name"
-      req: true
-      type: "`$ANY`"
+    first_name: {
+      h: "First Name"
+      n: "first_name"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "id"
-      req: true
-      type: "`$STRING`"
+    id: {
+      h: "Id"
+      n: "id"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "last_name"
-      req: true
-      type: "`$ANY`"
+    last_name: {
+      h: "Last Name"
+      n: "last_name"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "membership"
-      req: true
-      type: "`$ANY`"
+    membership: {
+      h: "Membership"
+      n: "membership"
+      r: true
+      t: "`$ANY`"
+      union: {
+        branches: 8
+        count: 3
+        depth: 11
+      }
     }
-    {
-      name: "name"
-      req: true
-      type: "`$STRING`"
+    name: {
+      h: "Name"
+      n: "name"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "revenue_usd_cent"
-      req: true
-      type: "`$NUMBER`"
+    revenue_usd_cents: {
+      h: "Revenue Usd Cents"
+      n: "revenue_usd_cents"
+      r: true
+      t: "`$NUMBER`"
     }
-    {
-      name: "tag"
+    tags: {
+      h: "Tags"
+      n: "tags"
       op: {
         list: {
           req: true
           type: "`$ARRAY`"
         }
       }
-      req: false
-      type: "`$ANY`"
+      r: false
+      sh: "Tag IDs or tag names to apply to the contacts."
+      t: "`$ANY`"
     }
-    {
-      name: "user_id"
-      req: true
-      type: "`$STRING`"
+    user_id: {
+      h: "User Id"
+      n: "user_id"
+      r: true
+      t: "`$STRING`"
     }
-  ]
+  }
 
   id: {
     field: "id"
@@ -94,15 +135,36 @@ main: kit: entity: contact: {
       name: "create"
       points: [
         {
-          method: "POST"
-          orig: "/v1/calendars/contacts/import"
-          parts: [
-            "v1"
-            "calendars"
+          bf: [
             "contacts"
-            "import"
+            "tags"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/calendars/contacts/import"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/calendars/contacts/import"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "contacts"
+            }
+            {
+              lit: "import"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -113,87 +175,104 @@ main: kit: entity: contact: {
       name: "list"
       points: [
         {
-          args: {
+          co: {
+            id: "GET /v1/calendars/contacts/list"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
             query: [
               {
-                kind: "query"
-                name: "calendar_membership_tier_id"
-                orig: "calendar_membership_tier_id"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "calendar_membership_tier_id"
+                or: "calendar_membership_tier_id"
+                r: false
+                t: [
+                  "`$ONE`"
+                  [
+                    "`$STRING`"
+                    "`$NULL`"
+                  ]
+                ]
               }
               {
-                kind: "query"
-                name: "membership_status"
-                orig: "membership_status"
-                reqd: false
-                type: "`$ANY`"
+                k: "query"
+                n: "membership_status"
+                or: "membership_status"
+                r: false
+                t: "`$ANY`"
               }
               {
-                kind: "query"
-                name: "pagination_cursor"
-                orig: "pagination_cursor"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "pagination_cursor"
+                or: "pagination_cursor"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "pagination_limit"
-                orig: "pagination_limit"
-                reqd: false
-                type: "`$NUMBER`"
+                k: "query"
+                n: "pagination_limit"
+                or: "pagination_limit"
+                r: false
+                t: "`$NUMBER`"
               }
               {
-                kind: "query"
-                name: "query"
-                orig: "query"
-                reqd: false
-                type: "`$ANY`"
+                k: "query"
+                n: "query"
+                or: "query"
+                r: false
+                t: [
+                  "`$ONE`"
+                  [
+                    "`$STRING`"
+                    "`$NULL`"
+                  ]
+                ]
               }
               {
-                kind: "query"
-                name: "sort_column"
-                orig: "sort_column"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "sort_column"
+                or: "sort_column"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "sort_direction"
-                orig: "sort_direction"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "sort_direction"
+                or: "sort_direction"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "tag"
-                orig: "tag"
-                reqd: false
-                type: "`$ANY`"
+                k: "query"
+                n: "tag"
+                or: "tags"
+                r: false
+                t: "`$ANY`"
               }
             ]
           }
-          method: "GET"
-          orig: "/v1/calendars/contacts/list"
-          parts: [
-            "v1"
-            "calendars"
-            "contacts"
-            "list"
+          m: "GET"
+          o: "/v1/calendars/contacts/list"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "contacts"
+            }
+            {
+              lit: "list"
+            }
           ]
-          select: {
-            exist: [
-              "calendar_membership_tier_id"
-              "membership_status"
-              "pagination_cursor"
-              "pagination_limit"
-              "query"
-              "sort_column"
-              "sort_direction"
-              "tag"
-            ]
-          }
-          transform: {
+          t: {
             req: "`reqdata`"
             res: "`body.entries`"
           }
@@ -204,15 +283,36 @@ main: kit: entity: contact: {
       name: "remove"
       points: [
         {
-          method: "POST"
-          orig: "/v1/calendars/contacts/remove"
-          parts: [
-            "v1"
-            "calendars"
-            "contacts"
-            "remove"
+          bf: [
+            "contact_id"
+            "email"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/calendars/contacts/remove"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/calendars/contacts/remove"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "contacts"
+            }
+            {
+              lit: "remove"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }

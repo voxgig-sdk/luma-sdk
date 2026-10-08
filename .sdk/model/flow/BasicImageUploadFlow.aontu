@@ -7,11 +7,11 @@ main: kit: flow: BasicImageUploadFlow:
   name: "BasicImageUploadFlow",
   step: [
     {
-      input: {
+      i: {
         ref: "image_upload_ref01"
       }
 
-      op: "create"
+      o: "create"
     }
   ],
   "key$": "BasicImageUploadFlow"

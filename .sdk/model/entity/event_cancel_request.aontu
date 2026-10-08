@@ -4,28 +4,36 @@ main: kit: entity: event_cancel_request: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "cancellation_token"
-      req: true
-      type: "`$STRING`"
+  fields: {
+    cancellation_token: {
+      h: "Cancellation Token"
+      n: "cancellation_token"
+      r: true
+      sh: "A short-lived token to confirm the cancellation."
+      t: "`$STRING`"
     }
-    {
-      name: "event_id"
-      req: true
-      type: "`$STRING`"
+    event_id: {
+      h: "Event Id"
+      n: "event_id"
+      r: true
+      sh: "Event ID, this usually starts with evt-"
+      t: "`$STRING`"
     }
-    {
-      name: "guest_count"
-      req: true
-      type: "`$NUMBER`"
+    guest_count: {
+      h: "Guest Count"
+      n: "guest_count"
+      r: true
+      sh: "The number of approved guests for this event."
+      t: "`$NUMBER`"
     }
-    {
-      name: "is_paid"
-      req: true
-      type: "`$BOOLEAN`"
+    is_paid: {
+      h: "Is Paid"
+      n: "is_paid"
+      r: true
+      sh: "Whether the event has paid guests."
+      t: "`$BOOLEAN`"
     }
-  ]
+  }
 
   name: "event_cancel_request"
   op: {
@@ -33,15 +41,35 @@ main: kit: entity: event_cancel_request: {
       name: "create"
       points: [
         {
-          method: "POST"
-          orig: "/v1/events/cancel/request"
-          parts: [
-            "v1"
-            "events"
-            "cancel"
-            "request"
+          bf: [
+            "event_id"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/events/cancel/request"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/events/cancel/request"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "cancel"
+            }
+            {
+              lit: "request"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }

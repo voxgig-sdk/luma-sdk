@@ -4,316 +4,284 @@ main: kit: entity: event: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "access"
-      req: true
-      type: "`$STRING`"
+  fields: {
+    can_register_for_multiple_tickets: {
+      h: "Can Register For Multiple Tickets"
+      n: "can_register_for_multiple_tickets"
+      r: false
+      sh: "Whether a guest can register for multiple tickets in one registration (Group Registration)."
+      t: "`$BOOLEAN`"
     }
-    {
-      name: "calendar_id"
-      req: true
-      type: "`$STRING`"
+    confirmation_email_md: {
+      h: "Confirmation Email Md"
+      n: "confirmation_email_md"
+      r: false
+      sh: "Your message in the confirmation email, sent when a registration is confirmed, including when you approve a guest."
+      t: "`$STRING`"
     }
-    {
-      name: "can_register_for_multiple_ticket"
-      req: false
-      type: "`$BOOLEAN`"
+    cover_url: {
+      fo: "starts_with"
+      h: "Cover Url"
+      n: "cover_url"
+      r: false
+      sh: "Specify an image that has been uploaded to the Luma CDN."
+      t: "`$STRING`"
     }
-    {
-      name: "coordinate"
-      req: true
-      type: "`$ANY`"
+    create_meeting: {
+      h: "Create Meeting"
+      n: "create_meeting"
+      r: false
+      sh: "Create a new Zoom meeting or Google Meet with the Zoom or Google account the user has connected to Luma, and use its join link as the event's `meeting_url`."
+      t: "`$STRING`"
     }
-    {
-      name: "cover_url"
-      op: {
-        create: {
-          req: false
-          type: "`$STRING`"
-        }
-        update: {
-          req: false
-          type: "`$STRING`"
-        }
+    declined_email_md: {
+      h: "Declined Email Md"
+      n: "declined_email_md"
+      r: false
+      sh: "Your message in the email sent when you decline a guest's registration."
+      t: "`$STRING`"
+    }
+    description_md: {
+      h: "Description Md"
+      n: "description_md"
+      r: false
+      sh: "Format your text with Markdown."
+      t: "`$STRING`"
+    }
+    end_at: {
+      fo: "date-time"
+      h: "End At"
+      n: "end_at"
+      r: false
+      sh: "ISO 8601 Datetime."
+      t: "`$STRING`"
+    }
+    event_id: {
+      h: "Event Id"
+      n: "event_id"
+      r: true
+      sh: "Event ID, this usually starts with evt-"
+      t: "`$STRING`"
+    }
+    feedback_email: {
+      h: "Feedback Email"
+      n: "feedback_email"
+      r: true
+      sh: "Settings for the post-event feedback email sent to guests."
+      t: "`$OBJECT`"
+    }
+    font: {
+      h: "Font"
+      n: "font"
+      r: false
+      sh: "Font for the event name and headings on the event page."
+      t: "`$ANY`"
+    }
+    geo_address_json: {
+      h: "Geo Address Json"
+      n: "geo_address_json"
+      r: false
+      sh: "In-person location."
+      t: "`$ANY`"
+      union: {
+        branches: 3
+        count: 1
+        depth: 0
       }
-      req: true
-      type: "`$STRING`"
     }
-    {
-      name: "created_at"
-      req: true
-      type: "`$STRING`"
+    id: {
+      h: "Id"
+      n: "id"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "description"
-      req: true
-      type: "`$STRING`"
+    location_visibility: {
+      h: "Location Visibility"
+      n: "location_visibility"
+      r: false
+      sh: "Set to `guests-only` to hide the precise location from people who haven't been approved — they'll see only the city and approximate area."
+      t: "`$STRING`"
     }
-    {
-      name: "description_md"
-      op: {
-        create: {
-          req: false
-          type: "`$STRING`"
-        }
-        update: {
-          req: false
-          type: "`$STRING`"
-        }
-      }
-      req: true
-      type: "`$STRING`"
+    max_capacity: {
+      h: "Max Capacity"
+      n: "max_capacity"
+      r: false
+      sh: "Once an event hits the max capacity, the event will be marked as sold out and registration will automatically be closed."
+      t: [
+        "`$ONE`"
+        [
+          "`$NUMBER`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "display_price"
-      req: true
-      type: "`$ANY`"
+    meeting_url: {
+      h: "Meeting Url"
+      n: "meeting_url"
+      r: false
+      sh: "Join link for online events (Zoom, Google Meet, etc.)."
+      t: "`$STRING`"
     }
-    {
-      name: "duration_interval"
-      req: true
-      type: "`$STRING`"
-    }
-    {
-      name: "end_at"
-      op: {
-        create: {
-          req: false
-          type: "`$STRING`"
-        }
-        update: {
-          req: false
-          type: "`$STRING`"
-        }
-      }
-      req: true
-      type: "`$STRING`"
-    }
-    {
-      name: "event_id"
-      req: true
-      type: "`$STRING`"
-    }
-    {
-      name: "feedback_email"
-      req: true
-      type: "`$OBJECT`"
-    }
-    {
-      name: "geo_address_json"
-      op: {
-        create: {
-          req: false
-          type: "`$ANY`"
-        }
-        update: {
-          req: false
-          type: "`$ANY`"
-        }
-      }
-      req: true
-      type: "`$ANY`"
-    }
-    {
-      name: "guest_count"
-      req: true
-      type: "`$OBJECT`"
-    }
-    {
-      name: "host"
-      req: true
-      type: "`$ARRAY`"
-    }
-    {
-      name: "id"
-      req: true
-      type: "`$STRING`"
-    }
-    {
-      name: "location_type"
-      req: true
-      type: "`$STRING`"
-    }
-    {
-      name: "location_visibility"
-      op: {
-        create: {
-          req: false
-          type: "`$STRING`"
-        }
-        update: {
-          req: false
-          type: "`$STRING`"
-        }
-      }
-      req: true
-      type: "`$STRING`"
-    }
-    {
-      name: "max_capacity"
-      req: false
-      type: "`$ANY`"
-    }
-    {
-      name: "meeting_url"
-      op: {
-        create: {
-          req: false
-          type: "`$STRING`"
-        }
-        update: {
-          req: false
-          type: "`$STRING`"
-        }
-      }
-      req: true
-      type: "`$ANY`"
-    }
-    {
-      name: "name"
+    name: {
+      h: "Name"
+      n: "name"
       op: {
         update: {
           req: false
           type: "`$STRING`"
         }
       }
-      req: true
-      type: "`$STRING`"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "name_requirement"
-      req: false
-      type: "`$STRING`"
+    name_requirement: {
+      h: "Name Requirement"
+      n: "name_requirement"
+      r: false
+      sh: "How to collect guest names: `full-name` uses a single field; `first-last` uses separate first and last name fields."
+      t: "`$STRING`"
     }
-    {
-      name: "phone_number_requirement"
-      req: false
-      type: "`$ANY`"
+    pending_approval_email_md: {
+      h: "Pending Approval Email Md"
+      n: "pending_approval_email_md"
+      r: false
+      sh: "Your message in the email sent to guests awaiting approval or joining the waitlist."
+      t: "`$STRING`"
     }
-    {
-      name: "platform"
-      req: true
-      type: "`$STRING`"
+    phone_number_requirement: {
+      h: "Phone Number Requirement"
+      n: "phone_number_requirement"
+      r: false
+      t: "`$ANY`"
     }
-    {
-      name: "registration_open"
-      op: {
-        create: {
-          req: false
-          type: "`$BOOLEAN`"
-        }
-        update: {
-          req: false
-          type: "`$BOOLEAN`"
-        }
+    registration_open: {
+      h: "Registration Open"
+      n: "registration_open"
+      r: false
+      sh: "Whether to accept registrations."
+      t: "`$BOOLEAN`"
+    }
+    registration_questions: {
+      h: "Registration Questions"
+      n: "registration_questions"
+      r: false
+      t: "`$ARRAY`"
+      union: {
+        branches: 13
+        count: 2
+        depth: 5
       }
-      req: true
-      type: "`$BOOLEAN`"
     }
-    {
-      name: "registration_question"
-      req: false
-      type: "`$ARRAY`"
+    reminders_disabled: {
+      h: "Reminders Disabled"
+      n: "reminders_disabled"
+      r: false
+      sh: "By default, Luma will send reminders before the event."
+      t: "`$BOOLEAN`"
     }
-    {
-      name: "reminders_disabled"
-      req: false
-      type: "`$BOOLEAN`"
+    show_guest_list: {
+      h: "Show Guest List"
+      n: "show_guest_list"
+      r: false
+      sh: "When the guest list is shown, approved guests will be able to see who else is going to the event."
+      t: "`$BOOLEAN`"
     }
-    {
-      name: "require_approval"
-      req: true
-      type: "`$BOOLEAN`"
+    slug: {
+      h: "Slug"
+      n: "slug"
+      r: false
+      sh: "The URL slug for the event."
+      t: "`$STRING`"
     }
-    {
-      name: "show_guest_list"
-      req: false
-      type: "`$BOOLEAN`"
-    }
-    {
-      name: "slug"
-      req: false
-      type: "`$STRING`"
-    }
-    {
-      name: "spots_remaining"
-      req: true
-      type: "`$ANY`"
-    }
-    {
-      name: "start_at"
-      op: {
-        update: {
-          req: false
-          type: "`$STRING`"
-        }
-      }
-      req: true
-      type: "`$STRING`"
-    }
-    {
-      name: "suppress_notification"
-      req: false
-      type: "`$BOOLEAN`"
-    }
-    {
-      name: "timezone"
+    start_at: {
+      fo: "date-time"
+      h: "Start At"
+      n: "start_at"
       op: {
         update: {
           req: false
           type: "`$STRING`"
         }
       }
-      req: true
-      type: "`$STRING`"
+      r: true
+      sh: "ISO 8601 Datetime."
+      t: "`$STRING`"
     }
-    {
-      name: "tint_color"
-      req: false
-      type: "`$STRING`"
+    suppress_email: {
+      h: "Suppress Email"
+      n: "suppress_email"
+      r: false
+      sh: "If true, Luma will not email guests when updating the event name, time, or location."
+      t: "`$BOOLEAN`"
     }
-    {
-      name: "url"
-      req: true
-      type: "`$STRING`"
+    suppress_notifications: {
+      de: true
+      h: "Suppress Notifications"
+      n: "suppress_notifications"
+      r: false
+      sh: "Use `suppress_email` instead."
+      t: "`$BOOLEAN`"
     }
-    {
-      name: "user_id"
-      req: true
-      type: "`$STRING`"
+    tax_config: {
+      h: "Tax Config"
+      n: "tax_config"
+      r: false
+      sh: "Tax added on top of ticket prices for this event only, overriding the calendar’s tax setting."
+      t: "`$ANY`"
     }
-    {
-      name: "visibility"
+    theme: {
+      h: "Theme"
+      n: "theme"
+      r: false
+      sh: "Theme for the event page."
+      t: "`$STRING`"
+    }
+    ticket_types: {
+      h: "Ticket Types"
+      n: "ticket_types"
+      r: false
+      sh: "Ticket types to create the event with."
+      t: "`$ARRAY`"
+      union: {
+        branches: 2
+        count: 2
+        depth: 5
+      }
+    }
+    timezone: {
+      h: "Timezone"
+      n: "timezone"
       op: {
-        create: {
-          req: false
-          type: "`$STRING`"
-        }
         update: {
           req: false
           type: "`$STRING`"
         }
       }
-      req: true
-      type: "`$STRING`"
+      r: true
+      sh: "IANA Timezone, e.g."
+      t: "`$STRING`"
     }
-    {
-      name: "waitlist_status"
-      op: {
-        create: {
-          req: false
-          type: "`$STRING`"
-        }
-        update: {
-          req: false
-          type: "`$STRING`"
-        }
-      }
-      req: true
-      type: "`$STRING`"
+    tint_color: {
+      h: "Tint Color"
+      n: "tint_color"
+      r: false
+      sh: "Accent color for the event page, as a 3 or 6-digit hex code like `#bb2dc7`."
+      t: "`$STRING`"
     }
-  ]
+    visibility: {
+      h: "Visibility"
+      n: "visibility"
+      r: false
+      t: "`$STRING`"
+    }
+    waitlist_status: {
+      h: "Waitlist Status"
+      n: "waitlist_status"
+      r: false
+      sh: "`enabled` if the event has a waitlist."
+      t: "`$STRING`"
+    }
+  }
 
   id: {
     field: "id"
@@ -326,14 +294,60 @@ main: kit: entity: event: {
       name: "create"
       points: [
         {
-          method: "POST"
-          orig: "/v1/events/create"
-          parts: [
-            "v1"
-            "events"
-            "create"
+          bf: [
+            "can_register_for_multiple_tickets"
+            "confirmation_email_md"
+            "cover_url"
+            "create_meeting"
+            "declined_email_md"
+            "description_md"
+            "end_at"
+            "feedback_email"
+            "font"
+            "geo_address_json"
+            "location_visibility"
+            "max_capacity"
+            "meeting_url"
+            "name"
+            "name_requirement"
+            "pending_approval_email_md"
+            "phone_number_requirement"
+            "registration_open"
+            "registration_questions"
+            "reminders_disabled"
+            "show_guest_list"
+            "slug"
+            "start_at"
+            "theme"
+            "ticket_types"
+            "timezone"
+            "tint_color"
+            "visibility"
+            "waitlist_status"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/events/create"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/events/create"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "create"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -344,30 +358,45 @@ main: kit: entity: event: {
       name: "load"
       points: [
         {
-          args: {
+          co: {
+            id: "GET /v1/events/get"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
             query: [
               {
-                kind: "query"
-                name: "event_id"
-                orig: "event_id"
-                reqd: true
-                type: "`$STRING`"
+                k: "query"
+                n: "event_id"
+                or: "event_id"
+                r: true
+                t: "`$STRING`"
               }
             ]
           }
-          method: "GET"
-          orig: "/v1/events/get"
-          parts: [
-            "v1"
-            "events"
-            "get"
-          ]
-          select: {
+          m: "GET"
+          o: "/v1/events/get"
+          q: {
             exist: [
               "event_id"
             ]
           }
-          transform: {
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "get"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -378,14 +407,34 @@ main: kit: entity: event: {
       name: "remove"
       points: [
         {
-          method: "POST"
-          orig: "/v1/events/cancel"
-          parts: [
-            "v1"
-            "events"
-            "cancel"
+          bf: [
+            "cancellation_token"
+            "event_id"
+            "should_refund"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/events/cancel"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/events/cancel"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "cancel"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -396,14 +445,63 @@ main: kit: entity: event: {
       name: "update"
       points: [
         {
-          method: "POST"
-          orig: "/v1/events/update"
-          parts: [
-            "v1"
-            "events"
-            "update"
+          bf: [
+            "can_register_for_multiple_tickets"
+            "confirmation_email_md"
+            "cover_url"
+            "create_meeting"
+            "declined_email_md"
+            "description_md"
+            "end_at"
+            "event_id"
+            "feedback_email"
+            "font"
+            "geo_address_json"
+            "location_visibility"
+            "max_capacity"
+            "meeting_url"
+            "name"
+            "name_requirement"
+            "pending_approval_email_md"
+            "phone_number_requirement"
+            "registration_open"
+            "registration_questions"
+            "reminders_disabled"
+            "show_guest_list"
+            "slug"
+            "start_at"
+            "suppress_email"
+            "suppress_notifications"
+            "tax_config"
+            "theme"
+            "timezone"
+            "tint_color"
+            "visibility"
+            "waitlist_status"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/events/update"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/events/update"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "update"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }

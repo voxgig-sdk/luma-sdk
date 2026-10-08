@@ -14,6 +14,7 @@ type Utility = core.Utility
 type Feature = core.Feature
 type Entity = core.Entity
 type LumaEntity = core.LumaEntity
+type StreamItem = core.StreamItem
 type FetcherFunc = core.FetcherFunc
 type Spec = core.Spec
 type Result = core.Result
@@ -29,8 +30,29 @@ func init() {
 	core.NewBaseFeatureFunc = func() core.Feature {
 		return feature.NewBaseFeature()
 	}
+	core.NewDebugFeatureFunc = func() core.Feature {
+		return feature.NewDebugFeature()
+	}
+	core.NewIdempotencyFeatureFunc = func() core.Feature {
+		return feature.NewIdempotencyFeature()
+	}
+	core.NewMetricsFeatureFunc = func() core.Feature {
+		return feature.NewMetricsFeature()
+	}
+	core.NewPagingFeatureFunc = func() core.Feature {
+		return feature.NewPagingFeature()
+	}
+	core.NewRatelimitFeatureFunc = func() core.Feature {
+		return feature.NewRatelimitFeature()
+	}
+	core.NewRetryFeatureFunc = func() core.Feature {
+		return feature.NewRetryFeature()
+	}
 	core.NewTestFeatureFunc = func() core.Feature {
 		return feature.NewTestFeature()
+	}
+	core.NewTimeoutFeatureFunc = func() core.Feature {
+		return feature.NewTimeoutFeature()
 	}
 	core.NewCalendarEntityFunc = func(client *core.LumaSDK, entopts map[string]any) core.LumaEntity {
 		return entity.NewCalendarEntity(client, entopts)
@@ -65,11 +87,17 @@ func init() {
 	core.NewContactTagAssignmentEntityFunc = func(client *core.LumaSDK, entopts map[string]any) core.LumaEntity {
 		return entity.NewContactTagAssignmentEntity(client, entopts)
 	}
+	core.NewCoverImageEntityFunc = func(client *core.LumaSDK, entopts map[string]any) core.LumaEntity {
+		return entity.NewCoverImageEntity(client, entopts)
+	}
 	core.NewEntityLookupEntityFunc = func(client *core.LumaSDK, entopts map[string]any) core.LumaEntity {
 		return entity.NewEntityLookupEntity(client, entopts)
 	}
 	core.NewEventEntityFunc = func(client *core.LumaSDK, entopts map[string]any) core.LumaEntity {
 		return entity.NewEventEntity(client, entopts)
+	}
+	core.NewEventBlastEntityFunc = func(client *core.LumaSDK, entopts map[string]any) core.LumaEntity {
+		return entity.NewEventBlastEntity(client, entopts)
 	}
 	core.NewEventCancelRequestEntityFunc = func(client *core.LumaSDK, entopts map[string]any) core.LumaEntity {
 		return entity.NewEventCancelRequestEntity(client, entopts)
@@ -116,6 +144,9 @@ func init() {
 	core.NewOrganizationEventTransferEntityFunc = func(client *core.LumaSDK, entopts map[string]any) core.LumaEntity {
 		return entity.NewOrganizationEventTransferEntity(client, entopts)
 	}
+	core.NewPlaceEntityFunc = func(client *core.LumaSDK, entopts map[string]any) core.LumaEntity {
+		return entity.NewPlaceEntity(client, entopts)
+	}
 	core.NewTicketTypeEntityFunc = func(client *core.LumaSDK, entopts map[string]any) core.LumaEntity {
 		return entity.NewTicketTypeEntity(client, entopts)
 	}
@@ -136,6 +167,7 @@ var NewResult = core.NewResult
 var NewResponse = core.NewResponse
 var NewOperation = core.NewOperation
 var MakeConfig = core.MakeConfig
+var SharedConfig = core.SharedConfig
 
 // No-arg convenience constructors. Go has no default-argument syntax,
 // so these aliases let callers write `sdk.New()` / `sdk.Test()`
@@ -144,4 +176,11 @@ var MakeConfig = core.MakeConfig
 func New() *LumaSDK  { return NewLumaSDK(nil) }
 func Test() *LumaSDK { return TestSDK(nil, nil) }
 var NewBaseFeature = feature.NewBaseFeature
+var NewDebugFeature = feature.NewDebugFeature
+var NewIdempotencyFeature = feature.NewIdempotencyFeature
+var NewMetricsFeature = feature.NewMetricsFeature
+var NewPagingFeature = feature.NewPagingFeature
+var NewRatelimitFeature = feature.NewRatelimitFeature
+var NewRetryFeature = feature.NewRetryFeature
 var NewTestFeature = feature.NewTestFeature
+var NewTimeoutFeature = feature.NewTimeoutFeature

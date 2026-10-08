@@ -7,16 +7,16 @@ main: kit: flow: BasicCalendarCouponFlow:
   name: "BasicCalendarCouponFlow",
   step: [
     {
-      input: {
+      i: {
         ref: "calendar_coupon_ref01"
       }
 
-      op: "create"
+      o: "create"
     }
 
     {
-      op: "list",
-      valid: [
+      o: "list",
+      v: [
         {
           apply: "ItemExists",
           def: {
@@ -27,15 +27,15 @@ main: kit: flow: BasicCalendarCouponFlow:
     }
 
     {
-      input: {
+      i: {
         ref: "calendar_coupon_ref01",
         srcdatavar: "calendar_coupon_ref01_data",
         suffix: "_up0",
         textfield: "code"
       }
 
-      op: "update",
-      spec: [
+      o: "update",
+      s: [
         {
           apply: "TextFieldMark",
           def: {

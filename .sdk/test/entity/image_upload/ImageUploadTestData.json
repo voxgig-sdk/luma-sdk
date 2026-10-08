@@ -29,5 +29,12 @@
         "upload_url": "s7a"
       }
     }
+  },
+  "requests": {
+    "POST /v1/images/create-upload-url": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
   }
 }

@@ -4,43 +4,58 @@ main: kit: entity: member: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "email"
-      req: true
-      type: "`$STRING`"
+  fields: {
+    email: {
+      fo: "email"
+      h: "Email"
+      n: "email"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "membership_id"
-      req: true
-      type: "`$STRING`"
+    membership_id: {
+      h: "Membership Id"
+      n: "membership_id"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "membership_tier_id"
-      req: true
-      type: "`$STRING`"
+    membership_tier_id: {
+      h: "Membership Tier Id"
+      n: "membership_tier_id"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "registration_answer"
-      req: false
-      type: "`$ARRAY`"
+    registration_answers: {
+      h: "Registration Answers"
+      n: "registration_answers"
+      r: false
+      t: "`$ARRAY`"
+      union: {
+        branches: 8
+        count: 3
+        depth: 7
+      }
     }
-    {
-      name: "skip_payment"
-      req: false
-      type: "`$BOOLEAN`"
+    skip_payment: {
+      h: "Skip Payment"
+      n: "skip_payment"
+      r: false
+      sh: "Set to true for paid tiers when handling payment externally."
+      t: "`$BOOLEAN`"
     }
-    {
-      name: "status"
-      req: true
-      type: "`$STRING`"
+    status: {
+      h: "Status"
+      n: "status"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "user_id"
-      req: true
-      type: "`$STRING`"
+    user_id: {
+      h: "User Id"
+      n: "user_id"
+      r: true
+      sh: "User ID (e.g., 'usr-xxx') or email address"
+      t: "`$STRING`"
     }
-  ]
+  }
 
   name: "member"
   op: {
@@ -48,15 +63,38 @@ main: kit: entity: member: {
       name: "create"
       points: [
         {
-          method: "POST"
-          orig: "/v1/memberships/members/add"
-          parts: [
-            "v1"
-            "memberships"
-            "members"
-            "add"
+          bf: [
+            "email"
+            "membership_tier_id"
+            "registration_answers"
+            "skip_payment"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/memberships/members/add"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/memberships/members/add"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "memberships"
+            }
+            {
+              lit: "members"
+            }
+            {
+              lit: "add"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -67,15 +105,36 @@ main: kit: entity: member: {
       name: "update"
       points: [
         {
-          method: "POST"
-          orig: "/v1/memberships/members/update-status"
-          parts: [
-            "v1"
-            "memberships"
-            "members"
-            "update-status"
+          bf: [
+            "status"
+            "user_id"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/memberships/members/update-status"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/memberships/members/update-status"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "memberships"
+            }
+            {
+              lit: "members"
+            }
+            {
+              lit: "update-status"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }

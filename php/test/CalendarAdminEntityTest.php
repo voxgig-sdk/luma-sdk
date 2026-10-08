@@ -9,8 +9,39 @@ require_once __DIR__ . '/Runner.php';
 use PHPUnit\Framework\TestCase;
 use Voxgig\Struct\Struct as Vs;
 
+class CalendarAdminEntityTestFailHook extends LumaBaseFeature
+{
+    public int $unexpected = 0;
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->name = 'failhook';
+    }
+
+    public function init(LumaContext $ctx, array $options): void
+    {
+    }
+
+    public function PreSpec(LumaContext $ctx): void
+    {
+        throw new \RuntimeException('calendar_admin hook failed');
+    }
+
+    public function PreUnexpected(LumaContext $ctx): void
+    {
+        $this->unexpected++;
+    }
+}
+
 class CalendarAdminEntityTest extends TestCase
 {
+    // main.kit.test.live.strict is true (the default is true): a live
+    // request that fails, or a live test missing an input it needs,
+    // fails the test.
+    // An account with no record for a test to read skips it either way.
+    private const LIVE_STRICT = true;
+
     public function test_create_instance(): void
     {
         $testsdk = LumaSDK::test(null, null);
@@ -40,7 +71,7 @@ class CalendarAdminEntityTest extends TestCase
         $this->assertCount(3, $seen);
 
         // Inbound: streaming active -> yields each item from the feature.
-        $cfg = LumaConfig::make_config();
+        $cfg = LumaConfig::shared_config();
         if (isset($cfg["feature"]) && is_array($cfg["feature"]) && isset($cfg["feature"]["streaming"])) {
             $sdk = LumaSDK::test($seed, ["feature" => ["streaming" => ["active" => true]]]);
             $got = [];
@@ -57,40 +88,141 @@ class CalendarAdminEntityTest extends TestCase
         }
     }
 
+    public function test_stream_error(): void
+    {
+        $offline = ["net" => ["offline" => true]];
+        $streamerr = null;
+        try {
+            iterator_to_array(LumaSDK::test($offline, null)->CalendarAdmin(null)
+                ->stream("list", null, null), false);
+        } catch (\Throwable $e) {
+            $streamerr = $e;
+        }
+        $this->assertNotNull($streamerr, 'the stream should raise the transport failure');
+        $this->assertStringContainsString('offline', $streamerr->getMessage());
+
+        iterator_to_array(LumaSDK::test($offline, null)->CalendarAdmin(null)
+            ->stream("list", null, ["ctrl" => ["throw" => false]]), false);
+
+        $cfg = LumaConfig::shared_config();
+        if (isset($cfg["feature"]["rbac"])) {
+            $denied = LumaSDK::test(null, ["feature" => ["rbac" => ["active" => true, "deny" => true]]]);
+            $denyerr = null;
+            try {
+                iterator_to_array($denied->CalendarAdmin(null)->stream("list", null, null), false);
+            } catch (\Throwable $e) {
+                $denyerr = $e;
+            }
+            $this->assertSame('rbac_denied', $denyerr->sdk_code ?? null);
+        }
+    }
+
+    public function test_stream_ctrl(): void
+    {
+        $ctrl = ["explain" => []];
+        iterator_to_array(LumaSDK::test(null, null)->CalendarAdmin(null)
+            ->stream("list", null, ["ctrl" => $ctrl]), false);
+        $this->assertSame(["explain"], array_keys($ctrl));
+    }
+
+    public function test_unexpected(): void
+    {
+        $hook = new CalendarAdminEntityTestFailHook();
+        $client = new LumaSDK(["feature" => ["test" => ["active" => true]], "extend" => [$hook]]);
+
+        $err = null;
+        try {
+            $client->CalendarAdmin(null)->list(null, null);
+        } catch (\Throwable $e) {
+            $err = $e;
+        }
+        $this->assertNotNull($err, 'the throwing hook should fail the operation');
+        $this->assertStringContainsString('hook failed', $err->getMessage());
+        $this->assertGreaterThan(0, $hook->unexpected, 'PreUnexpected did not fire');
+
+        $fired = $hook->unexpected;
+        $this->assertNull($client->CalendarAdmin(null)->list(null, ["throw" => false]));
+        $this->assertGreaterThan($fired, $hook->unexpected, 'PreUnexpected did not fire');
+    }
+
+    public function test_cost_commits_a_throwing_transport(): void
+    {
+        $cfg = LumaConfig::shared_config();
+        if (!isset($cfg["feature"]["cost"])) {
+            $this->markTestSkipped('feature not present in this SDK: cost');
+        }
+        $client = new LumaSDK([
+            "test" => ["active" => true],
+            "feature" => ["cost" => ["active" => true, "unit" => 1]],
+            "utility" => ["fetcher" => function ($ctx, $url, $fetchdef) {
+                throw new \RuntimeException('calendar_admin transport failed');
+            }],
+        ]);
+
+        $err = null;
+        try {
+            $client->CalendarAdmin(null)->list(null, null);
+        } catch (\Throwable $e) {
+            $err = $e;
+        }
+        $this->assertInstanceOf(LumaError::class, $err);
+        $this->assertStringContainsString('transport failed', $err->getMessage());
+
+        $client->CalendarAdmin(null)->list(null, ["throw" => false]);
+        $this->assertSame(2, $client->_cost["total"]["calls"]);
+        $this->assertSame(2, $client->_cost["total"]["attempts"]);
+    }
+
+    public function test_validate(): void
+    {
+        $cfg = LumaConfig::shared_config();
+        if (!isset($cfg["feature"]["validate"])) {
+            $this->markTestSkipped('feature not present in this SDK: validate');
+        }
+        $client = LumaSDK::test(null, ["feature" => ["validate" => ["active" => true]]]);
+        $err = null;
+        try {
+            $client->CalendarAdmin(null)->list(["avatar_url" => 1], null);
+        } catch (\Throwable $e) {
+            $err = $e;
+        }
+        $this->assertSame('validate_failed', $err->sdk_code ?? null);
+    }
+
     public function test_basic_flow(): void
     {
         $setup = calendar_admin_basic_setup(null);
         // Per-op sdk-test-control.json skip.
         $_live = !empty($setup["live"]);
-        foreach (["list"] as $_op) {
+        foreach (["create", "list"] as $_op) {
             [$_shouldSkip, $_reason] = Runner::is_control_skipped("entityOp", "calendar_admin." . $_op, $_live ? "live" : "unit");
             if ($_shouldSkip) {
                 $this->markTestSkipped($_reason ?? "skipped via sdk-test-control.json");
                 return;
             }
         }
-        // The basic flow consumes synthetic IDs from the fixture. In live mode
-        // without an *_ENTID env override, those IDs hit the live API and 4xx.
-        if (!empty($setup["synthetic_only"])) {
-            $this->markTestSkipped("live entity test uses synthetic IDs from fixture — set LUMA_TEST_CALENDAR_ADMIN_ENTID JSON to run live");
-            return;
-        }
         $client = $setup["client"];
 
-        // Bootstrap entity data from existing test data.
-        $calendar_admin_ref01_data_raw = Vs::items(Helpers::to_map(
-            Vs::getpath($setup["data"], "existing.calendar_admin")));
-        $calendar_admin_ref01_data = null;
-        if (count($calendar_admin_ref01_data_raw) > 0) {
-            $calendar_admin_ref01_data = Helpers::to_map($calendar_admin_ref01_data_raw[0][1]);
-        }
+        // CREATE
+        $calendar_admin_ref01_ent = $client->CalendarAdmin(null);
+        $calendar_admin_ref01_data = Helpers::to_map(Vs::getprop(
+            Vs::getpath($setup["data"], "new.calendar_admin"), "calendar_admin_ref01"));
+
+        $calendar_admin_ref01_data_result = $calendar_admin_ref01_ent->create($calendar_admin_ref01_data, null);
+        $calendar_admin_ref01_data = Helpers::to_map(is_object($calendar_admin_ref01_data_result) && method_exists($calendar_admin_ref01_data_result, 'data_get') ? $calendar_admin_ref01_data_result->data_get() : $calendar_admin_ref01_data_result);
+        $this->assertNotNull($calendar_admin_ref01_data);
+        $this->assertNotNull($calendar_admin_ref01_data["id"]);
 
         // LIST
-        $calendar_admin_ref01_ent = $client->CalendarAdmin(null);
         $calendar_admin_ref01_match = [];
 
         $calendar_admin_ref01_list_result = $calendar_admin_ref01_ent->list($calendar_admin_ref01_match, null);
         $this->assertIsArray($calendar_admin_ref01_list_result);
+
+        $found_item = sdk_select(
+            Runner::entity_list_to_data($calendar_admin_ref01_list_result),
+            ["id" => $calendar_admin_ref01_data["id"]]);
+        $this->assertNotEmpty($found_item);
 
     }
 }
@@ -114,9 +246,8 @@ function calendar_admin_basic_setup($extra)
         $idmap[$k] = strtoupper($k);
     }
 
-    // Detect ENTID env override before envOverride consumes it. When live
-    // mode is on without a real override, the basic test runs against synthetic
-    // IDs from the fixture and 4xx's. Surface this so the test can skip.
+    // Whether *_ENTID supplied the idmap, read before env_override consumes
+    // it: without it, the ids a live flow binds are the fixture's synthetic ones.
     $entid_env_raw = getenv("LUMA_TEST_CALENDAR_ADMIN_ENTID");
     $idmap_overridden = $entid_env_raw !== false && str_starts_with(trim($entid_env_raw), "{");
 
@@ -124,7 +255,7 @@ function calendar_admin_basic_setup($extra)
         "LUMA_TEST_CALENDAR_ADMIN_ENTID" => $idmap,
         "LUMA_TEST_LIVE" => "FALSE",
         "LUMA_TEST_EXPLAIN" => "FALSE",
-        "LUMA_APIKEY" => "NONE",
+        "LUMA_APIKEY" => "",
     ]);
 
     $idmap_resolved = Helpers::to_map(
@@ -135,12 +266,27 @@ function calendar_admin_basic_setup($extra)
 
     if ($env["LUMA_TEST_LIVE"] === "TRUE") {
         $merged_opts = Vs::merge([
+            // FIRST, so the generated fields below win: sdk-test-control.json's
+            // test.client.options adds to the live client, it does not redirect it.
+            Runner::live_client_options(),
             [
                 "apikey" => $env["LUMA_APIKEY"],
             ],
-            $extra ?? [],
+            // ismap, not a plain "?? []" default: an empty PHP array is a
+            // LIST, and a non-map later entry REPLACES the accumulated map in
+            // merge - so the no-extras call discarded live_client_options()
+            // and the apikey/server map above it.
+            Vs::ismap($extra) ? $extra : new \stdClass(),
         ]);
-        $client = new LumaSDK(Helpers::to_map($merged_opts));
+        // "?? []" because merge legitimately answers with a stdClass when every
+        // contributing entry is an EMPTY map - an SDK with no apikey and no
+        // server variables generates an empty middle entry, so that is the
+        // common case, not the edge one. to_map returns null for a non-array by
+        // design, and the constructor takes a non-nullable array, so without the
+        // fallback every such SDK died on "must be of type array, null given"
+        // the moment live mode was switched on. Offline mode never reaches this
+        // branch, which is why the offline suite stayed green.
+        $client = new LumaSDK(Helpers::to_map($merged_opts) ?? []);
     }
 
     $live = $env["LUMA_TEST_LIVE"] === "TRUE";

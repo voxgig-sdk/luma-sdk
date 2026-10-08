@@ -4,40 +4,46 @@ main: kit: entity: event_tag: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "color"
+  fields: {
+    color: {
+      h: "Color"
+      n: "color"
       op: {
         list: {
           req: true
           type: "`$STRING`"
         }
       }
-      req: false
-      type: "`$ANY`"
+      r: false
+      t: "`$ANY`"
     }
-    {
-      name: "id"
-      req: true
-      type: "`$STRING`"
+    id: {
+      h: "Id"
+      n: "id"
+      r: true
+      sh: "Tag ID, this usually starts with tag-"
+      t: "`$STRING`"
     }
-    {
-      name: "name"
+    name: {
+      h: "Name"
+      n: "name"
       op: {
         update: {
           req: false
           type: "`$STRING`"
         }
       }
-      req: true
-      type: "`$STRING`"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "tag_id"
-      req: true
-      type: "`$STRING`"
+    tag_id: {
+      h: "Tag Id"
+      n: "tag_id"
+      r: true
+      sh: "Tag ID, this usually starts with tag-"
+      t: "`$STRING`"
     }
-  ]
+  }
 
   id: {
     field: "id"
@@ -50,15 +56,36 @@ main: kit: entity: event_tag: {
       name: "create"
       points: [
         {
-          method: "POST"
-          orig: "/v1/calendars/event-tags/create"
-          parts: [
-            "v1"
-            "calendars"
-            "event-tags"
-            "create"
+          bf: [
+            "color"
+            "name"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/calendars/event-tags/create"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/calendars/event-tags/create"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "event-tags"
+            }
+            {
+              lit: "create"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -69,15 +96,32 @@ main: kit: entity: event_tag: {
       name: "list"
       points: [
         {
-          method: "GET"
-          orig: "/v1/calendars/event-tags/list"
-          parts: [
-            "v1"
-            "calendars"
-            "event-tags"
-            "list"
+          co: {
+            id: "GET /v1/calendars/event-tags/list"
+            source: "openapi3"
+            version: 2
+          }
+          m: "GET"
+          o: "/v1/calendars/event-tags/list"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "event-tags"
+            }
+            {
+              lit: "list"
+            }
           ]
-          transform: {
+          t: {
             req: "`reqdata`"
             res: "`body.entries`"
           }
@@ -88,15 +132,35 @@ main: kit: entity: event_tag: {
       name: "remove"
       points: [
         {
-          method: "POST"
-          orig: "/v1/calendars/event-tags/delete"
-          parts: [
-            "v1"
-            "calendars"
-            "event-tags"
-            "delete"
+          bf: [
+            "tag_id"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/calendars/event-tags/delete"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/calendars/event-tags/delete"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "event-tags"
+            }
+            {
+              lit: "delete"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -107,15 +171,37 @@ main: kit: entity: event_tag: {
       name: "update"
       points: [
         {
-          method: "POST"
-          orig: "/v1/calendars/event-tags/update"
-          parts: [
-            "v1"
-            "calendars"
-            "event-tags"
-            "update"
+          bf: [
+            "color"
+            "name"
+            "tag_id"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/calendars/event-tags/update"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/calendars/event-tags/update"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "event-tags"
+            }
+            {
+              lit: "update"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }

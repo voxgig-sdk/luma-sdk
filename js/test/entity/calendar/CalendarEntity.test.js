@@ -1,18 +1,22 @@
 
 const envlocal = __dirname + '/../../../.env.local'
-require('dotenv').config({ quiet: true, path: [envlocal] })
+require('../../utility').loadEnvLocal(envlocal)
 
 const Path = require('node:path')
 const Fs = require('node:fs')
 
-const { test, describe } = require('node:test')
+const { test, describe, afterEach } = require('node:test')
 const assert = require('node:assert')
+const { createLiveTransport } = require('../../live-runner')
+const { runLiveEntity } = require('../../live-entity')
 
 
 const { LumaSDK, BaseFeature, stdutil, config } = require('../../..')
 
 const {
   envOverride,
+  liveClientOptions,
+  liveDelay,
   makeCtrl,
   makeMatch,
   makeReqdata,
@@ -23,6 +27,10 @@ const {
 
 describe('CalendarEntity', async () => {
 
+  // Per-test live pacing. Delay is read from sdk-test-control.json's
+  // `test.live.delayMs`; only sleeps when LUMA_TEST_LIVE=TRUE.
+  afterEach(liveDelay('LUMA_TEST_LIVE'))
+
   test('instance', async () => {
     const testsdk = LumaSDK.test()
     const ent = testsdk.Calendar()
@@ -30,9 +38,25 @@ describe('CalendarEntity', async () => {
   })
 
 
-  test('basic', async () => {
+  test('validate', async (t) => {
+    if (null == config.feature?.validate) {
+      t.skip('feature not present in this SDK: validate')
+      return
+    }
+    const client = LumaSDK.test(undefined, { feature: { validate: { active: true } } })
+    await assert.rejects(client.Calendar().load({"calendar_id":1,"id":"x"}),
+      (err) => 'validate_failed' === err.code)
+  })
 
+
+
+  test('basic', async (t) => {
+
+    
     const setup = basicSetup()
+    if (setup.live) {
+      return runLiveEntity(setup, {"active":true,"alias":{"field":{}},"fields":{"avatar_url":{"a":true,"fo":"uri","h":"Avatar Url","n":"avatar_url","op":{"update":{"req":false,"type":"`$STRING`"}},"r":true,"sh":"Specify an image that has been uploaded to the Luma CDN.","t":["`$ONE`",["`$STRING`","`$NULL`"]],"key$":"avatar_url","index$":0},"calendar_id":{"a":true,"h":"Calendar Id","n":"calendar_id","r":true,"sh":"Calendar ID, this usually starts with cal-.","t":"`$STRING`","key$":"calendar_id","index$":1},"coordinate":{"a":true,"h":"Coordinate","n":"coordinate","r":true,"sh":"Latitude and longitude of the calendar's primary location (e.g.","t":"`$ANY`","key$":"coordinate","index$":2},"cover_image_url":{"a":true,"h":"Cover Image Url","n":"cover_image_url","r":true,"t":["`$ONE`",["`$STRING`","`$NULL`"]],"key$":"cover_image_url","index$":3},"description":{"a":true,"h":"Description","n":"description","op":{"update":{"req":false,"type":"`$STRING`"}},"r":true,"sh":"Short description of the calendar.","t":["`$ONE`",["`$STRING`","`$NULL`"]],"key$":"description","index$":4},"id":{"a":true,"h":"Id","n":"id","r":true,"t":"`$STRING`","key$":"id","index$":5},"instagram_handle":{"a":true,"h":"Instagram Handle","n":"instagram_handle","op":{"update":{"req":false,"type":["`$ONE`",["`$STRING`","`$NULL`"]]}},"r":true,"sh":"Instagram handle or profile URL (e.g.","t":["`$ONE`",["`$STRING`","`$NULL`"]],"key$":"instagram_handle","index$":6},"is_personal":{"a":true,"h":"Is Personal","n":"is_personal","r":true,"t":"`$BOOLEAN`","key$":"is_personal","index$":7},"launch_status":{"a":true,"h":"Launch Status","n":"launch_status","op":{"update":{"req":false,"type":"`$STRING`"}},"r":true,"sh":"Calendar status: launched means Active; coming-soon shows a placeholder page; archived stops new follows and visitor event submissions.","t":"`$STRING`","key$":"launch_status","index$":8},"linkedin_handle":{"a":true,"h":"Linkedin Handle","n":"linkedin_handle","op":{"update":{"req":false,"type":["`$ONE`",["`$STRING`","`$NULL`"]]}},"r":true,"sh":"LinkedIn path, e.g.","t":["`$ONE`",["`$STRING`","`$NULL`"]],"key$":"linkedin_handle","index$":9},"location":{"a":true,"h":"Location","n":"location","op":{"update":{"req":false,"type":"`$ANY`"}},"r":true,"sh":"City the calendar is based in (e.g.","t":"`$ANY`","key$":"location","index$":10},"name":{"a":true,"h":"Name","n":"name","op":{"update":{"req":false,"type":"`$STRING`"}},"r":true,"sh":"Name of the calendar.","t":"`$STRING`","key$":"name","index$":11},"slug":{"a":true,"h":"Slug","n":"slug","op":{"update":{"req":false,"type":"`$STRING`"}},"r":true,"sh":"URL slug for the calendar page (e.g.","t":["`$ONE`",["`$STRING`","`$NULL`"]],"key$":"slug","index$":12},"social_image_url":{"a":true,"h":"Social Image Url","n":"social_image_url","r":true,"t":["`$ONE`",["`$STRING`","`$NULL`"]],"key$":"social_image_url","index$":13},"tiktok_handle":{"a":true,"h":"Tiktok Handle","n":"tiktok_handle","op":{"update":{"req":false,"type":["`$ONE`",["`$STRING`","`$NULL`"]]}},"r":true,"sh":"TikTok handle or profile URL (e.g.","t":["`$ONE`",["`$STRING`","`$NULL`"]],"key$":"tiktok_handle","index$":14},"tint_color":{"a":true,"h":"Tint Color","n":"tint_color","op":{"update":{"req":false,"type":"`$STRING`"}},"r":true,"sh":"Tint color for the calendar in hex format (e.g.","t":"`$ANY`","key$":"tint_color","index$":15},"twitter_handle":{"a":true,"h":"Twitter Handle","n":"twitter_handle","op":{"update":{"req":false,"type":["`$ONE`",["`$STRING`","`$NULL`"]]}},"r":true,"sh":"X (Twitter) handle or profile URL (e.g.","t":["`$ONE`",["`$STRING`","`$NULL`"]],"key$":"twitter_handle","index$":16},"url":{"a":true,"h":"Url","n":"url","r":true,"t":"`$STRING`","key$":"url","index$":17},"website":{"a":true,"h":"Website","n":"website","op":{"update":{"req":false,"type":["`$ONE`",["`$STRING`","`$NULL`"]]}},"r":true,"sh":"Website URL.","t":["`$ONE`",["`$STRING`","`$NULL`"]],"key$":"website","index$":18},"youtube_handle":{"a":true,"h":"Youtube Handle","n":"youtube_handle","op":{"update":{"req":false,"type":["`$ONE`",["`$STRING`","`$NULL`"]]}},"r":true,"sh":"YouTube handle or channel URL (e.g.","t":["`$ONE`",["`$STRING`","`$NULL`"]],"key$":"youtube_handle","index$":19}},"id":{"field":"id","name":"id"},"name":"calendar","op":{"load":{"input":"data","name":"load","points":[{"a":true,"co":{"id":"GET /v1/calendars/get","source":"openapi3","version":2},"g":{},"k":"http","m":"GET","o":"/v1/calendars/get","q":{},"r":{},"rs":{"kind":"json","media":"application/json"},"s":[{"lit":"v1"},{"lit":"calendars"},{"lit":"get"}],"t":{"req":"`reqdata`","res":"`body`"},"index$":0}],"key$":"load"},"update":{"input":"data","name":"update","points":[{"a":true,"bf":["avatar_url","calendar_id","description","instagram_handle","launch_status","linkedin_handle","location","name","slug","tiktok_handle","tint_color","twitter_handle","website","youtube_handle"],"co":{"id":"POST /v1/calendars/update","source":"openapi3","version":2},"g":{},"k":"http","m":"POST","o":"/v1/calendars/update","q":{},"r":{},"rs":{"kind":"json","media":"application/json"},"s":[{"lit":"v1"},{"lit":"calendars"},{"lit":"update"}],"t":{"req":"`reqdata`","res":"`body`"},"index$":0}],"key$":"update"}},"relations":{"ancestors":[]},"key$":"calendar","name__orig":"calendar","Name":"Calendar","name_":"calendar","name-":"calendar","NAME":"CALENDAR","index$":0}, {"active":true,"entity":"calendar","key$":"BasicCalendarFlow","kind":"basic","name":"BasicCalendarFlow","param":{},"step":[{"a":true,"d":{},"i":{"ref":"calendar_ref01","srcdatavar":"calendar_ref01_data","suffix":"_up0","textfield":"calendar_id"},"m":{},"o":"update","s":[{"apply":"TextFieldMark","def":{"mark":"Mark01-calendar_ref01"}}],"v":[],"index$":0},{"a":true,"d":{},"i":{"ref":"calendar_ref01","srcdatavar":"calendar_ref01_data","suffix":"_dt0"},"m":{},"o":"load","s":[],"v":[{"apply":"TextFieldMark","def":{"mark":"Mark01-calendar_ref01"}}],"index$":1}]}, 'Calendar', {"GET /v1/calendars/get":{"protocol":"http","parameters":[]},"POST /v1/calendars/update":{"protocol":"http","requestBody":{"required":true,"content":{"application/json":{"schema":{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"calendar_id":{"type":"string","description":"Calendar ID, this usually starts with cal-.","key$":"calendar_id"},"name":{"description":"Name of the calendar.","type":"string","key$":"name"},"launch_status":{"type":"string","enum":["launched","coming-soon","archived"],"description":"Calendar status: launched means Active; coming-soon shows a placeholder page; archived stops new follows and visitor event submissions.","key$":"launch_status"},"slug":{"description":"URL slug for the calendar page (e.g. 'my-community' → lu.ma/my-community).","type":"string","key$":"slug"},"description":{"description":"Short description of the calendar.","type":"string","key$":"description"},"avatar_url":{"description":"Specify an image that has been uploaded to the Luma CDN.","type":"string","format":"uri","key$":"avatar_url"},"tint_color":{"description":"Tint color for the calendar in hex format (e.g. '#E3CBEF').","type":"string","key$":"tint_color"},"website":{"description":"Website URL. `https://` is added if missing.","type":["string","null"],"key$":"website"},"instagram_handle":{"description":"Instagram handle or profile URL (e.g. 'luma' or 'https://instagram.com/luma').","type":["string","null"],"key$":"instagram_handle"},"twitter_handle":{"description":"X (Twitter) handle or profile URL (e.g. '@luma' or 'https://x.com/luma').","type":["string","null"],"key$":"twitter_handle"},"youtube_handle":{"description":"YouTube handle or channel URL (e.g. '@luma' or 'https://youtube.com/@luma').","type":["string","null"],"key$":"youtube_handle"},"tiktok_handle":{"description":"TikTok handle or profile URL (e.g. '@luma' or 'https://tiktok.com/@luma').","type":["string","null"],"key$":"tiktok_handle"},"linkedin_handle":{"description":"LinkedIn company or profile URL (e.g. 'https://linkedin.com/company/luma').","type":["string","null"],"key$":"linkedin_handle"},"location":{"description":"City the calendar is based in. Use `{ type: 'lookup', query }` to search Google Maps for a city, or `{ type: 'google', place_id }` with a city's Google Places ID. The calendar's timezone and coordinate come from the city. Pass `null` to clear it.","anyOf":[{"oneOf":[{},{}]},{"type":"null"}],"key$":"location"}},"required":["calendar_id"],"index$":1}}}},"parameters":[]}}, { strict: LIVE_STRICT, t })
+    }
     const client = setup.client
     const struct = setup.struct
 
@@ -49,7 +73,7 @@ describe('CalendarEntity', async () => {
     const calendar_ref01_markdef_up0 = { name: 'calendar_id', value: 'Mark01-calendar_ref01_' + setup.now }
     calendar_ref01_data_up0 [calendar_ref01_markdef_up0.name] = calendar_ref01_markdef_up0.value
 
-    const calendar_ref01_resdata_up0 = await calendar_ref01_ent.update(calendar_ref01_data_up0)
+    const calendar_ref01_resdata_up0 = (await calendar_ref01_ent.update(calendar_ref01_data_up0)).data()
     assert(calendar_ref01_resdata_up0.id === calendar_ref01_data_up0.id)
 
     assert(calendar_ref01_resdata_up0[calendar_ref01_markdef_up0.name] === calendar_ref01_markdef_up0.value)
@@ -58,7 +82,7 @@ describe('CalendarEntity', async () => {
     // LOAD
     const calendar_ref01_match_dt0 = {}
     calendar_ref01_match_dt0.id = calendar_ref01_data.id
-    const calendar_ref01_data_dt0 = await calendar_ref01_ent.load(calendar_ref01_match_dt0)
+    const calendar_ref01_data_dt0 = (await calendar_ref01_ent.load(calendar_ref01_match_dt0)).data()
     assert(calendar_ref01_data_dt0.id === calendar_ref01_data.id)
 
 
@@ -66,6 +90,12 @@ describe('CalendarEntity', async () => {
 })
 
 
+
+// main.kit.test.live.strict is true (the default is true): a live
+// request that fails, or a live test missing an input it needs,
+// fails the test.
+// An account with no record for a test to read skips it either way.
+const LIVE_STRICT = true
 
 function basicSetup(extra) {
   // TODO: fix test def options
@@ -102,17 +132,32 @@ function basicSetup(extra) {
     'LUMA_TEST_CALENDAR_ENTID': idmap,
     'LUMA_TEST_LIVE': 'FALSE',
     'LUMA_TEST_EXPLAIN': 'FALSE',
-    'LUMA_APIKEY': 'NONE',
+    'LUMA_APIKEY': '',
   })
 
   idmap = env['LUMA_TEST_CALENDAR_ENTID']
 
-  if ('TRUE' === env.LUMA_TEST_LIVE) {
+  const live = 'TRUE' === env.LUMA_TEST_LIVE
+  const transport = createLiveTransport()
+  if (live) {
+    const rawIds = process.env['LUMA_TEST_CALENDAR_ENTID']
+    idmap = rawIds && rawIds.trim() ? JSON.parse(rawIds) : {}
+    if (!idmap || Array.isArray(idmap) || typeof idmap !== 'object') {
+      throw new Error('Live ENTID must be a JSON object')
+    }
     client = new LumaSDK(merge([
+      // FIRST, so the generated fields below win: sdk-test-control.json's
+      // test.client.options adds to the live client, it does not redirect it.
+      liveClientOptions(),
       {
         apikey: env.LUMA_APIKEY,
       },
-      extra
+      // 'extra || {}', not a bare 'extra': struct.merge returns UNDEFINED when
+      // the last entry is undefined, and basicSetup is normally called with no
+      // argument at all - so a bare 'extra' silently discarded the apikey and
+      // server values above and handed the SDK undefined.
+      extra || {},
+      { system: { fetch: transport.fetch } }
     ]))
   }
 
@@ -124,6 +169,8 @@ function basicSetup(extra) {
     struct,
     data: entityData,
     explain: 'TRUE' === env.LUMA_TEST_EXPLAIN,
+    live,
+    transport,
     now: Date.now(),
   }
 

@@ -19,7 +19,6 @@ import type {
   MembershipTierListMatch,
 } from '../LumaTypes'
 
-// TODO: needs Entity superclass
 class MembershipTierEntity extends LumaEntityBase<MembershipTier> {
 
   constructor(client: LumaSDK, entopts: any) {
@@ -37,14 +36,15 @@ class MembershipTierEntity extends LumaEntityBase<MembershipTier> {
 
 
 
-  async list(this: any, reqmatch?: MembershipTierListMatch, ctrl?: Control): Promise<MembershipTier[]> {
+  async list(this: any, reqmatch?: MembershipTierListMatch, ctrl?: Control): Promise<MembershipTierEntity[]> {
 
     const utility = this._utility
 
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -127,9 +127,15 @@ class MembershipTierEntity extends LumaEntityBase<MembershipTier> {
       return done(ctx)
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -138,11 +144,12 @@ class MembershipTierEntity extends LumaEntityBase<MembershipTier> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<MembershipTier[]> return stays clean under strict null checks.
+        // Promise<MembershipTierEntity[]> return stays clean under strict null checks.
         return undefined as any
       }
     }
   }
+
 
 
 

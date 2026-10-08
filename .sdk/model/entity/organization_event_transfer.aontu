@@ -4,18 +4,22 @@ main: kit: entity: organization_event_transfer: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "calendar_id"
-      req: true
-      type: "`$STRING`"
+  fields: {
+    calendar_id: {
+      h: "Calendar Id"
+      n: "calendar_id"
+      r: true
+      sh: "Destination calendar ID, this usually starts with cal-."
+      t: "`$STRING`"
     }
-    {
-      name: "event_id"
-      req: true
-      type: "`$STRING`"
+    event_id: {
+      h: "Event Id"
+      n: "event_id"
+      r: true
+      sh: "Event ID, this usually starts with evt-"
+      t: "`$STRING`"
     }
-  ]
+  }
 
   name: "organization_event_transfer"
   op: {
@@ -23,15 +27,36 @@ main: kit: entity: organization_event_transfer: {
       name: "create"
       points: [
         {
-          method: "POST"
-          orig: "/v1/organizations/events/transfer-calendar"
-          parts: [
-            "v1"
-            "organizations"
-            "events"
-            "transfer-calendar"
+          bf: [
+            "calendar_id"
+            "event_id"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/organizations/events/transfer-calendar"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/organizations/events/transfer-calendar"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "organizations"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "transfer-calendar"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }

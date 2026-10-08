@@ -7,23 +7,23 @@ main: kit: flow: BasicEventFlow:
   name: "BasicEventFlow",
   step: [
     {
-      input: {
+      i: {
         ref: "event_ref01"
       }
 
-      op: "create"
+      o: "create"
     }
 
     {
-      input: {
+      i: {
         ref: "event_ref01",
         srcdatavar: "event_ref01_data",
         suffix: "_up0",
-        textfield: "access"
+        textfield: "confirmation_email_md"
       }
 
-      op: "update",
-      spec: [
+      o: "update",
+      s: [
         {
           apply: "TextFieldMark",
           def: {
@@ -34,14 +34,14 @@ main: kit: flow: BasicEventFlow:
     }
 
     {
-      input: {
+      i: {
         ref: "event_ref01",
         srcdatavar: "event_ref01_data",
         suffix: "_dt0"
       }
 
-      op: "load",
-      valid: [
+      o: "load",
+      v: [
         {
           apply: "TextFieldMark",
           def: {
@@ -52,12 +52,12 @@ main: kit: flow: BasicEventFlow:
     }
 
     {
-      input: {
+      i: {
         ref: "event_ref01",
         suffix: "_rm0"
       }
 
-      op: "remove"
+      o: "remove"
     }
   ],
   "key$": "BasicEventFlow"

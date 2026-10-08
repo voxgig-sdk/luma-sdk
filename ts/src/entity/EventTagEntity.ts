@@ -22,7 +22,6 @@ import type {
   EventTagRemoveMatch,
 } from '../LumaTypes'
 
-// TODO: needs Entity superclass
 class EventTagEntity extends LumaEntityBase<EventTag> {
 
   constructor(client: LumaSDK, entopts: any) {
@@ -40,14 +39,15 @@ class EventTagEntity extends LumaEntityBase<EventTag> {
 
 
 
-  async list(this: any, reqmatch?: EventTagListMatch, ctrl?: Control): Promise<EventTag[]> {
+  async list(this: any, reqmatch?: EventTagListMatch, ctrl?: Control): Promise<EventTagEntity[]> {
 
     const utility = this._utility
 
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -130,9 +130,15 @@ class EventTagEntity extends LumaEntityBase<EventTag> {
       return done(ctx)
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -141,7 +147,7 @@ class EventTagEntity extends LumaEntityBase<EventTag> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<EventTag[]> return stays clean under strict null checks.
+        // Promise<EventTagEntity[]> return stays clean under strict null checks.
         return undefined as any
       }
     }
@@ -149,13 +155,14 @@ class EventTagEntity extends LumaEntityBase<EventTag> {
 
 
 
-  async create(this: any, reqdata?: EventTagCreateData, ctrl?: Control): Promise<EventTag> {
+  async create(this: any, reqdata?: EventTagCreateData, ctrl?: Control): Promise<EventTagEntity> {
 
     const utility = this._utility
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -235,12 +242,20 @@ class EventTagEntity extends LumaEntityBase<EventTag> {
         }
       }
 
-      return done(ctx)
+      const out = done(ctx)
+
+      return (ctx.result && ctx.result.ok) ? this : out
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -249,7 +264,7 @@ class EventTagEntity extends LumaEntityBase<EventTag> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<EventTag> return stays clean under strict null checks.
+        // Promise<EventTagEntity> return stays clean under strict null checks.
         return undefined as any
       }
     }
@@ -257,14 +272,15 @@ class EventTagEntity extends LumaEntityBase<EventTag> {
 
 
 
-  async update(this: any, reqdata?: EventTagUpdateData, ctrl?: Control): Promise<EventTag> {
+  async update(this: any, reqdata?: EventTagUpdateData, ctrl?: Control): Promise<EventTagEntity> {
 
     const utility = this._utility
 
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -349,12 +365,20 @@ class EventTagEntity extends LumaEntityBase<EventTag> {
         }
       }
 
-      return done(ctx)
+      const out = done(ctx)
+
+      return (ctx.result && ctx.result.ok) ? this : out
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -363,7 +387,7 @@ class EventTagEntity extends LumaEntityBase<EventTag> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<EventTag> return stays clean under strict null checks.
+        // Promise<EventTagEntity> return stays clean under strict null checks.
         return undefined as any
       }
     }
@@ -371,14 +395,18 @@ class EventTagEntity extends LumaEntityBase<EventTag> {
 
 
 
-  async remove(this: any, reqmatch?: EventTagRemoveMatch, ctrl?: Control): Promise<EventTag> {
+
+  async remove(
+    this: any, reqmatch?: EventTagRemoveMatch, ctrl?: Control,
+  ): Promise<EventTagEntity> {
 
     const utility = this._utility
 
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -463,12 +491,25 @@ class EventTagEntity extends LumaEntityBase<EventTag> {
         }
       }
 
-      return done(ctx)
+      const out = done(ctx)
+
+      if (ctx.result && ctx.result.ok) {
+        this.markDeleted()
+        return this
+      }
+
+      return out
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -477,7 +518,7 @@ class EventTagEntity extends LumaEntityBase<EventTag> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<EventTag> return stays clean under strict null checks.
+        // Promise<EventTagEntity> return stays clean under strict null checks.
         return undefined as any
       }
     }

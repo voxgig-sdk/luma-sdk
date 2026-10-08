@@ -25,7 +25,7 @@ class OrganizationAdminEntity extends LumaEntityBase {
   /**
    * @param {OrganizationAdminListMatch} [reqmatch]
    * @param {Object} [ctrl]
-   * @returns {Promise<OrganizationAdmin[]>}
+   * @returns {Promise<OrganizationAdminEntity[]>}
    */
   async list(reqmatch, ctrl) {
 
@@ -34,7 +34,8 @@ class OrganizationAdminEntity extends LumaEntityBase {
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -117,9 +118,15 @@ class OrganizationAdminEntity extends LumaEntityBase {
       return done(ctx)
     }
     catch (err) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -131,6 +138,7 @@ class OrganizationAdminEntity extends LumaEntityBase {
       }
     }
   }
+
 
 
 

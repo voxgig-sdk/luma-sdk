@@ -4,43 +4,70 @@ main: kit: entity: organization_admin: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "api_id"
-      req: true
-      type: "`$STRING`"
+  fields: {
+    api_id: {
+      de: true
+      h: "Api Id"
+      n: "api_id"
+      r: true
+      sh: "Use `id` instead."
+      t: "`$STRING`"
     }
-    {
-      name: "avatar_url"
-      req: true
-      type: "`$STRING`"
+    avatar_url: {
+      h: "Avatar Url"
+      n: "avatar_url"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "email"
-      req: true
-      type: "`$STRING`"
+    email: {
+      h: "Email"
+      n: "email"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "first_name"
-      req: true
-      type: "`$ANY`"
+    first_name: {
+      h: "First Name"
+      n: "first_name"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "id"
-      req: true
-      type: "`$STRING`"
+    id: {
+      h: "Id"
+      n: "id"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "last_name"
-      req: true
-      type: "`$ANY`"
+    last_name: {
+      h: "Last Name"
+      n: "last_name"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "name"
-      req: true
-      type: "`$STRING`"
+    name: {
+      h: "Name"
+      n: "name"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-  ]
+  }
 
   id: {
     field: "id"
@@ -53,15 +80,32 @@ main: kit: entity: organization_admin: {
       name: "list"
       points: [
         {
-          method: "GET"
-          orig: "/v1/organizations/admins/list"
-          parts: [
-            "v1"
-            "organizations"
-            "admins"
-            "list"
+          co: {
+            id: "GET /v1/organizations/admins/list"
+            source: "openapi3"
+            version: 2
+          }
+          m: "GET"
+          o: "/v1/organizations/admins/list"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "organizations"
+            }
+            {
+              lit: "admins"
+            }
+            {
+              lit: "list"
+            }
           ]
-          transform: {
+          t: {
             req: "`reqdata`"
             res: "`body.entries`"
           }

@@ -4,44 +4,77 @@ main: kit: entity: calendar_coupon: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "cents_off"
-      req: true
-      type: "`$ANY`"
+  fields: {
+    cents_off: {
+      h: "Cents Off"
+      n: "cents_off"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$NUMBER`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "code"
-      req: true
-      type: "`$STRING`"
+    code: {
+      h: "Code"
+      n: "code"
+      r: true
+      sh: "This code is case insensitive."
+      t: "`$STRING`"
     }
-    {
-      name: "currency"
-      req: true
-      type: "`$ANY`"
+    currency: {
+      h: "Currency"
+      n: "currency"
+      r: true
+      t: "`$ANY`"
     }
-    {
-      name: "discount"
-      req: true
-      type: "`$ANY`"
+    discount: {
+      h: "Discount"
+      n: "discount"
+      r: true
+      t: "`$ANY`"
+      union: {
+        branches: 2
+        count: 1
+        depth: 0
+      }
     }
-    {
-      name: "event_ticket_type_id"
-      req: false
-      type: "`$STRING`"
+    event_ticket_type_id: {
+      h: "Event Ticket Type Id"
+      n: "event_ticket_type_id"
+      r: false
+      sh: "The ticket type this coupon is restricted to, if any."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "id"
-      req: true
-      type: "`$STRING`"
+    id: {
+      h: "Id"
+      n: "id"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "percent_off"
-      req: true
-      type: "`$ANY`"
+    percent_off: {
+      h: "Percent Off"
+      n: "percent_off"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$NUMBER`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "remaining_count"
+    remaining_count: {
+      h: "Remaining Count"
+      n: "remaining_count"
       op: {
         create: {
           req: false
@@ -52,11 +85,13 @@ main: kit: entity: calendar_coupon: {
           type: "`$INTEGER`"
         }
       }
-      req: true
-      type: "`$INTEGER`"
+      r: true
+      sh: "Number of times the coupon can be used."
+      t: "`$INTEGER`"
     }
-    {
-      name: "valid_end_at"
+    valid_end_at: {
+      h: "Valid End At"
+      n: "valid_end_at"
       op: {
         create: {
           req: false
@@ -67,11 +102,12 @@ main: kit: entity: calendar_coupon: {
           type: "`$ANY`"
         }
       }
-      req: true
-      type: "`$ANY`"
+      r: true
+      t: "`$ANY`"
     }
-    {
-      name: "valid_start_at"
+    valid_start_at: {
+      h: "Valid Start At"
+      n: "valid_start_at"
       op: {
         create: {
           req: false
@@ -82,10 +118,10 @@ main: kit: entity: calendar_coupon: {
           type: "`$ANY`"
         }
       }
-      req: true
-      type: "`$ANY`"
+      r: true
+      t: "`$ANY`"
     }
-  ]
+  }
 
   id: {
     field: "id"
@@ -98,15 +134,39 @@ main: kit: entity: calendar_coupon: {
       name: "create"
       points: [
         {
-          method: "POST"
-          orig: "/v1/calendars/coupons/create"
-          parts: [
-            "v1"
-            "calendars"
-            "coupons"
-            "create"
+          bf: [
+            "code"
+            "discount"
+            "remaining_count"
+            "valid_end_at"
+            "valid_start_at"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/calendars/coupons/create"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/calendars/coupons/create"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "coupons"
+            }
+            {
+              lit: "create"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -117,39 +177,50 @@ main: kit: entity: calendar_coupon: {
       name: "list"
       points: [
         {
-          args: {
+          co: {
+            id: "GET /v1/calendars/coupons/list"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
             query: [
               {
-                kind: "query"
-                name: "pagination_cursor"
-                orig: "pagination_cursor"
-                reqd: false
-                type: "`$STRING`"
+                k: "query"
+                n: "pagination_cursor"
+                or: "pagination_cursor"
+                r: false
+                t: "`$STRING`"
               }
               {
-                kind: "query"
-                name: "pagination_limit"
-                orig: "pagination_limit"
-                reqd: false
-                type: "`$NUMBER`"
+                k: "query"
+                n: "pagination_limit"
+                or: "pagination_limit"
+                r: false
+                t: "`$NUMBER`"
               }
             ]
           }
-          method: "GET"
-          orig: "/v1/calendars/coupons/list"
-          parts: [
-            "v1"
-            "calendars"
-            "coupons"
-            "list"
-          ]
-          select: {
-            exist: [
-              "pagination_cursor"
-              "pagination_limit"
-            ]
+          m: "GET"
+          o: "/v1/calendars/coupons/list"
+          rs: {
+            kind: "json"
+            media: "application/json"
           }
-          transform: {
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "coupons"
+            }
+            {
+              lit: "list"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body.entries`"
           }
@@ -160,15 +231,38 @@ main: kit: entity: calendar_coupon: {
       name: "update"
       points: [
         {
-          method: "POST"
-          orig: "/v1/calendars/coupons/update"
-          parts: [
-            "v1"
-            "calendars"
-            "coupons"
-            "update"
+          bf: [
+            "code"
+            "remaining_count"
+            "valid_end_at"
+            "valid_start_at"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/calendars/coupons/update"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/calendars/coupons/update"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "coupons"
+            }
+            {
+              lit: "update"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }

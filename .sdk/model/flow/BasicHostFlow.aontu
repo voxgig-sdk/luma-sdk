@@ -7,23 +7,23 @@ main: kit: flow: BasicHostFlow:
   name: "BasicHostFlow",
   step: [
     {
-      input: {
+      i: {
         ref: "host_ref01"
       }
 
-      op: "create"
+      o: "create"
     }
 
     {
-      input: {
+      i: {
         ref: "host_ref01",
         srcdatavar: "host_ref01_data",
         suffix: "_up0",
         textfield: "email"
       }
 
-      op: "update",
-      spec: [
+      o: "update",
+      s: [
         {
           apply: "TextFieldMark",
           def: {
@@ -34,12 +34,12 @@ main: kit: flow: BasicHostFlow:
     }
 
     {
-      input: {
+      i: {
         ref: "host_ref01",
         suffix: "_rm0"
       }
 
-      op: "remove"
+      o: "remove"
     }
   ],
   "key$": "BasicHostFlow"

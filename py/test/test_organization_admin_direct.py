@@ -3,10 +3,22 @@
 import json
 import pytest
 
-from utility.voxgig_struct import voxgig_struct as vs
+from luma_sdk.utility.voxgig_struct import voxgig_struct as vs
 from luma_sdk import LumaSDK
-from core import helpers
+from luma_sdk.core import helpers
 from test import runner
+
+
+# main.kit.test.live.strict is true (the default is true): a live
+# request that fails, or a live test missing an input it needs,
+# fails the test.
+# An account with no record for a test to read skips it either way.
+LIVE_STRICT = True
+
+
+def _live_ok(result):
+    status = helpers.to_int(result.get("status"))
+    return result.get("err") is None and bool(result.get("ok")) and 200 <= status < 300
 
 
 class TestOrganizationAdminDirect:
@@ -18,31 +30,22 @@ class TestOrganizationAdminDirect:
         ])
         _skip, _reason = runner.is_control_skipped("direct", "direct-list-organization_admin", "live" if setup["live"] else "unit")
         if _skip:
-            # pytest already imported at module scope
             pytest.skip(_reason or "skipped via sdk-test-control.json")
             return
         client = setup["client"]
 
+        params = {}
 
         result = client.direct({
             "path": "v1/organizations/admins/list",
             "method": "GET",
-            "params": {},
+            "params": params,
         })
         if setup["live"]:
-            # Live mode is lenient: synthetic IDs frequently 4xx and the
-            # list-response shape varies wildly across public APIs. Skip
-            # rather than fail when the call doesn't return a usable list.
-            if result.get("err") is not None:
-                pytest.skip(f"list call failed (likely synthetic IDs against live API): {result.get('err')}")
-                return
-            if not result.get("ok"):
-                pytest.skip("list call not ok (likely synthetic IDs against live API)")
-                return
-            status = helpers.to_int(result["status"])
-            if status < 200 or status >= 300:
-                pytest.skip(f"expected 2xx status, got {status}")
-                return
+            if not _live_ok(result):
+                runner.live_miss(LIVE_STRICT, "Live list failed: " + runner.live_describe(result))
+            if runner.live_list(result.get("data")) is None:
+                runner.live_miss(LIVE_STRICT, "Live list returned no list: " + runner.live_describe(result))
         else:
             assert result["ok"] is True
             assert helpers.to_int(result["status"]) == 200
@@ -60,21 +63,25 @@ def _organization_admin_direct_setup(mockres):
     env = runner.env_override({
         "LUMA_TEST_ORGANIZATION_ADMIN_ENTID": {},
         "LUMA_TEST_LIVE": "FALSE",
-        "LUMA_APIKEY": "NONE",
+        "LUMA_APIKEY": "",
     })
 
     live = env.get("LUMA_TEST_LIVE") == "TRUE"
 
     if live:
-        merged_opts = {
+        # sdk-test-control.json's test.client.options seeds the live
+        # client; the generated fields below overwrite anything they name.
+        merged_opts = dict(runner.live_client_options())
+        merged_opts.update({
             "apikey": env.get("LUMA_APIKEY"),
-        }
+        })
         client = LumaSDK(merged_opts)
+        idmap = env.get("LUMA_TEST_ORGANIZATION_ADMIN_ENTID")
         return {
             "client": client,
             "calls": calls,
             "live": True,
-            "idmap": {},
+            "idmap": idmap if isinstance(idmap, dict) else {},
         }
 
     def mock_fetch(url, init):

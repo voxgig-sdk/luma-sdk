@@ -7,16 +7,16 @@ main: kit: flow: BasicCalendarEventFlow:
   name: "BasicCalendarEventFlow",
   step: [
     {
-      input: {
+      i: {
         ref: "calendar_event_ref01"
       }
 
-      op: "create"
+      o: "create"
     }
 
     {
-      op: "list",
-      valid: [
+      o: "list",
+      v: [
         {
           apply: "ItemExists",
           def: {
@@ -27,14 +27,14 @@ main: kit: flow: BasicCalendarEventFlow:
     }
 
     {
-      input: {
+      i: {
         ref: "calendar_event_ref01",
         srcdatavar: "calendar_event_ref01_data",
         suffix: "_dt0"
       }
 
-      op: "load",
-      valid: [
+      o: "load",
+      v: [
         {
           apply: "TextFieldMark",
           def: {

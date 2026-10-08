@@ -7,20 +7,20 @@ main: kit: flow: BasicEventTagAssignmentFlow:
   name: "BasicEventTagAssignmentFlow",
   step: [
     {
-      input: {
+      i: {
         ref: "event_tag_assignment_ref01"
       }
 
-      op: "create"
+      o: "create"
     }
 
     {
-      input: {
+      i: {
         ref: "event_tag_assignment_ref01",
         suffix: "_rm0"
       }
 
-      op: "remove"
+      o: "remove"
     }
   ],
   "key$": "BasicEventTagAssignmentFlow"

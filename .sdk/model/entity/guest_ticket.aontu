@@ -4,33 +4,69 @@ main: kit: entity: guest_ticket: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "event_id"
-      req: true
-      type: "`$STRING`"
+  fields: {
+    event_id: {
+      h: "Event Id"
+      n: "event_id"
+      r: true
+      sh: "Event ID, this usually starts with evt-"
+      t: "`$STRING`"
     }
-    {
-      name: "guest_id"
-      req: true
-      type: "`$STRING`"
+    guest_id: {
+      h: "Guest Id"
+      n: "guest_id"
+      r: true
+      sh: "Guest identifier — the guest ID (gst-), a ticket key, a guest key (g-), or the user's email."
+      t: "`$STRING`"
     }
-    {
-      name: "send_email"
-      req: false
-      type: "`$ANY`"
+    refunds: {
+      h: "Refunds"
+      n: "refunds"
+      r: true
+      sh: "Refunds issued for the removed tickets, one per ticket order."
+      t: "`$ARRAY`"
     }
-    {
-      name: "ticket_ids_to_remove"
-      req: false
-      type: "`$ARRAY`"
+    send_email: {
+      h: "Send Email"
+      n: "send_email"
+      r: false
+      sh: "Optional."
+      t: [
+        "`$ONE`"
+        [
+          "`$BOOLEAN`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "tickets_to_add"
-      req: false
-      type: "`$ARRAY`"
+    should_refund: {
+      h: "Should Refund"
+      n: "should_refund"
+      r: false
+      sh: "Optional."
+      t: [
+        "`$ONE`"
+        [
+          "`$BOOLEAN`"
+          "`$NULL`"
+        ]
+      ]
     }
-  ]
+    ticket_ids_to_remove: {
+      h: "Ticket Ids To Remove"
+      n: "ticket_ids_to_remove"
+      r: false
+      sh: "Existing ticket IDs to invalidate."
+      t: "`$ARRAY`"
+    }
+    tickets_to_add: {
+      h: "Tickets To Add"
+      n: "tickets_to_add"
+      r: false
+      sh: "Complimentary tickets to grant."
+      t: "`$ARRAY`"
+    }
+  }
 
   name: "guest_ticket"
   op: {
@@ -38,15 +74,40 @@ main: kit: entity: guest_ticket: {
       name: "update"
       points: [
         {
-          method: "POST"
-          orig: "/v1/events/guests/update-tickets"
-          parts: [
-            "v1"
-            "events"
-            "guests"
-            "update-tickets"
+          bf: [
+            "event_id"
+            "guest_id"
+            "send_email"
+            "should_refund"
+            "ticket_ids_to_remove"
+            "tickets_to_add"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/events/guests/update-tickets"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/events/guests/update-tickets"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "guests"
+            }
+            {
+              lit: "update-tickets"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }

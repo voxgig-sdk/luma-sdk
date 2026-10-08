@@ -3,7 +3,7 @@
     "contact": {
       "CONTACT00": {
         "avatar_url": "s8c",
-        "contact": [],
+        "contacts": [],
         "created_at": "s8e",
         "email": "s8f",
         "event_approved_count": 144,
@@ -13,13 +13,13 @@
         "last_name": "s94",
         "membership": "s95",
         "name": "s96",
-        "revenue_usd_cent": 151,
-        "tag": "s98",
+        "revenue_usd_cents": 151,
+        "tags": "s98",
         "user_id": "USER01"
       },
       "CONTACT01": {
         "avatar_url": "s118",
-        "contact": [],
+        "contacts": [],
         "created_at": "s11a",
         "email": "s11b",
         "event_approved_count": 284,
@@ -29,13 +29,13 @@
         "last_name": "s120",
         "membership": "s121",
         "name": "s122",
-        "revenue_usd_cent": 291,
-        "tag": "s124",
+        "revenue_usd_cents": 291,
+        "tags": "s124",
         "user_id": "USER01"
       },
       "CONTACT02": {
         "avatar_url": "s1a4",
-        "contact": [],
+        "contacts": [],
         "created_at": "s1a6",
         "email": "s1a7",
         "event_approved_count": 424,
@@ -45,8 +45,8 @@
         "last_name": "s1ac",
         "membership": "s1ad",
         "name": "s1ae",
-        "revenue_usd_cent": 431,
-        "tag": "s1b0",
+        "revenue_usd_cents": 431,
+        "tags": "s1b0",
         "user_id": "USER01"
       }
     }
@@ -55,7 +55,7 @@
     "contact": {
       "contact_ref01": {
         "avatar_url": "s230",
-        "contact": [],
+        "contacts": [],
         "created_at": "s232",
         "email": "s233",
         "event_approved_count": 564,
@@ -64,10 +64,27 @@
         "last_name": "s238",
         "membership": "s239",
         "name": "s23a",
-        "revenue_usd_cent": 571,
-        "tag": "s23c",
+        "revenue_usd_cents": 571,
+        "tags": "s23c",
         "user_id": "USER01"
       }
+    }
+  },
+  "requests": {
+    "POST /v1/calendars/contacts/import": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "GET /v1/calendars/contacts/list": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "POST /v1/calendars/contacts/remove": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
     }
   }
 }

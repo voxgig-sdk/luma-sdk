@@ -9,18 +9,6 @@ import (
 	sdk "github.com/voxgig-sdk/luma-sdk/go"
 )
 
-// registerSDKWords installs three native boru words bound to the SDK:
-// list / load / update. Each is declared with two overloads matching
-// the signature  [query?:(Node or Scalar) entity:atom]:
-//
-//   [entity:Atom]            — no query (e.g. `list book`)
-//   [query:Any entity:Atom]  — query is any Node or Scalar (e.g.
-//                              `load {id:1} book`, `load 1 book`)
-//
-// The entity slot is /q-quoted so a bareword `book` parses as the
-// Atom "book" rather than dispatching as an undefined word. Both
-// overloads are all-forward (BarrierAllForward), so args are collected
-// from the tokens following the word.
 func registerSDKWords(r *eng.Registry, client *sdk.LumaSDK) {
 	for _, op := range []string{"list", "load", "update"} {
 		op := op
@@ -111,10 +99,14 @@ func entityFor(client *sdk.LumaSDK, name string) (sdk.LumaEntity, error) {
 		return client.ContactTag(nil), nil
 	case "contact_tag_assignment":
 		return client.ContactTagAssignment(nil), nil
+	case "cover_image":
+		return client.CoverImage(nil), nil
 	case "entity_lookup":
 		return client.EntityLookup(nil), nil
 	case "event":
 		return client.Event(nil), nil
+	case "event_blast":
+		return client.EventBlast(nil), nil
 	case "event_cancel_request":
 		return client.EventCancelRequest(nil), nil
 	case "event_coupon":
@@ -145,6 +137,8 @@ func entityFor(client *sdk.LumaSDK, name string) (sdk.LumaEntity, error) {
 		return client.OrganizationEvent(nil), nil
 	case "organization_event_transfer":
 		return client.OrganizationEventTransfer(nil), nil
+	case "place":
+		return client.Place(nil), nil
 	case "ticket_type":
 		return client.TicketType(nil), nil
 	case "user":

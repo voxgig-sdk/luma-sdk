@@ -6,12 +6,38 @@ import time
 
 import pytest
 
-from utility.voxgig_struct import voxgig_struct as vs
+from luma_sdk.utility.voxgig_struct import voxgig_struct as vs
 from luma_sdk import LumaSDK
-from core import helpers
+from luma_sdk.core import helpers
+from luma_sdk.config import shared_config
+from luma_sdk.feature.base_feature import LumaBaseFeature
 
 _TEST_DIR = os.path.dirname(os.path.abspath(__file__))
 from test import runner
+
+
+class _FailHook(LumaBaseFeature):
+    def __init__(self):
+        super().__init__()
+        self.name = "failhook"
+        self.unexpected = 0
+
+    def init(self, ctx, options):
+        pass
+
+    def PreSpec(self, ctx):
+        raise RuntimeError("webhook hook failed")
+
+    def PreUnexpected(self, ctx):
+        self.unexpected += 1
+
+
+
+# main.kit.test.live.strict is true (the default is true): a live
+# request that fails, or a live test missing an input it needs,
+# fails the test.
+# An account with no record for a test to read skips it either way.
+LIVE_STRICT = True
 
 
 class TestWebhookEntity:
@@ -42,8 +68,8 @@ class TestWebhookEntity:
         assert len(seen) == 3
 
         # Inbound: streaming active -> yields each item from the feature.
-        from config import make_config
-        cfg = make_config()
+        from luma_sdk.config import shared_config
+        cfg = shared_config()
         if isinstance(cfg.get("feature"), dict) and "streaming" in cfg["feature"]:
             sdk = LumaSDK.test(
                 seed, {"feature": {"streaming": {"active": True}}})
@@ -54,6 +80,48 @@ class TestWebhookEntity:
                 else:
                     got.append(item)
             assert len(got) == 3
+
+    def test_should_report_a_failed_stream(self):
+        offline = {"net": {"offline": True}}
+        with pytest.raises(Exception, match="offline"):
+            list(LumaSDK.test(offline, None).Webhook(None).stream("list", None, None))
+
+        quiet = {"ctrl": {"throw": False}}
+        list(LumaSDK.test(offline, None).Webhook(None).stream("list", None, quiet))
+
+        if "rbac" in (shared_config().get("feature") or {}):
+            denied = LumaSDK.test(
+                None, {"feature": {"rbac": {"active": True, "deny": True}}})
+            with pytest.raises(Exception) as err:
+                list(denied.Webhook(None).stream("list", None, None))
+            assert "rbac_denied" == getattr(err.value, "code", None)
+
+    def test_should_leave_the_callers_ctrl(self):
+        explain = {}
+        ctrl = {"explain": explain}
+        list(LumaSDK.test(None, None).Webhook(None).stream("list", None, {"ctrl": ctrl}))
+        assert ["explain"] == list(ctrl.keys())
+        assert explain is ctrl["explain"] and 0 < len(explain)
+
+    def test_should_fire_pre_unexpected(self):
+        hook = _FailHook()
+        client = LumaSDK({"feature": {"test": {"active": True}}, "extend": [hook]})
+        with pytest.raises(Exception, match="hook failed"):
+            client.Webhook(None).list(None, None)
+        assert 0 < hook.unexpected
+
+        fired = hook.unexpected
+        assert client.Webhook(None).list(None, {"throw": False}) is None
+        assert fired < hook.unexpected
+
+    def test_should_refuse_an_invalid_request(self):
+        if "validate" not in (shared_config().get("feature") or {}):
+            pytest.skip("feature not present in this SDK: validate")
+        client = LumaSDK.test(
+            None, {"feature": {"validate": {"active": True}}})
+        with pytest.raises(Exception) as err:
+            client.Webhook(None).list({"pagination_cursor": 1}, None)
+        assert "validate_failed" == getattr(err.value, "code", None)
 
     def test_should_run_basic_flow(self):
         setup = _webhook_basic_setup(None)
@@ -66,11 +134,6 @@ class TestWebhookEntity:
             if _skip:
                 pytest.skip(_reason or "skipped via sdk-test-control.json")
                 return
-        # The basic flow consumes synthetic IDs from the fixture. In live mode
-        # without an *_ENTID env override, those IDs hit the live API and 4xx.
-        if setup.get("synthetic_only"):
-            pytest.skip("live entity test uses synthetic IDs from fixture — "
-                        "set LUMA_TEST_WEBHOOK_ENTID JSON to run live")
         client = setup["client"]
 
         # CREATE
@@ -78,7 +141,7 @@ class TestWebhookEntity:
         webhook_ref01_data = helpers.to_map(vs.getprop(
             vs.getpath(setup["data"], "new.webhook"), "webhook_ref01"))
 
-        webhook_ref01_data = helpers.to_map(webhook_ref01_ent.create(webhook_ref01_data, None))
+        webhook_ref01_data = helpers.to_map(runner.entity_data(webhook_ref01_ent.create(webhook_ref01_data, None)))
         assert webhook_ref01_data is not None
         assert webhook_ref01_data["id"] is not None
 
@@ -102,7 +165,7 @@ class TestWebhookEntity:
         webhook_ref01_markdef_up0_value = "Mark01-webhook_ref01_" + str(setup["now"])
         webhook_ref01_data_up0_up[webhook_ref01_markdef_up0_name] = webhook_ref01_markdef_up0_value
 
-        webhook_ref01_resdata_up0 = helpers.to_map(webhook_ref01_ent.update(webhook_ref01_data_up0_up, None))
+        webhook_ref01_resdata_up0 = helpers.to_map(runner.entity_data(webhook_ref01_ent.update(webhook_ref01_data_up0_up, None)))
         assert webhook_ref01_resdata_up0 is not None
         assert webhook_ref01_resdata_up0["id"] == webhook_ref01_data_up0_up["id"]
         assert webhook_ref01_resdata_up0[webhook_ref01_markdef_up0_name] == webhook_ref01_markdef_up0_value
@@ -112,7 +175,7 @@ class TestWebhookEntity:
             "id": webhook_ref01_data["id"],
         }
         webhook_ref01_data_dt0_loaded = webhook_ref01_ent.load(webhook_ref01_match_dt0, None)
-        webhook_ref01_data_dt0_load_result = helpers.to_map(webhook_ref01_data_dt0_loaded)
+        webhook_ref01_data_dt0_load_result = helpers.to_map(runner.entity_data(webhook_ref01_data_dt0_loaded))
         assert webhook_ref01_data_dt0_load_result is not None
         assert webhook_ref01_data_dt0_load_result["id"] == webhook_ref01_data["id"]
 
@@ -139,7 +202,7 @@ def _webhook_basic_setup(extra):
     runner.load_env_local()
 
     entity_data_file = os.path.join(_TEST_DIR, "../../.sdk/test/entity/webhook/WebhookTestData.json")
-    with open(entity_data_file, "r") as f:
+    with open(entity_data_file, "r", encoding="utf-8") as f:
         entity_data_source = f.read()
 
     entity_data = json.loads(entity_data_source)
@@ -160,9 +223,8 @@ def _webhook_basic_setup(extra):
         }
     )
 
-    # Detect ENTID env override before envOverride consumes it. When live
-    # mode is on without a real override, the basic test runs against synthetic
-    # IDs from the fixture and 4xx's. We surface this so the test can skip.
+    # Whether *_ENTID supplied the idmap, read before env_override consumes
+    # it: without it, the ids a live flow binds are the fixture's synthetic ones.
     _entid_env_raw = os.environ.get(
         "LUMA_TEST_WEBHOOK_ENTID")
     _idmap_overridden = _entid_env_raw is not None and _entid_env_raw.strip().startswith("{")
@@ -171,7 +233,7 @@ def _webhook_basic_setup(extra):
         "LUMA_TEST_WEBHOOK_ENTID": idmap,
         "LUMA_TEST_LIVE": "FALSE",
         "LUMA_TEST_EXPLAIN": "FALSE",
-        "LUMA_APIKEY": "NONE",
+        "LUMA_APIKEY": "",
     })
 
     idmap_resolved = helpers.to_map(
@@ -181,6 +243,10 @@ def _webhook_basic_setup(extra):
 
     if env.get("LUMA_TEST_LIVE") == "TRUE":
         merged_opts = vs.merge([
+            # FIRST, so the generated fields below win: sdk-test-control.json's
+            # test.client.options adds to the live client, it does not
+            # redirect it.
+            runner.live_client_options(),
             {
                 "apikey": env.get("LUMA_APIKEY"),
             },

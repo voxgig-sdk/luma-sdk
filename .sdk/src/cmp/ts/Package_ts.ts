@@ -11,6 +11,13 @@ import {
   repoInfo,
   PUBLISHER,
   PUBLISHER_URL,
+  packageVersion,
+  authorInfo,
+  targetFeatures, envName,
+  hasLiveScenarios,
+  npmScriptRm,
+  npmScriptEnv,
+  npmScriptTestSome,
 } from '@voxgig/sdkgen'
 
 
@@ -28,19 +35,24 @@ const Package = cmp(async function Package(props: any) {
 
   const model: Model = ctx$.model
 
-  const feature = getModelPath(model, `main.${KIT}.feature`)
+  // WHO WROTE THIS PACKAGE. Per target, falling back to the model-wide value
+  // and then to the publisher — so a manifest cannot go on naming Voxgig
+  // while the model names someone else, which is exactly what the hardcoded
+  // constant here did.
+  const author = authorInfo(model, target.name)
+
+  // Gated by applicability: a feature that does not apply to this
+  // target must not inject its deps into the generated manifest.
+  const feature = targetFeatures(model, target)
 
   const only = (kind: string, deps: any) =>
     omap(deps, ([k, v]: any) => [v.active && kind === v.kind ? k : undefined, v.version])
 
-  // merge target and feature deps, by kind
   const deps =
     each(feature, (feature: any) =>
       omap(feature.deps?.[target.name], ([k, v]: any) =>
         [v.active ? k : undefined, v]))
 
-      // TODO: sort by version; rules for version choice?
-      // TODO: non-node dep kinds
       .reduce((a: any, deps: any) => (each(deps, (dep: any) =>
         a[dep.kind][dep.key$] = dep.version), a),
         {
@@ -53,8 +65,8 @@ const Package = cmp(async function Package(props: any) {
   const { repoUrl, issuesUrl } = repoInfo(model)
 
   const pkg = {
-    name: packageName(model, 'npm'),
-    version: `0.0.1`,
+    name: packageName(model, target.name),
+    version: packageVersion(model, target.name),
     description: pkgDescription(model, target.name),
     keywords: keywords(model),
     homepage: `${repoUrl}#readme`,
@@ -63,36 +75,41 @@ const Package = cmp(async function Package(props: any) {
     main: `dist/${SdkName}SDK.js`,
     type: 'commonjs',
     types: `dist/${SdkName}SDK.d.ts`,
-    scripts: {
-      'test': 'node --enable-source-maps --test-concurrency=1 --test \'dist-test/**/*.test.js\'',
-      'test-some': 'node --enable-source-maps --experimental-test-isolation=none ' +
-        '--test-name-pattern=\"$TEST_PATTERN\" --test \'dist-test/**/*.test.js\'',
-      'test-utility': 'node --enable-source-maps --test test/utility/*.test.ts',
 
-      // Coverage gate. Runs the same suite with V8 coverage (no source-maps,
-      // so figures reflect true executed statements) over the SDK source
-      // only (test files excluded) and fails when coverage drops below the
-      // floor — protecting the runtime, utilities and features from silent
-      // regressions. Thresholds are a conservative floor (well under a
-      // healthy SDK's ~92% lines) so they hold across API shapes; raise them
-      // for a stricter local policy.
+    files: ['dist', '!dist/**/*.tsbuildinfo', 'src', 'README.md', 'REFERENCE.md'],
+    scripts: {
+      ...(hasLiveScenarios(model) ? {
+        'test:live': 'npm run build && node ' +
+          npmScriptEnv(envName(model) + '_TEST_LIVE', 'TRUE') + ' --test dist-test/live.test.js',
+      } : {}),
+
+      'pretest': 'npm run build',
+      'test': 'node --enable-source-maps --test-concurrency=1 --test "dist-test/**/*.test.js"',
+      'test-some': npmScriptTestSome(
+        ['--enable-source-maps', '--experimental-test-isolation=none'], 'dist-test/**/*.test.js'),
+      'pretest-utility': 'npm run build',
+      'test-utility': 'node --enable-source-maps --test "dist-test/utility/*.test.js"',
+
+      'pretest-coverage': 'npm run build',
       'test-coverage': 'node --test-concurrency=1 --experimental-test-coverage ' +
-        '--test-coverage-exclude=\'**/dist-test/**\' ' +
+        '--test-coverage-exclude="**/dist-test/**" ' +
         '--test-coverage-lines=85 --test-coverage-branches=68 --test-coverage-functions=88 ' +
-        '--test \'dist-test/**/*.test.js\'',
+        '--test "dist-test/**/*.test.js"',
 
       "watch": "tsc --build src test -w",
       // Prune compiled output before building: `tsc --build` is incremental and
       // never deletes .js for a removed source, so entity tests that the model
       // folds away would otherwise keep running from stale dist-test/ and fail.
-      "build": "rm -rf dist dist-test && tsc --build src test",
-      "clean": "rm -rf node_modules yarn.lock package-lock.json dist dist-test",
+      "build": npmScriptRm(['dist', 'dist-test']) + ' && tsc --build src test',
+      "clean": npmScriptRm(['node_modules', 'yarn.lock', 'package-lock.json', 'dist', 'dist-test']),
       "reset": "npm run clean && npm i && npm run build && npm test",
     },
-    author: { name: PUBLISHER, url: PUBLISHER_URL },
+    author,
 
-    // TODO: needs to be config
     license: 'MIT',
+
+    // node:module strips the README examples' types under TypeScript 7.
+    engines: { node: '>=22.13' },
 
     dependencies: deps.prod,
     peerDependencies: deps.peer,
@@ -100,7 +117,7 @@ const Package = cmp(async function Package(props: any) {
   }
 
   File({ name: 'package.json' }, () => {
-    Content(JSON.stringify(pkg, null, 2))
+    Content(JSON.stringify(pkg, null, 2) + '\n')
   })
 })
 

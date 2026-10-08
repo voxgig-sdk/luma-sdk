@@ -7,11 +7,11 @@ main: kit: flow: BasicContactBlockFlow:
   name: "BasicContactBlockFlow",
   step: [
     {
-      input: {
+      i: {
         ref: "contact_block_ref01"
       }
 
-      op: "create"
+      o: "create"
     }
   ],
   "key$": "BasicContactBlockFlow"

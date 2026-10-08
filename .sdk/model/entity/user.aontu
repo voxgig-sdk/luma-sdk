@@ -4,38 +4,62 @@ main: kit: entity: user: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "avatar_url"
-      req: true
-      type: "`$STRING`"
+  fields: {
+    avatar_url: {
+      h: "Avatar Url"
+      n: "avatar_url"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "email"
-      req: true
-      type: "`$STRING`"
+    email: {
+      h: "Email"
+      n: "email"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "first_name"
-      req: true
-      type: "`$ANY`"
+    first_name: {
+      h: "First Name"
+      n: "first_name"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "id"
-      req: true
-      type: "`$STRING`"
+    id: {
+      h: "Id"
+      n: "id"
+      r: true
+      t: "`$STRING`"
     }
-    {
-      name: "last_name"
-      req: true
-      type: "`$ANY`"
+    last_name: {
+      h: "Last Name"
+      n: "last_name"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-    {
-      name: "name"
-      req: true
-      type: "`$STRING`"
+    name: {
+      h: "Name"
+      n: "name"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
     }
-  ]
+  }
 
   id: {
     field: "id"
@@ -48,14 +72,29 @@ main: kit: entity: user: {
       name: "load"
       points: [
         {
-          method: "GET"
-          orig: "/v1/users/get-self"
-          parts: [
-            "v1"
-            "users"
-            "get-self"
+          co: {
+            id: "GET /v1/users/get-self"
+            source: "openapi3"
+            version: 2
+          }
+          m: "GET"
+          o: "/v1/users/get-self"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "users"
+            }
+            {
+              lit: "get-self"
+            }
           ]
-          transform: {
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }

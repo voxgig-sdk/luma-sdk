@@ -1,0 +1,41 @@
+{
+  "existing": {
+    "place": {
+      "PLACE00": {
+        "coordinate": "s28",
+        "full_address": "s29",
+        "name": "s2a",
+        "place_id": "PLACE01"
+      },
+      "PLACE01": {
+        "coordinate": "s50",
+        "full_address": "s51",
+        "name": "s52",
+        "place_id": "PLACE01"
+      },
+      "PLACE02": {
+        "coordinate": "s78",
+        "full_address": "s79",
+        "name": "s7a",
+        "place_id": "PLACE01"
+      }
+    }
+  },
+  "new": {
+    "place": {
+      "place_ref01": {
+        "coordinate": "sa0",
+        "full_address": "sa1",
+        "name": "sa2",
+        "place_id": "PLACE01"
+      }
+    }
+  },
+  "requests": {
+    "GET /v1/places/search": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
+  }
+}

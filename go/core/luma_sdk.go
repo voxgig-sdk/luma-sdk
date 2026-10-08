@@ -1,7 +1,9 @@
 package core
 
 import (
+	"encoding/json"
 	"fmt"
+	"strings"
 
 	vs "github.com/voxgig-sdk/luma-sdk/go/utility/struct"
 )
@@ -22,7 +24,7 @@ func NewLumaSDK(options map[string]any) *LumaSDK {
 
 	sdk.utility = NewUtility()
 
-	config := MakeConfig()
+	config := SharedConfig()
 
 	sdk.rootctx = sdk.utility.MakeContext(map[string]any{
 		"client":  sdk,
@@ -34,7 +36,7 @@ func NewLumaSDK(options map[string]any) *LumaSDK {
 
 	sdk.options = sdk.utility.MakeOptions(sdk.rootctx)
 
-	if vs.GetPath([]any{"feature", "test", "active"}, sdk.options) == true {
+	if vs.GetPath(sdk.options, []any{"feature", "test", "active"}) == true {
 		sdk.Mode = "test"
 	}
 
@@ -47,7 +49,7 @@ func NewLumaSDK(options map[string]any) *LumaSDK {
 	// must be added before them to sit at the base of the chain.
 	featureOpts := ToMapAny(vs.GetProp(sdk.options, "feature"))
 	if featureOpts != nil {
-		if fo, ok := vs.GetPath([]any{"__derived__", "featureorder"}, sdk.options).([]any); ok {
+		if fo, ok := vs.GetPath(sdk.options, []any{"__derived__", "featureorder"}).([]any); ok {
 			for _, n := range fo {
 				fname, _ := n.(string)
 				fopts := ToMapAny(featureOpts[fname])
@@ -81,6 +83,22 @@ func NewLumaSDK(options map[string]any) *LumaSDK {
 	sdk.utility.FeatureHook(sdk.rootctx, "PostConstruct")
 
 	return sdk
+}
+
+// The client holds the credential in its options, so a print or a JSON dump
+// carries the name alone. Value receivers: a dereferenced client prints the
+// same way.
+func (sdk LumaSDK) String() string {
+	return "Luma " + vs.Jsonify(map[string]any{"name": "Luma"},
+		map[string]any{"indent": 0})
+}
+
+func (sdk LumaSDK) GoString() string {
+	return sdk.String()
+}
+
+func (sdk LumaSDK) MarshalJSON() ([]byte, error) {
+	return json.Marshal(map[string]any{"name": "Luma"})
 }
 
 func (sdk *LumaSDK) OptionsMap() map[string]any {
@@ -128,6 +146,14 @@ func (sdk *LumaSDK) Prepare(fetchargs map[string]any) (map[string]any, error) {
 	if method == "" {
 		method = "GET"
 	}
+	method = strings.ToUpper(method)
+
+	allowMethodVal := vs.GetPath(options, []any{"allow", "method"})
+	if !Allowed(allowMethodVal, method) {
+		allowMethod, _ := allowMethodVal.(string)
+		return nil, ctx.MakeError("spec_method_allow",
+			"Method \""+method+"\" not allowed by SDK option allow.method value: \""+allowMethod+"\"")
+	}
 
 	params := ToMapAny(vs.GetProp(fetchargs, "params"))
 	if params == nil {
@@ -174,12 +200,41 @@ func (sdk *LumaSDK) Prepare(fetchargs map[string]any) (map[string]any, error) {
 	return utility.MakeFetchDef(ctx)
 }
 
+// Raw endpoint access is operator-controllable, like every entity op.
+// Blocking it means denying BOTH the 'direct' and 'graphql' tokens, since
+// either one reaches the same endpoint.
 func (sdk *LumaSDK) Direct(fetchargs map[string]any) (map[string]any, error) {
+	if !sdk.opAllowed("direct") {
+		return sdk.opDenied("direct"), nil
+	}
+
+	return sdk.rawRequest(fetchargs)
+}
+
+// Is this raw-access op permitted by the SDK's allow.op option?
+func (sdk *LumaSDK) opAllowed(op string) bool {
+	return Allowed(vs.GetPath(sdk.options, []any{"allow", "op"}), op)
+}
+
+func (sdk *LumaSDK) opDenied(op string) map[string]any {
+	allowOp, _ := vs.GetPath(sdk.options, []any{"allow", "op"}).(string)
+	return map[string]any{
+		"ok": false,
+		"err": fmt.Errorf("LumaSDK: %s: operation not allowed by"+
+			" SDK option allow.op value: \"%s\"", op, allowOp),
+	}
+}
+
+// Ungated request path shared by Direct and Graphql, each of which checks
+// its own allow.op token first. Unexported, rather than a flag on fetchargs:
+// a caller-supplied marker would let anyone opt straight back out of the
+// gate by passing it.
+func (sdk *LumaSDK) rawRequest(fetchargs map[string]any) (map[string]any, error) {
 	utility := sdk.utility
 
 	fetchdef, err := sdk.Prepare(fetchargs)
 	if err != nil {
-		return map[string]any{"ok": false, "err": err}, nil
+		return map[string]any{"ok": false, "err": sdk.cleanErr(sdk.rootctx, err)}, nil
 	}
 
 	if fetchargs == nil {
@@ -205,7 +260,7 @@ func (sdk *LumaSDK) Direct(fetchargs map[string]any) (map[string]any, error) {
 	fetched, fetchErr := utility.Fetcher(ctx, url, fetchdef)
 
 	if fetchErr != nil {
-		return map[string]any{"ok": false, "err": fetchErr}, nil
+		return map[string]any{"ok": false, "err": sdk.cleanErr(ctx, fetchErr)}, nil
 	}
 
 	if fetched == nil {
@@ -230,24 +285,90 @@ func (sdk *LumaSDK) Direct(fetchargs map[string]any) (map[string]any, error) {
 		noBody := status == 204 || status == 304 || contentLength == "0"
 
 		var jsonData any
+		var bodyErr error
 		if !noBody {
 			if jf := vs.GetProp(fm, "json"); jf != nil {
 				if f, ok := jf.(func() any); ok {
-					// f() returns nil on parse error in our fetcher.
 					jsonData = f()
 				}
 			}
+			if unreadable, _ := vs.GetProp(fm, "unreadable").(bool); unreadable {
+				var failed error
+				if status < 200 || status >= 300 {
+					failed = ctx.MakeError("request_status",
+						fmt.Sprintf("request: %d: %v", status, vs.GetProp(fm, "statusText")))
+				}
+				bodyErr = UnreadableBody(ctx, status, headers, vs.GetProp(fm, "body"),
+					fetchdef["headers"], failed)
+			}
 		}
 
-		return map[string]any{
-			"ok":      status >= 200 && status < 300,
+		out := map[string]any{
+			"ok":      bodyErr == nil && status >= 200 && status < 300,
 			"status":  status,
 			"headers": headers,
 			"data":    jsonData,
-		}, nil
+		}
+		if bodyErr != nil {
+			out["err"] = sdk.cleanErr(ctx, bodyErr)
+		}
+		return out, nil
 	}
 
 	return map[string]any{"ok": false, "err": ctx.MakeError("direct_invalid", "invalid response type")}, nil
+}
+
+// A raw request returns its error rather than passing it through MakeError.
+func (sdk *LumaSDK) cleanErr(ctx *Context, err error) error {
+	if cleaned, ok := sdk.utility.Clean(ctx, err).(error); ok {
+		return cleaned
+	}
+	return err
+}
+
+func (sdk *LumaSDK) Graphql(
+	query string, variables map[string]any, ctrl map[string]any,
+) (map[string]any, error) {
+	if !sdk.opAllowed("graphql") {
+		return sdk.opDenied("graphql"), nil
+	}
+
+	if variables == nil {
+		variables = map[string]any{}
+	}
+	if ctrl == nil {
+		ctrl = map[string]any{}
+	}
+
+	res, err := sdk.rawRequest(map[string]any{
+		"method":  "POST",
+		"headers": map[string]any{"content-type": "application/json"},
+		"body":    map[string]any{"query": query, "variables": variables},
+		"ctrl":    ctrl,
+	})
+
+	if err != nil {
+		return res, err
+	}
+
+	// Errors are read BEFORE any status check: a GraphQL parse or validation
+	// failure comes back as HTTP 400 carrying the standard { errors: [...] }
+	// body, and the raw path represents a non-2xx as ok:false with no err —
+	// so returning early on status would discard the server's own
+	// diagnostics, which are the only useful part of that response.
+	errors, _ := vs.GetPath(res, []any{"data", "errors"}).([]any)
+
+	if 0 < len(errors) {
+		msg, _ := vs.GetProp(errors[0], "message").(string)
+		if msg == "" {
+			msg = "graphql error"
+		}
+		res["ok"] = false
+		res["err"] = fmt.Errorf("LumaSDK: graphql: %s", msg)
+		res["graphql"] = errors
+	}
+
+	return res, nil
 }
 
 
@@ -339,6 +460,14 @@ func (sdk *LumaSDK) ContactTagAssignment(data map[string]any) LumaEntity {
 }
 
 
+// CoverImage returns a CoverImage entity bound to this client.
+// Idiomatic usage: client.CoverImage(nil).List(nil, nil) or
+// client.CoverImage(nil).Load(map[string]any{"id": ...}, nil).
+func (sdk *LumaSDK) CoverImage(data map[string]any) LumaEntity {
+	return NewCoverImageEntityFunc(sdk, data)
+}
+
+
 // EntityLookup returns a EntityLookup entity bound to this client.
 // Idiomatic usage: client.EntityLookup(nil).List(nil, nil) or
 // client.EntityLookup(nil).Load(map[string]any{"id": ...}, nil).
@@ -352,6 +481,14 @@ func (sdk *LumaSDK) EntityLookup(data map[string]any) LumaEntity {
 // client.Event(nil).Load(map[string]any{"id": ...}, nil).
 func (sdk *LumaSDK) Event(data map[string]any) LumaEntity {
 	return NewEventEntityFunc(sdk, data)
+}
+
+
+// EventBlast returns a EventBlast entity bound to this client.
+// Idiomatic usage: client.EventBlast(nil).List(nil, nil) or
+// client.EventBlast(nil).Load(map[string]any{"id": ...}, nil).
+func (sdk *LumaSDK) EventBlast(data map[string]any) LumaEntity {
+	return NewEventBlastEntityFunc(sdk, data)
 }
 
 
@@ -472,6 +609,14 @@ func (sdk *LumaSDK) OrganizationEvent(data map[string]any) LumaEntity {
 // client.OrganizationEventTransfer(nil).Load(map[string]any{"id": ...}, nil).
 func (sdk *LumaSDK) OrganizationEventTransfer(data map[string]any) LumaEntity {
 	return NewOrganizationEventTransferEntityFunc(sdk, data)
+}
+
+
+// Place returns a Place entity bound to this client.
+// Idiomatic usage: client.Place(nil).List(nil, nil) or
+// client.Place(nil).Load(map[string]any{"id": ...}, nil).
+func (sdk *LumaSDK) Place(data map[string]any) LumaEntity {
+	return NewPlaceEntityFunc(sdk, data)
 }
 
 

@@ -1,19 +1,21 @@
 
-const envlocal = __dirname + '/../../../.env.local'
-require('dotenv').config({ quiet: true, path: [envlocal] })
 
 import Path from 'node:path'
 import * as Fs from 'node:fs'
 
 import { test, describe, afterEach } from 'node:test'
 import assert from 'node:assert'
+import { createLiveTransport } from '../../live-runner'
+import { runLiveEntity } from '../../live-entity'
 
 
-import { LumaSDK, BaseFeature, stdutil } from '../../..'
+import { LumaSDK, BaseFeature, config, stdutil } from '../../..'
 
 import {
   envOverride,
+  liveClientOptions,
   liveDelay,
+  loadEnvLocal,
   makeCtrl,
   makeMatch,
   makeReqdata,
@@ -21,6 +23,9 @@ import {
   makeValid,
   maybeSkipControl,
 } from '../../utility'
+
+
+loadEnvLocal(__dirname + '/../../../.env.local')
 
 
 describe('EntityLookupEntity', async () => {
@@ -36,20 +41,29 @@ describe('EntityLookupEntity', async () => {
   })
 
 
+  test('validate', async (t) => {
+    if (null == (config as any).feature?.validate) {
+      t.skip('feature not present in this SDK: validate')
+      return
+    }
+    const client = LumaSDK.test(undefined, { feature: { validate: { active: true } } })
+    await assert.rejects(client.EntityLookup().load({"slug":1} as any),
+      (err: any) => 'validate_failed' === err.code)
+  })
+
+
+
   test('basic', async (t) => {
 
     const live = 'TRUE' === process.env.LUMA_TEST_LIVE
     for (const op of ['load']) {
-      if (maybeSkipControl(t, 'entityOp', 'entity_lookup.' + op, live)) return
+      if (!live && maybeSkipControl(t, 'entityOp', 'entity_lookup.' + op, live)) return
     }
 
+    
     const setup = basicSetup()
-    // The basic flow consumes synthetic IDs and field values from the
-    // fixture (entity TestData.json). Those don't exist on the live API.
-    // Skip live runs unless the user provided a real ENTID env override.
-    if (setup.syntheticOnly) {
-      t.skip('live entity test uses synthetic IDs from fixture — set LUMA_TEST_ENTITY_LOOKUP_ENTID JSON to run live')
-      return
+    if (setup.live) {
+      return runLiveEntity(setup, {"active":true,"alias":{"field":{}},"fields":{},"name":"entity_lookup","op":{"load":{"input":"data","name":"load","points":[{"a":true,"co":{"id":"GET /v1/entities/lookup","source":"openapi3","version":2},"g":{"query":[{"a":true,"k":"query","n":"slug","or":"slug","r":true,"t":"`$STRING`","index$":0}]},"k":"http","m":"GET","o":"/v1/entities/lookup","q":{"exist":["slug"]},"r":{},"rs":{"kind":"json","media":"application/json"},"s":[{"lit":"v1"},{"lit":"entities"},{"lit":"lookup"}],"t":{"req":"`reqdata`","res":"`body.entity`"},"index$":0}],"key$":"load"}},"relations":{"ancestors":[]},"key$":"entity_lookup","name__orig":"entity_lookup","Name":"EntityLookup","name_":"entity_lookup","name-":"entity-lookup","NAME":"ENTITY_LOOKUP","index$":12}, {"active":true,"entity":"entity_lookup","key$":"BasicEntityLookupFlow","kind":"basic","name":"BasicEntityLookupFlow","param":{},"step":[{"a":true,"d":{},"i":{"ref":"entity_lookup_ref01","srcdatavar":"entity_lookup_ref01_data","suffix":"_dt0"},"m":{},"o":"load","s":[],"v":[{"apply":"TextFieldMark","def":{"mark":"Mark01-entity_lookup_ref01"}}],"index$":0}]}, 'EntityLookup', {"GET /v1/entities/lookup":{"protocol":"http","parameters":[{"name":"slug","in":"query","required":true,"schema":{"type":"string"},"index$":0}]}}, { strict: LIVE_STRICT, t })
     }
     const client = setup.client
     const struct = setup.struct
@@ -62,7 +76,7 @@ describe('EntityLookupEntity', async () => {
     // LOAD
     const entity_lookup_ref01_ent = client.EntityLookup()
     const entity_lookup_ref01_match_dt0: any = {}
-    const entity_lookup_ref01_data_dt0 = await entity_lookup_ref01_ent.load(entity_lookup_ref01_match_dt0)
+    const entity_lookup_ref01_data_dt0 = (await entity_lookup_ref01_ent.load(entity_lookup_ref01_match_dt0)).data()
     assert(null != entity_lookup_ref01_data_dt0)
 
 
@@ -70,6 +84,12 @@ describe('EntityLookupEntity', async () => {
 })
 
 
+
+// main.kit.test.live.strict is true (the default is true): a live
+// request that fails, or a live test missing an input it needs,
+// fails the test.
+// An account with no record for a test to read skips it either way.
+const LIVE_STRICT = true
 
 function basicSetup(extra?: any) {
   // TODO: fix test def options
@@ -102,30 +122,38 @@ function basicSetup(extra?: any) {
       }]
     })
 
-  // Detect whether the user provided a real ENTID JSON via env var. The
-  // basic flow consumes synthetic IDs from the fixture file; without an
-  // override those synthetic IDs reach the live API and 4xx. Surface this
-  // to the test so it can skip rather than fail.
-  const idmapEnvVal = process.env['LUMA_TEST_ENTITY_LOOKUP_ENTID']
-  const idmapOverridden = null != idmapEnvVal && idmapEnvVal.trim().startsWith('{')
-
   const env = envOverride({
     'LUMA_TEST_ENTITY_LOOKUP_ENTID': idmap,
     'LUMA_TEST_LIVE': 'FALSE',
     'LUMA_TEST_EXPLAIN': 'FALSE',
-    'LUMA_APIKEY': 'NONE',
+    'LUMA_APIKEY': '',
   })
 
   idmap = env['LUMA_TEST_ENTITY_LOOKUP_ENTID']
 
   const live = 'TRUE' === env.LUMA_TEST_LIVE
 
+  const transport = createLiveTransport()
   if (live) {
+    const rawIds = process.env['LUMA_TEST_ENTITY_LOOKUP_ENTID']
+    idmap = rawIds && rawIds.trim() ? JSON.parse(rawIds) : {}
+    if (!idmap || Array.isArray(idmap) || typeof idmap !== 'object') {
+      throw new Error('Live ENTID must be a JSON object')
+    }
     client = new LumaSDK(merge([
+      // FIRST, so the generated fields below win: sdk-test-control.json's
+      // test.client.options adds to the live client, it does not redirect it.
+      liveClientOptions(),
       {
         apikey: env.LUMA_APIKEY,
       },
-      extra
+      // 'extra || {}', not a bare 'extra': struct.merge returns UNDEFINED when the
+      // last entry is undefined, and basicSetup is normally called with no
+      // argument at all - so a bare 'extra' silently discarded the apikey
+      // and server values above and handed the SDK undefined. Harmless
+      // while there was nothing in that object; not harmless now.
+      extra || {},
+      { system: { fetch: transport.fetch } }
     ]))
   }
 
@@ -138,7 +166,7 @@ function basicSetup(extra?: any) {
     data: entityData,
     explain: 'TRUE' === env.LUMA_TEST_EXPLAIN,
     live,
-    syntheticOnly: live && !idmapOverridden,
+    transport,
     now: Date.now(),
   }
 

@@ -1,0 +1,22 @@
+# BasicCoverImageFlow
+
+main: kit: flow: BasicCoverImageFlow:
+{
+  entity: "cover_image",
+  kind: "basic",
+  name: "BasicCoverImageFlow",
+  step: [
+    {
+      o: "list",
+      v: [
+        {
+          apply: "ItemExists",
+          def: {
+            ref: "cover_image_ref01"
+          }
+        }
+      ]
+    }
+  ],
+  "key$": "BasicCoverImageFlow"
+}

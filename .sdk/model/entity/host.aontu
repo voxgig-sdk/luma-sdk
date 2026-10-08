@@ -4,33 +4,43 @@ main: kit: entity: host: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "access_level"
-      req: false
-      type: "`$ANY`"
+  fields: {
+    access_level: {
+      h: "Access Level"
+      n: "access_level"
+      r: false
+      sh: "Defaults to manager."
+      t: "`$ANY`"
     }
-    {
-      name: "email"
-      req: true
-      type: "`$STRING`"
+    email: {
+      h: "Email"
+      n: "email"
+      r: true
+      sh: "Email of the host to update."
+      t: "`$STRING`"
     }
-    {
-      name: "event_id"
-      req: true
-      type: "`$STRING`"
+    event_id: {
+      h: "Event Id"
+      n: "event_id"
+      r: true
+      sh: "Event ID, this usually starts with evt-"
+      t: "`$STRING`"
     }
-    {
-      name: "is_visible"
-      req: false
-      type: "`$BOOLEAN`"
+    is_visible: {
+      h: "Is Visible"
+      n: "is_visible"
+      r: false
+      sh: "Whether the host is shown on the event page."
+      t: "`$BOOLEAN`"
     }
-    {
-      name: "name"
-      req: false
-      type: "`$STRING`"
+    name: {
+      h: "Name"
+      n: "name"
+      r: false
+      sh: "Name of the host you are adding."
+      t: "`$STRING`"
     }
-  ]
+  }
 
   name: "host"
   op: {
@@ -38,15 +48,39 @@ main: kit: entity: host: {
       name: "create"
       points: [
         {
-          method: "POST"
-          orig: "/v1/events/hosts/add"
-          parts: [
-            "v1"
-            "events"
-            "hosts"
-            "add"
+          bf: [
+            "access_level"
+            "email"
+            "event_id"
+            "is_visible"
+            "name"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/events/hosts/add"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/events/hosts/add"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "hosts"
+            }
+            {
+              lit: "add"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -57,15 +91,36 @@ main: kit: entity: host: {
       name: "remove"
       points: [
         {
-          method: "POST"
-          orig: "/v1/events/hosts/remove"
-          parts: [
-            "v1"
-            "events"
-            "hosts"
-            "remove"
+          bf: [
+            "email"
+            "event_id"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/events/hosts/remove"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/events/hosts/remove"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "hosts"
+            }
+            {
+              lit: "remove"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }
@@ -76,15 +131,38 @@ main: kit: entity: host: {
       name: "update"
       points: [
         {
-          method: "POST"
-          orig: "/v1/events/hosts/update"
-          parts: [
-            "v1"
-            "events"
-            "hosts"
-            "update"
+          bf: [
+            "access_level"
+            "email"
+            "event_id"
+            "is_visible"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/events/hosts/update"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/events/hosts/update"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "events"
+            }
+            {
+              lit: "hosts"
+            }
+            {
+              lit: "update"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }

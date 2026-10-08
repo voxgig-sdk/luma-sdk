@@ -4,18 +4,22 @@ main: kit: entity: contact_restore: {
 
   alias: field: {}
 
-  fields: [
-    {
-      name: "contact_id"
-      req: false
-      type: "`$STRING`"
+  fields: {
+    contact_id: {
+      h: "Contact Id"
+      n: "contact_id"
+      r: false
+      sh: "Contact ID (the `id` from contacts/list, usually starts with usr-)."
+      t: "`$STRING`"
     }
-    {
-      name: "email"
-      req: false
-      type: "`$STRING`"
+    email: {
+      h: "Email"
+      n: "email"
+      r: false
+      sh: "Email of the contact."
+      t: "`$STRING`"
     }
-  ]
+  }
 
   name: "contact_restore"
   op: {
@@ -23,15 +27,36 @@ main: kit: entity: contact_restore: {
       name: "create"
       points: [
         {
-          method: "POST"
-          orig: "/v1/calendars/contacts/restore"
-          parts: [
-            "v1"
-            "calendars"
-            "contacts"
-            "restore"
+          bf: [
+            "contact_id"
+            "email"
           ]
-          transform: {
+          co: {
+            id: "POST /v1/calendars/contacts/restore"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/v1/calendars/contacts/restore"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "calendars"
+            }
+            {
+              lit: "contacts"
+            }
+            {
+              lit: "restore"
+            }
+          ]
+          t: {
             req: "`reqdata`"
             res: "`body`"
           }

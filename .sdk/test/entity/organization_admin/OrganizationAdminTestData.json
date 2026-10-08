@@ -41,5 +41,12 @@
         "name": "s11e"
       }
     }
+  },
+  "requests": {
+    "GET /v1/organizations/admins/list": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
   }
 }

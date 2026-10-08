@@ -1,18 +1,22 @@
 
 const envlocal = __dirname + '/../../../.env.local'
-require('dotenv').config({ quiet: true, path: [envlocal] })
+require('../../utility').loadEnvLocal(envlocal)
 
 const Path = require('node:path')
 const Fs = require('node:fs')
 
-const { test, describe } = require('node:test')
+const { test, describe, afterEach } = require('node:test')
 const assert = require('node:assert')
+const { createLiveTransport } = require('../../live-runner')
+const { runLiveEntity } = require('../../live-entity')
 
 
 const { LumaSDK, BaseFeature, stdutil, config } = require('../../..')
 
 const {
   envOverride,
+  liveClientOptions,
+  liveDelay,
   makeCtrl,
   makeMatch,
   makeReqdata,
@@ -23,6 +27,10 @@ const {
 
 describe('ContactTagAssignmentEntity', async () => {
 
+  // Per-test live pacing. Delay is read from sdk-test-control.json's
+  // `test.live.delayMs`; only sleeps when LUMA_TEST_LIVE=TRUE.
+  afterEach(liveDelay('LUMA_TEST_LIVE'))
+
   test('instance', async () => {
     const testsdk = LumaSDK.test()
     const ent = testsdk.ContactTagAssignment()
@@ -30,9 +38,25 @@ describe('ContactTagAssignmentEntity', async () => {
   })
 
 
-  test('basic', async () => {
+  test('validate', async (t) => {
+    if (null == config.feature?.validate) {
+      t.skip('feature not present in this SDK: validate')
+      return
+    }
+    const client = LumaSDK.test(undefined, { feature: { validate: { active: true } } })
+    await assert.rejects(client.ContactTagAssignment().create({"applied_count":"x","skipped_count":1,"tag":"x"}),
+      (err) => 'validate_failed' === err.code)
+  })
 
+
+
+  test('basic', async (t) => {
+
+    
     const setup = basicSetup()
+    if (setup.live) {
+      return runLiveEntity(setup, {"active":true,"alias":{"field":{}},"fields":{"applied_count":{"a":true,"h":"Applied Count","n":"applied_count","r":true,"sh":"Number of contacts the tag was successfully applied to","t":"`$NUMBER`","key$":"applied_count","index$":0},"emails":{"a":true,"h":"Emails","n":"emails","r":false,"sh":"Array of email addresses to apply the tag to","t":"`$ARRAY`","key$":"emails","index$":1},"skipped_count":{"a":true,"h":"Skipped Count","n":"skipped_count","r":true,"sh":"Number of users skipped because they are not calendar contacts","t":"`$NUMBER`","key$":"skipped_count","index$":2},"tag":{"a":true,"h":"Tag","n":"tag","r":true,"sh":"Tag ID (e.g., 'tag-123') or tag name","t":"`$STRING`","key$":"tag","index$":3},"user_ids":{"a":true,"h":"User Ids","n":"user_ids","r":false,"sh":"Array of user IDs to apply the tag to","t":"`$ARRAY`","key$":"user_ids","index$":4}},"name":"contact_tag_assignment","op":{"create":{"input":"data","name":"create","points":[{"a":true,"bf":["emails","tag","user_ids"],"co":{"id":"POST /v1/calendars/contact-tags/apply","source":"openapi3","version":2},"g":{},"k":"http","m":"POST","o":"/v1/calendars/contact-tags/apply","q":{},"r":{},"rs":{"kind":"json","media":"application/json"},"s":[{"lit":"v1"},{"lit":"calendars"},{"lit":"contact-tags"},{"lit":"apply"}],"t":{"req":"`reqdata`","res":"`body`"},"index$":0}],"key$":"create"},"remove":{"input":"data","name":"remove","points":[{"a":true,"bf":["emails","tag","user_ids"],"co":{"id":"POST /v1/calendars/contact-tags/unapply","source":"openapi3","version":2},"g":{},"k":"http","m":"POST","o":"/v1/calendars/contact-tags/unapply","q":{},"r":{},"rs":{"kind":"json","media":"application/json"},"s":[{"lit":"v1"},{"lit":"calendars"},{"lit":"contact-tags"},{"lit":"unapply"}],"t":{"req":"`reqdata`","res":"`body`"},"index$":0}],"key$":"remove"}},"relations":{"ancestors":[]},"key$":"contact_tag_assignment","name__orig":"contact_tag_assignment","Name":"ContactTagAssignment","name_":"contact_tag_assignment","name-":"contact-tag-assignment","NAME":"CONTACT_TAG_ASSIGNMENT","index$":10}, {"active":true,"entity":"contact_tag_assignment","key$":"BasicContactTagAssignmentFlow","kind":"basic","name":"BasicContactTagAssignmentFlow","param":{},"step":[{"a":true,"d":{},"i":{"ref":"contact_tag_assignment_ref01"},"m":{},"o":"create","s":[],"v":[],"index$":0},{"a":true,"d":{},"i":{"ref":"contact_tag_assignment_ref01","suffix":"_rm0"},"m":{},"o":"remove","s":[],"v":[],"index$":1}]}, 'ContactTagAssignment', {"POST /v1/calendars/contact-tags/apply":{"protocol":"http","requestBody":{"required":true,"content":{"application/json":{"schema":{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"tag":{"type":"string","description":"Tag ID (e.g., 'tag-123') or tag name","key$":"tag"},"user_ids":{"description":"Array of user IDs to apply the tag to","type":"array","items":{"type":"string"},"key$":"user_ids"},"emails":{"description":"Array of email addresses to apply the tag to","type":"array","items":{"type":"string"},"key$":"emails"}},"required":["tag"],"index$":1}}}},"parameters":[]},"POST /v1/calendars/contact-tags/unapply":{"protocol":"http","requestBody":{"required":true,"content":{"application/json":{"schema":{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"tag":{"type":"string","description":"Tag ID (e.g., 'tag-123') or tag name"},"user_ids":{"description":"Array of user IDs to remove the tag from","type":"array","items":{"type":"string"}},"emails":{"description":"Array of email addresses to remove the tag from","type":"array","items":{"type":"string"}}},"required":["tag"]}}}},"parameters":[]}}, { strict: LIVE_STRICT, t })
+    }
     const client = setup.client
     const struct = setup.struct
 
@@ -44,7 +68,7 @@ describe('ContactTagAssignmentEntity', async () => {
     const contact_tag_assignment_ref01_ent = client.ContactTagAssignment()
     let contact_tag_assignment_ref01_data = setup.data.new.contact_tag_assignment['contact_tag_assignment_ref01']
 
-    contact_tag_assignment_ref01_data = await contact_tag_assignment_ref01_ent.create(contact_tag_assignment_ref01_data)
+    contact_tag_assignment_ref01_data = (await contact_tag_assignment_ref01_ent.create(contact_tag_assignment_ref01_data)).data()
     assert(null != contact_tag_assignment_ref01_data)
 
 
@@ -53,6 +77,12 @@ describe('ContactTagAssignmentEntity', async () => {
 })
 
 
+
+// main.kit.test.live.strict is true (the default is true): a live
+// request that fails, or a live test missing an input it needs,
+// fails the test.
+// An account with no record for a test to read skips it either way.
+const LIVE_STRICT = true
 
 function basicSetup(extra) {
   // TODO: fix test def options
@@ -89,17 +119,32 @@ function basicSetup(extra) {
     'LUMA_TEST_CONTACT_TAG_ASSIGNMENT_ENTID': idmap,
     'LUMA_TEST_LIVE': 'FALSE',
     'LUMA_TEST_EXPLAIN': 'FALSE',
-    'LUMA_APIKEY': 'NONE',
+    'LUMA_APIKEY': '',
   })
 
   idmap = env['LUMA_TEST_CONTACT_TAG_ASSIGNMENT_ENTID']
 
-  if ('TRUE' === env.LUMA_TEST_LIVE) {
+  const live = 'TRUE' === env.LUMA_TEST_LIVE
+  const transport = createLiveTransport()
+  if (live) {
+    const rawIds = process.env['LUMA_TEST_CONTACT_TAG_ASSIGNMENT_ENTID']
+    idmap = rawIds && rawIds.trim() ? JSON.parse(rawIds) : {}
+    if (!idmap || Array.isArray(idmap) || typeof idmap !== 'object') {
+      throw new Error('Live ENTID must be a JSON object')
+    }
     client = new LumaSDK(merge([
+      // FIRST, so the generated fields below win: sdk-test-control.json's
+      // test.client.options adds to the live client, it does not redirect it.
+      liveClientOptions(),
       {
         apikey: env.LUMA_APIKEY,
       },
-      extra
+      // 'extra || {}', not a bare 'extra': struct.merge returns UNDEFINED when
+      // the last entry is undefined, and basicSetup is normally called with no
+      // argument at all - so a bare 'extra' silently discarded the apikey and
+      // server values above and handed the SDK undefined.
+      extra || {},
+      { system: { fetch: transport.fetch } }
     ]))
   }
 
@@ -111,6 +156,8 @@ function basicSetup(extra) {
     struct,
     data: entityData,
     explain: 'TRUE' === env.LUMA_TEST_EXPLAIN,
+    live,
+    transport,
     now: Date.now(),
   }
 

@@ -1,0 +1,44 @@
+{
+  "existing": {
+    "cover_image": {
+      "COVER_IMAGE00": {
+        "colors": "s32",
+        "description": "s33",
+        "id": "COVER_IMAGE00",
+        "image_url": "s35",
+        "tags": []
+      },
+      "COVER_IMAGE01": {
+        "colors": "s64",
+        "description": "s65",
+        "id": "COVER_IMAGE01",
+        "image_url": "s67",
+        "tags": []
+      },
+      "COVER_IMAGE02": {
+        "colors": "s96",
+        "description": "s97",
+        "id": "COVER_IMAGE02",
+        "image_url": "s99",
+        "tags": []
+      }
+    }
+  },
+  "new": {
+    "cover_image": {
+      "cover_image_ref01": {
+        "colors": "sc8",
+        "description": "sc9",
+        "image_url": "scb",
+        "tags": []
+      }
+    }
+  },
+  "requests": {
+    "GET /v1/images/search": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
+  }
+}

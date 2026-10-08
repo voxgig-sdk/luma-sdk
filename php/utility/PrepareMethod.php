@@ -14,22 +14,38 @@ class LumaPrepareMethod
         'patch' => 'PATCH',
     ];
 
-    public static function call(LumaContext $ctx): string
+    public static function call(LumaContext $ctx): ?string
     {
-        // Luma: the OpenAPI spec is authoritative for the HTTP method. Luma uses
-        // POST for every write, so METHOD_MAP would send PUT/DELETE to POST-only
-        // endpoints. Prefer the method carried on the resolved point.
-        $point = $ctx->point ?? null;
-        $pointMethod = null;
-        if (is_array($point)) {
-            $pointMethod = $point['method'] ?? null;
-        } elseif (is_object($point)) {
-            $pointMethod = $point->method ?? null;
-        }
-        if (!empty($pointMethod)) {
-            return strtoupper((string)$pointMethod);
+        // The API definition is authoritative: a POST-only or PATCH-based API
+        // exposes `update` as POST or PATCH, not the PUT the op name implies.
+        // Only fall back to the op-name convention when the point has no method.
+        $point = $ctx->point;
+        if ($point) {
+            $method = \Voxgig\Struct\Struct::getprop($point, 'method');
+            if (is_string($method) && '' !== $method) {
+                return strtoupper($method);
+            }
         }
 
-        return self::METHOD_MAP[$ctx->op->name] ?? 'GET';
+        // No default: an op name outside the convention resolves to no method,
+        // exactly as the ts reference (`methodMap[key]` is undefined there).
+        // The silent-pass inline runner hid a stray 'GET' fallback here; the
+        // shared corpus (prepareMethod, opname "bad" -> null) pins it now.
+        return self::METHOD_MAP[$ctx->op->name] ?? null;
+    }
+
+    // Whether a comma-separated allow option names the item: whole names, any case.
+    public static function allowed(mixed $names, mixed $item): bool
+    {
+        $want = is_string($item) ? strtoupper($item) : '';
+        if ('' === $want || !is_string($names)) {
+            return false;
+        }
+        foreach (explode(',', $names) as $name) {
+            if (strtoupper(trim($name)) === $want) {
+                return true;
+            }
+        }
+        return false;
     }
 }

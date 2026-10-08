@@ -21,7 +21,6 @@ import type {
   ContactRemoveMatch,
 } from '../LumaTypes'
 
-// TODO: needs Entity superclass
 class ContactEntity extends LumaEntityBase<Contact> {
 
   constructor(client: LumaSDK, entopts: any) {
@@ -39,14 +38,15 @@ class ContactEntity extends LumaEntityBase<Contact> {
 
 
 
-  async list(this: any, reqmatch?: ContactListMatch, ctrl?: Control): Promise<Contact[]> {
+  async list(this: any, reqmatch?: ContactListMatch, ctrl?: Control): Promise<ContactEntity[]> {
 
     const utility = this._utility
 
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -129,9 +129,15 @@ class ContactEntity extends LumaEntityBase<Contact> {
       return done(ctx)
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -140,7 +146,7 @@ class ContactEntity extends LumaEntityBase<Contact> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<Contact[]> return stays clean under strict null checks.
+        // Promise<ContactEntity[]> return stays clean under strict null checks.
         return undefined as any
       }
     }
@@ -148,13 +154,14 @@ class ContactEntity extends LumaEntityBase<Contact> {
 
 
 
-  async create(this: any, reqdata?: ContactCreateData, ctrl?: Control): Promise<Contact> {
+  async create(this: any, reqdata?: ContactCreateData, ctrl?: Control): Promise<ContactEntity> {
 
     const utility = this._utility
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -234,12 +241,20 @@ class ContactEntity extends LumaEntityBase<Contact> {
         }
       }
 
-      return done(ctx)
+      const out = done(ctx)
+
+      return (ctx.result && ctx.result.ok) ? this : out
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -248,7 +263,7 @@ class ContactEntity extends LumaEntityBase<Contact> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<Contact> return stays clean under strict null checks.
+        // Promise<ContactEntity> return stays clean under strict null checks.
         return undefined as any
       }
     }
@@ -257,14 +272,18 @@ class ContactEntity extends LumaEntityBase<Contact> {
 
 
 
-  async remove(this: any, reqmatch?: ContactRemoveMatch, ctrl?: Control): Promise<Contact> {
+
+  async remove(
+    this: any, reqmatch?: ContactRemoveMatch, ctrl?: Control,
+  ): Promise<ContactEntity> {
 
     const utility = this._utility
 
     const {
       makeContext,
       done,
-      error,
+      // The registry name is `makeError`; `error` is the local alias.
+      makeError: error,
       featureHook,
       makePoint,
       makeRequest,
@@ -349,12 +368,25 @@ class ContactEntity extends LumaEntityBase<Contact> {
         }
       }
 
-      return done(ctx)
+      const out = done(ctx)
+
+      if (ctx.result && ctx.result.ok) {
+        this.markDeleted()
+        return this
+      }
+
+      return out
     }
     catch (err: any) {
+      // What a hook throws here must not escape the cleaning below.
+      try {
 
-      fres = featureHook(ctx, 'PreUnexpected')
-      if (fres instanceof Promise) { await fres }
+        fres = featureHook(ctx, 'PreUnexpected')
+        if (fres instanceof Promise) { await fres }
+      }
+      catch (hookerr: any) {
+        err = hookerr
+      }
 
       err = this._unexpected(ctx, err)
 
@@ -363,7 +395,7 @@ class ContactEntity extends LumaEntityBase<Contact> {
       }
       else {
         // Off-happy-path (throw disabled): typed as any so the method's
-        // Promise<Contact> return stays clean under strict null checks.
+        // Promise<ContactEntity> return stays clean under strict null checks.
         return undefined as any
       }
     }

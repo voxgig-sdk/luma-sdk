@@ -21,5 +21,12 @@
         "calendar_event_id": "CALENDAR_EVENT01"
       }
     }
+  },
+  "requests": {
+    "POST /v1/calendars/events/approve": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
   }
 }
