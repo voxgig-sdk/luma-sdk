@@ -6,10 +6,10 @@
 | | |
 |---|---|
 | Source | https://public-api.luma.com/openapi.json |
-| Fetched | 2026-08-07 |
-| Size | 322,686 bytes |
-| sha256 | `ce307166fa60d3bf3a9c7a18ce60c0076d5460a210c8c307aae0cf11bc6dab14` |
-| Format | OpenAPI 3.1.0 — 66 paths, 66 operations, 9 webhook definitions |
+| Fetched | 2026-10-08 |
+| Size | 225,806 bytes |
+| sha256 | `01c876d496f1e1f2475d9cc0d8f34750ab24a8d2eac8d100a57bea55a6236fdc` |
+| Format | OpenAPI 3.1.0 — 74 paths, 74 operations, 11 webhook definitions |
 
 Luma's developer docs publish this spec URL and state that you can use it "to generate client
 libraries, import into tools like Postman, or build integrations with AI agents".

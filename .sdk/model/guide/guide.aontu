@@ -6,8 +6,8 @@
 # all 66 operations into 14 CRUD slots and picked the wrong endpoint for the
 # common ones - Event().create() resolved to POST /v1/events/cancel/request.
 #
-# This file replaces that mapping with an explicit path-derived one: 31 entities,
-# one operation per (entity, op) slot, all 66 operations reachable and correct.
+# This file replaces that mapping with an explicit path-derived one: 34 entities,
+# one operation per (entity, op) slot, all 74 operations reachable and correct.
 # It deliberately does NOT include base-guide.aontu.
 
 @"@voxgig/apidef/model/guide.aontu"
@@ -231,6 +231,9 @@ guide: {
   }
 
   entity: calendar_admin: {
+    path: "/v1/calendars/admins/add": {
+      op: create: method: POST
+    }
     path: "/v1/calendars/admins/list": {
       op: list: method: GET
       op: list: transform: res: *("`body.entries`")|top
@@ -311,6 +314,39 @@ guide: {
   entity: image_upload: {
     path: "/v1/images/create-upload-url": {
       op: create: method: POST
+    }
+  }
+
+  entity: cover_image: {
+    path: "/v1/images/search": {
+      op: list: method: GET
+      op: list: transform: res: *("`body.entries`")|top
+    }
+  }
+
+  entity: place: {
+    path: "/v1/places/search": {
+      op: list: method: GET
+      op: list: transform: res: *("`body.entries`")|top
+    }
+  }
+
+  entity: event_blast: {
+    path: "/v1/events/blasts/create": {
+      op: create: method: POST
+    }
+    path: "/v1/events/blasts/get": {
+      op: load: method: GET
+    }
+    path: "/v1/events/blasts/list": {
+      op: list: method: GET
+      op: list: transform: res: *("`body.entries`")|top
+    }
+    path: "/v1/events/blasts/update": {
+      op: update: method: POST
+    }
+    path: "/v1/events/blasts/delete": {
+      op: remove: method: POST
     }
   }
 
