@@ -52,8 +52,16 @@ class OrganizationEventTransferEntityTest extends TestCase
                 return;
             }
         }
+        if (!empty($setup["live"]) && getenv('VOXGIG_GETONLY_GUARD') === "TRUE") {
+            fwrite(STDOUT, 'LIVE STEP {"id":"organization_event_transfer.create.0","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/organizations/events/transfer-calendar"}' . "\n");
+            $this->markTestSkipped('Live coverage incomplete: organization_event_transfer.create.0 excluded (GET-only live run: needs POST /v1/organizations/events/transfer-calendar)');
+        }
+
         $client = $setup["client"];
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // CREATE
         $organization_event_transfer_ref01_ent = $client->OrganizationEventTransfer(null);
         $organization_event_transfer_ref01_data = Helpers::to_map(Vs::getprop(

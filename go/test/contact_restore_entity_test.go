@@ -62,8 +62,18 @@ func TestContactRestoreEntity(t *testing.T) {
 				return
 			}
 		}
-		client := setup.client
+		if setup.live && os.Getenv("VOXGIG_GETONLY_GUARD") == "TRUE" {
+			t.Log("LIVE STEP {\"id\":\"contact_restore.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/contacts/restore\"}")
+			t.Skip("Live coverage incomplete: contact_restore.create.0 excluded (GET-only live run: needs POST /v1/calendars/contacts/restore)")
+			return
+		}
 
+		client := setup.client
+		_ = client
+
+		if setup.live {
+			livePace()
+		}
 		// CREATE
 		contactRestoreRef01Ent := client.ContactRestore(nil)
 		contactRestoreRef01Data := core.ToMapAny(vs.GetProp(
@@ -151,7 +161,7 @@ func contact_restoreBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

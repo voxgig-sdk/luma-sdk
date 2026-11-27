@@ -1,0 +1,14 @@
+$kind: http-request
+id: "8401070a-863e-5032-81f7-c29f68dd8f5f"
+description: |-
+  The `load` operation of **entity_lookup**.
+
+  SDK: `client.EntityLookup().load({ slug: "example" })`
+url: "{{base}}/v1/entities/lookup?slug={{entity_lookup_id}}"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  - key: slug
+    value: "{{entity_lookup_id}}"
+order: 1000

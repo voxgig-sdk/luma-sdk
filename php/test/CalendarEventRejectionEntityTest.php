@@ -52,8 +52,16 @@ class CalendarEventRejectionEntityTest extends TestCase
                 return;
             }
         }
+        if (!empty($setup["live"]) && getenv('VOXGIG_GETONLY_GUARD') === "TRUE") {
+            fwrite(STDOUT, 'LIVE STEP {"id":"calendar_event_rejection.create.0","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/calendars/events/reject"}' . "\n");
+            $this->markTestSkipped('Live coverage incomplete: calendar_event_rejection.create.0 excluded (GET-only live run: needs POST /v1/calendars/events/reject)');
+        }
+
         $client = $setup["client"];
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // CREATE
         $calendar_event_rejection_ref01_ent = $client->CalendarEventRejection(null);
         $calendar_event_rejection_ref01_data = Helpers::to_map(Vs::getprop(

@@ -1,0 +1,14 @@
+$kind: http-request
+id: d2bba3bf-9d29-5a31-823b-d095782b9c58
+description: |-
+  The `load` operation of **event**.
+
+  SDK: `client.Event().load({ event_id: "example" })`
+url: "{{base}}/v1/events/get?event_id={{event_id}}"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  - key: event_id
+    value: "{{event_id}}"
+order: 1000

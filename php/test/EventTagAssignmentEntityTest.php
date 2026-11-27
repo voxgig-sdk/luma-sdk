@@ -33,7 +33,7 @@ class EventTagAssignmentEntityTest extends TestCase
         $client = LumaSDK::test(null, ["feature" => ["validate" => ["active" => true]]]);
         $err = null;
         try {
-            $client->EventTagAssignment(null)->create(["applied_count" => 'x', "event_ids" => 'x', "skipped_count" => 1, "tag" => 'x'], null);
+            $client->EventTagAssignment(null)->create(["event_ids" => 'x', "tag" => 1], null);
         } catch (\Throwable $e) {
             $err = $e;
         }
@@ -52,8 +52,17 @@ class EventTagAssignmentEntityTest extends TestCase
                 return;
             }
         }
+        if (!empty($setup["live"]) && getenv('VOXGIG_GETONLY_GUARD') === "TRUE") {
+            fwrite(STDOUT, 'LIVE STEP {"id":"event_tag_assignment.create.0","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/calendars/event-tags/apply"}' . "\n");
+            fwrite(STDOUT, 'LIVE STEP {"id":"event_tag_assignment.remove.1","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/calendars/event-tags/unapply"}' . "\n");
+            $this->markTestSkipped('Live coverage incomplete: event_tag_assignment.create.0 excluded (GET-only live run: needs POST /v1/calendars/event-tags/apply); event_tag_assignment.remove.1 excluded (GET-only live run: needs POST /v1/calendars/event-tags/unapply)');
+        }
+
         $client = $setup["client"];
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // CREATE
         $event_tag_assignment_ref01_ent = $client->EventTagAssignment(null);
         $event_tag_assignment_ref01_data = Helpers::to_map(Vs::getprop(
@@ -63,6 +72,9 @@ class EventTagAssignmentEntityTest extends TestCase
         $event_tag_assignment_ref01_data = Helpers::to_map(is_object($event_tag_assignment_ref01_data_result) && method_exists($event_tag_assignment_ref01_data_result, 'data_get') ? $event_tag_assignment_ref01_data_result->data_get() : $event_tag_assignment_ref01_data_result);
         $this->assertNotNull($event_tag_assignment_ref01_data);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
 
     }
 }

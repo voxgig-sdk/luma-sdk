@@ -4,9 +4,15 @@
 #   guide.aontu
 
 guide: {
-  metrics: count: entity: 12
-  metrics: count: path: 74
-  metrics: count: method: 74
+  metrics: count: entity: 17
+  metrics: count: path: 75
+  metrics: count: method: 75
+
+  entity: api_key_self: {
+    path: "/v1/api-keys/get-self": {
+      op: load: method: *GET
+    }
+  }
 
   entity: blast: {
     path: "/v1/events/blasts/create": {
@@ -15,7 +21,7 @@ guide: {
     }
     path: "/v1/events/blasts/get": {
       action: "get": {}
-      op: list: method: *GET
+      op: load: method: *GET
     }
     path: "/v1/events/blasts/update": {
       action: "update": {}
@@ -30,83 +36,115 @@ guide: {
     path: "/v1/calendars/admins/list": {
       op: list: method: *GET
       op: list: transform: res: *("`body.entries`")|top
+      op: list: transform: page: more: *("`body.has_more`")|top
     }
     path: "/v1/calendars/contact-tags/apply": {
+      action: "contact_tags_apply": {}
       op: create: method: *POST
     }
     path: "/v1/calendars/contact-tags/create": {
+      action: "contact_tags_create": {}
       op: create: method: *POST
     }
     path: "/v1/calendars/contact-tags/delete": {
+      action: "contact_tags_delete": {}
       op: create: method: *POST
     }
     path: "/v1/calendars/contact-tags/list": {
+      action: "contact_tags": {}
       op: list: method: *GET
       op: list: transform: res: *("`body.entries`")|top
+      op: list: transform: page: more: *("`body.has_more`")|top
     }
     path: "/v1/calendars/contact-tags/unapply": {
+      action: "contact_tags_unapply": {}
       op: create: method: *POST
     }
     path: "/v1/calendars/contact-tags/update": {
+      action: "contact_tags_update": {}
       op: create: method: *POST
     }
     path: "/v1/calendars/contacts/block": {
+      action: "contacts_block": {}
       op: create: method: *POST
     }
     path: "/v1/calendars/contacts/import": {
+      action: "contacts_import": {}
       op: create: method: *POST
     }
     path: "/v1/calendars/contacts/list": {
+      action: "contacts": {}
       op: list: method: *GET
       op: list: transform: res: *("`body.entries`")|top
+      op: list: transform: page: cursor: *("`body.next_cursor`")|top
+      op: list: transform: page: more: *("`body.has_more`")|top
     }
     path: "/v1/calendars/contacts/remove": {
+      action: "contacts_remove": {}
       op: create: method: *POST
     }
     path: "/v1/calendars/contacts/restore": {
+      action: "contacts_restore": {}
       op: create: method: *POST
     }
     path: "/v1/calendars/coupons/list": {
+      action: "coupons": {}
       op: list: method: *GET
       op: list: transform: res: *("`body.entries`")|top
+      op: list: transform: page: cursor: *("`body.next_cursor`")|top
+      op: list: transform: page: more: *("`body.has_more`")|top
     }
     path: "/v1/calendars/coupons/update": {
+      action: "coupons_update": {}
       op: create: method: *POST
     }
     path: "/v1/calendars/event-tags/apply": {
+      action: "event_tags_apply": {}
       op: create: method: *POST
     }
     path: "/v1/calendars/event-tags/create": {
+      action: "event_tags_create": {}
       op: create: method: *POST
     }
     path: "/v1/calendars/event-tags/delete": {
+      action: "event_tags_delete": {}
       op: create: method: *POST
     }
     path: "/v1/calendars/event-tags/list": {
+      action: "event_tags": {}
       op: list: method: *GET
       op: list: transform: res: *("`body.entries`")|top
+      op: list: transform: page: more: *("`body.has_more`")|top
     }
     path: "/v1/calendars/event-tags/unapply": {
+      action: "event_tags_unapply": {}
       op: create: method: *POST
     }
     path: "/v1/calendars/event-tags/update": {
+      action: "event_tags_update": {}
       op: create: method: *POST
     }
     path: "/v1/calendars/events/add": {
+      action: "events": {}
       op: create: method: *POST
     }
     path: "/v1/calendars/events/approve": {
+      action: "events_approve": {}
       op: create: method: *POST
     }
     path: "/v1/calendars/events/list": {
+      action: "events": {}
       op: list: method: *GET
       op: list: transform: res: *("`body.entries`")|top
+      op: list: transform: page: cursor: *("`body.next_cursor`")|top
+      op: list: transform: page: more: *("`body.has_more`")|top
     }
     path: "/v1/calendars/events/lookup": {
       op: load: method: *GET
       op: load: transform: res: *("`body.event`")|top
     }
     path: "/v1/calendars/events/reject": {
+      action: "events_reject": {}
       op: create: method: *POST
     }
     path: "/v1/calendars/get": {
@@ -134,8 +172,23 @@ guide: {
     }
   }
 
+  entity: create_upload_url: {
+    path: "/v1/images/create-upload-url": {
+      op: create: method: *POST
+    }
+  }
+
+  entity: entity: {
+    path: "/v1/entities/lookup": {
+      action: "lookup": {}
+      op: load: method: *GET
+      op: load: transform: res: *("`body.entity`")|top
+    }
+  }
+
   entity: event: {
     path: "/v1/events/blasts/delete": {
+      action: "blasts_delete": {}
       op: create: method: *POST
     }
     path: "/v1/events/blasts/list": {
@@ -147,48 +200,63 @@ guide: {
       op: create: method: *POST
     }
     path: "/v1/events/cancel/request": {
+      action: "cancel_request": {}
       op: create: method: *POST
     }
     path: "/v1/events/coupons/list": {
+      action: "coupons": {}
       op: list: method: *GET
       op: list: transform: res: *("`body.entries`")|top
+      op: list: transform: page: cursor: *("`body.next_cursor`")|top
+      op: list: transform: page: more: *("`body.has_more`")|top
     }
     path: "/v1/events/coupons/update": {
+      action: "coupons_update": {}
       op: create: method: *POST
     }
     path: "/v1/events/create": {
       action: "create": {}
       op: create: method: *POST
     }
+    path: "/v1/events/get": {
+      action: "get": {}
+      op: load: method: *GET
+    }
     path: "/v1/events/guests/add": {
+      action: "guests": {}
       op: create: method: *POST
+    }
+    path: "/v1/events/guests/get": {
+      op: load: method: *GET
     }
     path: "/v1/events/guests/list": {
+      action: "guests": {}
       op: list: method: *GET
       op: list: transform: res: *("`body.entries`")|top
-    }
-    path: "/v1/events/guests/send-invites": {
-      op: create: method: *POST
+      op: list: transform: page: cursor: *("`body.next_cursor`")|top
+      op: list: transform: page: more: *("`body.has_more`")|top
     }
     path: "/v1/events/guests/update-status": {
-      op: create: method: *POST
-    }
-    path: "/v1/events/guests/update-tickets": {
+      action: "guests_update_status": {}
       op: create: method: *POST
     }
     path: "/v1/events/hosts/add": {
       op: create: method: *POST
     }
     path: "/v1/events/hosts/remove": {
+      action: "remove": {}
       op: create: method: *POST
     }
     path: "/v1/events/hosts/update": {
+      action: "v1_events_hosts_update": {}
       op: create: method: *POST
     }
     path: "/v1/events/ticket-types/delete": {
+      action: "ticket_types_delete": {}
       op: create: method: *POST
     }
     path: "/v1/events/ticket-types/list": {
+      action: "ticket_types": {}
       op: list: method: *GET
       op: list: transform: res: *("`body.entries`")|top
     }
@@ -198,46 +266,32 @@ guide: {
     }
   }
 
-  entity: event_detail: {
-    path: "/v1/events/get": {
-      op: load: method: *GET
+  entity: image: {
+    path: "/v1/images/search": {
+      action: "search": {}
+      op: list: method: *GET
+      op: list: transform: res: *("`body.entries`")|top
+      op: list: transform: page: cursor: *("`body.next_cursor`")|top
+      op: list: transform: page: more: *("`body.has_more`")|top
     }
   }
 
-  entity: guest_detailed: {
-    path: "/v1/events/guests/get": {
-      op: list: method: *GET
+  entity: member: {
+    path: "/v1/memberships/members/add": {
+      action: "add": {}
+      op: create: method: *POST
     }
   }
 
   entity: membership: {
-    path: "/v1/memberships/members/add": {
-      op: create: method: *POST
-    }
     path: "/v1/memberships/members/update-status": {
       op: create: method: *POST
     }
     path: "/v1/memberships/tiers/list": {
       op: list: method: *GET
       op: list: transform: res: *("`body.entries`")|top
-    }
-  }
-
-  entity: miscellaneous: {
-    path: "/v1/entities/lookup": {
-      op: load: method: *GET
-      op: load: transform: res: *("`body.entity`")|top
-    }
-    path: "/v1/images/create-upload-url": {
-      op: create: method: *POST
-    }
-    path: "/v1/images/search": {
-      op: list: method: *GET
-      op: list: transform: res: *("`body.entries`")|top
-    }
-    path: "/v1/places/search": {
-      op: list: method: *GET
-      op: list: transform: res: *("`body.entries`")|top
+      op: list: transform: page: cursor: *("`body.next_cursor`")|top
+      op: list: transform: page: more: *("`body.has_more`")|top
     }
   }
 
@@ -247,14 +301,34 @@ guide: {
       op: list: transform: res: *("`body.entries`")|top
     }
     path: "/v1/organizations/calendars/list": {
+      action: "calendars": {}
       op: list: method: *GET
       op: list: transform: res: *("`body.entries`")|top
+      op: list: transform: page: cursor: *("`body.next_cursor`")|top
+      op: list: transform: page: more: *("`body.has_more`")|top
     }
     path: "/v1/organizations/events/list": {
+      action: "events": {}
+      op: list: method: *GET
+      op: list: transform: res: *("`body.entries`")|top
+      op: list: transform: page: cursor: *("`body.next_cursor`")|top
+      op: list: transform: page: more: *("`body.has_more`")|top
+    }
+    path: "/v1/organizations/events/transfer-calendar": {
+      op: create: method: *POST
+    }
+  }
+
+  entity: place: {
+    path: "/v1/places/search": {
+      action: "search": {}
       op: list: method: *GET
       op: list: transform: res: *("`body.entries`")|top
     }
-    path: "/v1/organizations/events/transfer-calendar": {
+  }
+
+  entity: send_invite: {
+    path: "/v1/events/guests/send-invites": {
       op: create: method: *POST
     }
   }
@@ -270,6 +344,12 @@ guide: {
     }
     path: "/v1/events/ticket-types/update": {
       action: "update": {}
+      op: create: method: *POST
+    }
+  }
+
+  entity: update_ticket: {
+    path: "/v1/events/guests/update-tickets": {
       op: create: method: *POST
     }
   }
@@ -290,6 +370,8 @@ guide: {
       action: "list": {}
       op: list: method: *GET
       op: list: transform: res: *("`body.entries`")|top
+      op: list: transform: page: cursor: *("`body.next_cursor`")|top
+      op: list: transform: page: more: *("`body.has_more`")|top
     }
     path: "/v2/webhooks/create": {
       action: "create": {}
@@ -297,8 +379,7 @@ guide: {
     }
     path: "/v2/webhooks/get": {
       action: "get": {}
-      op: list: method: *GET
-      op: list: transform: res: *("`body.event_types`")|top
+      op: load: method: *GET
     }
     path: "/v2/webhooks/update": {
       action: "update": {}

@@ -37,7 +37,7 @@ class TestEventCancelRequestEntity:
         client = LumaSDK.test(
             None, {"feature": {"validate": {"active": True}}})
         with pytest.raises(Exception) as err:
-            client.EventCancelRequest(None).create({"cancellation_token": 1, "event_id": "x", "guest_count": 1, "is_paid": True}, None)
+            client.EventCancelRequest(None).create({"event_id": 1}, None)
         assert "validate_failed" == getattr(err.value, "code", None)
 
     def test_should_run_basic_flow(self):
@@ -51,8 +51,14 @@ class TestEventCancelRequestEntity:
             if _skip:
                 pytest.skip(_reason or "skipped via sdk-test-control.json")
                 return
+        if setup["live"] and os.environ.get("VOXGIG_GETONLY_GUARD") == "TRUE":
+            print("LIVE STEP {\"id\":\"event_cancel_request.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/cancel/request\"}")
+            pytest.skip("Live coverage incomplete: event_cancel_request.create.0 excluded (GET-only live run: needs POST /v1/events/cancel/request)")
+
         client = setup["client"]
 
+        if setup["live"]:
+            runner.live_pace()
         # CREATE
         event_cancel_request_ref01_ent = client.EventCancelRequest(None)
         event_cancel_request_ref01_data = helpers.to_map(vs.getprop(

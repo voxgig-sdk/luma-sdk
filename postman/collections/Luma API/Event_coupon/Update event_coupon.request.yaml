@@ -1,0 +1,22 @@
+$kind: http-request
+id: e84b72a7-126b-5af4-aff4-1992f266c1fd
+description: |-
+  The `update` operation of **event_coupon**.
+
+  SDK: `client.EventCoupon().update({ code: "example", event_id: "example", remaining_count: 1 })`
+url: "{{base}}/v1/events/coupons/update"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "event_id": "{{event_id}}",
+      "code": "example",
+      "remaining_count": 1,
+      "valid_start_at": "2026-01-01T00:00:00Z",
+      "valid_end_at": "2026-01-01T00:00:00Z"
+    }
+order: 3000

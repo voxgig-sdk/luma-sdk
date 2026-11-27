@@ -1,0 +1,37 @@
+$kind: http-request
+id: "28eb08c5-d91a-5940-b067-26fe71852716"
+description: |-
+  The `create` operation of **event_blast**.
+
+  SDK: `client.EventBlast().create({ content_md: "example", event_id: "example" })`
+url: "{{base}}/v1/events/blasts/create"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "event_id": "{{event_id}}",
+      "recipient_groups": [
+        {
+          "status": "approved",
+          "event_ticket_type_id": "example"
+        }
+      ],
+      "scheduled_for": "2026-01-01T00:00:00Z",
+      "subject": "example",
+      "content_md": "example"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = body
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "blast_id")) pm.collectionVariables.set("event_blast_id", String(at(rec, "blast_id")))
+      }
+    language: text/javascript
+order: 3000

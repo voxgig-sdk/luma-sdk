@@ -33,7 +33,7 @@ class CalendarEntityTest extends TestCase
         $client = LumaSDK::test(null, ["feature" => ["validate" => ["active" => true]]]);
         $err = null;
         try {
-            $client->Calendar(null)->load(["calendar_id" => 1, "id" => 'x'], null);
+            $client->Calendar(null)->load(["avatar_url" => 1, "id" => 'x'], null);
         } catch (\Throwable $e) {
             $err = $e;
         }
@@ -52,6 +52,40 @@ class CalendarEntityTest extends TestCase
                 return;
             }
         }
+        if (!empty($setup["live"]) && getenv('VOXGIG_GETONLY_GUARD') === "TRUE") {
+            fwrite(STDOUT, 'LIVE STEP {"id":"calendar.update.0","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/calendars/update"}' . "\n");
+        $client = $setup["client"];
+        if (!empty($setup["live"])) {
+            Runner::live_existing($setup, self::LIVE_STRICT, "calendar",
+                fn() => [["id" => $setup["idmap"]["calendar01"] ?? null]], "id", $setup["idmap"]["calendar01"] ?? null);
+        }
+
+        // Bootstrap entity data from existing test data.
+        $calendar_ref01_data_raw = Vs::items(Helpers::to_map(
+            Vs::getpath($setup["data"], "existing.calendar")));
+        $calendar_ref01_data = null;
+        if (count($calendar_ref01_data_raw) > 0) {
+            $calendar_ref01_data = Helpers::to_map($calendar_ref01_data_raw[0][1]);
+        }
+
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
+        // LOAD
+        $calendar_ref01_ent = $client->Calendar(null);
+        $calendar_ref01_match_dt0 = [
+            "id" => $calendar_ref01_data["id"],
+        ];
+        $calendar_ref01_data_dt0_loaded = $calendar_ref01_ent->load($calendar_ref01_match_dt0, null);
+        $calendar_ref01_data_dt0_load_result = Helpers::to_map(is_object($calendar_ref01_data_dt0_loaded) && method_exists($calendar_ref01_data_dt0_loaded, 'data_get') ? $calendar_ref01_data_dt0_loaded->data_get() : $calendar_ref01_data_dt0_loaded);
+        $this->assertNotNull($calendar_ref01_data_dt0_load_result);
+        if (empty($setup["live"])) {
+            $this->assertTrue(Runner::live_same_id($calendar_ref01_data_dt0_load_result["id"] ?? null, $calendar_ref01_data["id"]));
+        }
+
+            return;
+        }
+
         if (!empty($setup["live"])) {
             Runner::live_miss(self::LIVE_STRICT, "Live entity test blocked: " . "the flow updates a calendar record it did not create");
         }
@@ -65,22 +99,28 @@ class CalendarEntityTest extends TestCase
             $calendar_ref01_data = Helpers::to_map($calendar_ref01_data_raw[0][1]);
         }
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // UPDATE
         $calendar_ref01_ent = $client->Calendar(null);
         $calendar_ref01_data_up0_up = [
             "id" => $calendar_ref01_data["id"],
         ];
 
-        $calendar_ref01_markdef_up0_name = "calendar_id";
+        $calendar_ref01_markdef_up0_name = "avatar_url";
         $calendar_ref01_markdef_up0_value = "Mark01-calendar_ref01_" . $setup["now"];
         $calendar_ref01_data_up0_up[$calendar_ref01_markdef_up0_name] = $calendar_ref01_markdef_up0_value;
 
         $calendar_ref01_resdata_up0_result = $calendar_ref01_ent->update($calendar_ref01_data_up0_up, null);
         $calendar_ref01_resdata_up0 = Helpers::to_map(is_object($calendar_ref01_resdata_up0_result) && method_exists($calendar_ref01_resdata_up0_result, 'data_get') ? $calendar_ref01_resdata_up0_result->data_get() : $calendar_ref01_resdata_up0_result);
         $this->assertNotNull($calendar_ref01_resdata_up0);
-        $this->assertEquals($calendar_ref01_resdata_up0["id"], $calendar_ref01_data_up0_up["id"]);
+        $this->assertTrue(Runner::live_same_id($calendar_ref01_resdata_up0["id"] ?? null, $calendar_ref01_data_up0_up["id"]));
         $this->assertEquals($calendar_ref01_resdata_up0[$calendar_ref01_markdef_up0_name], $calendar_ref01_markdef_up0_value);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // LOAD
         $calendar_ref01_match_dt0 = [
             "id" => $calendar_ref01_data["id"],
@@ -88,7 +128,9 @@ class CalendarEntityTest extends TestCase
         $calendar_ref01_data_dt0_loaded = $calendar_ref01_ent->load($calendar_ref01_match_dt0, null);
         $calendar_ref01_data_dt0_load_result = Helpers::to_map(is_object($calendar_ref01_data_dt0_loaded) && method_exists($calendar_ref01_data_dt0_loaded, 'data_get') ? $calendar_ref01_data_dt0_loaded->data_get() : $calendar_ref01_data_dt0_loaded);
         $this->assertNotNull($calendar_ref01_data_dt0_load_result);
-        $this->assertEquals($calendar_ref01_data_dt0_load_result["id"], $calendar_ref01_data["id"]);
+        if (empty($setup["live"])) {
+            $this->assertTrue(Runner::live_same_id($calendar_ref01_data_dt0_load_result["id"] ?? null, $calendar_ref01_data["id"]));
+        }
 
     }
 }

@@ -44,7 +44,7 @@ func TestPlaceEntity(t *testing.T) {
 		}
 	})
 
-	// Feature #4: the entity Stream(action, ...) method runs the op pipeline and
+	// The entity Stream(action, ...) method runs the op pipeline and
 	// returns a channel over result items. With the streaming feature active it
 	// yields the feature's incremental output; otherwise it falls back to the
 	// materialised list so Stream always yields.
@@ -200,6 +200,7 @@ func TestPlaceEntity(t *testing.T) {
 			}
 		}
 		client := setup.client
+		_ = client
 
 		// Bootstrap entity data from existing test data (no create step in flow).
 		placeRef01DataRaw := vs.Items(core.ToMapAny(vs.GetPath(setup.data, "existing.place")))
@@ -211,6 +212,9 @@ func TestPlaceEntity(t *testing.T) {
 		// happen not to consume the bootstrap data (e.g. list-only flows).
 		_ = placeRef01Data
 
+		if setup.live {
+			livePace()
+		}
 		// LIST
 		placeRef01Ent := client.Place(nil)
 		placeRef01Match := map[string]any{}
@@ -297,7 +301,7 @@ func placeBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

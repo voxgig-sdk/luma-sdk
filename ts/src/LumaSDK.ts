@@ -1,5 +1,6 @@
-// Luma Ts SDK
+// Luma TypeScript SDK
 
+import { ApiKeyEntity } from './entity/ApiKeyEntity'
 import { CalendarEntity } from './entity/CalendarEntity'
 import { CalendarAdminEntity } from './entity/CalendarAdminEntity'
 import { CalendarCouponEntity } from './entity/CalendarCouponEntity'
@@ -51,6 +52,7 @@ import { allowed } from './utility/PrepareMethodUtility'
 
 
 import { BaseFeature } from './feature/base/BaseFeature'
+import * as sekreto from './feature/secrets/sekreto'
 
 
 
@@ -70,7 +72,8 @@ class LumaSDK {
   _utility = new Utility()
   _features: Feature[]
   _rootctx: Context
-  
+  _secrets?: any
+
 
   constructor(options?: any) {
 
@@ -106,8 +109,8 @@ class LumaSDK {
 
     // Add features in the resolved order (makeOptions puts an explicit
     // array order first, else defaults to test-first). Ordering matters:
-    // the `test` feature installs the base mock transport and the transport
-    // features (retry/cache/netsim/proxy/ratelimit) wrap whatever is current,
+    // the `test` feature installs the base mock transport and the features
+    // whose model declares `transport: 'wrap'` wrap whatever is current,
     // so `test` must be added before them to sit at the base of the chain.
     const extend = this._options.extend || []
 
@@ -150,6 +153,10 @@ class LumaSDK {
   }
 
   
+secrets() {
+  return this._secrets && this._secrets.sekreto()
+}
+
 
 
   async prepare(fetchargs?: any) {
@@ -201,7 +208,23 @@ class LumaSDK {
       }
     }
 
+    // A raw request has no point to declare its response type, so it asks
+    // for the JSON it reads: an API that negotiates on Accept otherwise
+    // answers in its own default format. A caller's own accept wins.
+    if (!Object.keys(spec.headers).some((key) => 'accept' === key.toLowerCase())) {
+      spec.headers.accept = 'application/json'
+    }
+
     
+if (null != this._secrets) {
+  try {
+    await this._secrets.resolve()
+  }
+  catch (err: any) {
+    return err instanceof Error ? err : new Error(String(err))
+  }
+}
+
 
     const authResult = prepareAuth(ctx)
     if (authResult instanceof Error) {
@@ -350,6 +373,15 @@ class LumaSDK {
     return res
   }
 
+
+
+  // Entity access: `client.ApiKey().list()` / `client.ApiKey().load({ id })`.
+  // The argument is the entity OPTIONS object (passed to the entity
+  // constructor as entopts), not initial entity data.
+  ApiKey(entopts?: Record<string, any>) {
+    const self = this
+    return new ApiKeyEntity(self, entopts)
+  }
 
 
   // Entity access: `client.Calendar().list()` / `client.Calendar().load({ id })`.
@@ -707,7 +739,8 @@ const SDK = LumaSDK
 export {
   stdutil,
   config,
-  
+  sekreto,
+
 
   BaseFeature,
   LumaEntityBase,

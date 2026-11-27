@@ -1,0 +1,26 @@
+$kind: http-request
+id: "5fc8a5bb-e327-56b8-b33f-dba3c1cbf863"
+description: |-
+  The `remove` operation of **host**.
+
+  SDK: `client.Host().remove()`
+url: "{{base}}/v1/events/hosts/remove"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "event_id": "{{event_id}}",
+      "email": "example"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code < 300) {
+        pm.collectionVariables.unset("host_id")
+      }
+    language: text/javascript
+order: 3000

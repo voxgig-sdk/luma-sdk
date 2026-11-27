@@ -63,6 +63,7 @@ func TestEntityLookupEntity(t *testing.T) {
 			}
 		}
 		client := setup.client
+		_ = client
 
 		// Bootstrap entity data from existing test data (no create step in flow).
 		entityLookupRef01DataRaw := vs.Items(core.ToMapAny(vs.GetPath(setup.data, "existing.entity_lookup")))
@@ -74,6 +75,9 @@ func TestEntityLookupEntity(t *testing.T) {
 		// happen not to consume the bootstrap data (e.g. list-only flows).
 		_ = entityLookupRef01Data
 
+		if setup.live {
+			livePace()
+		}
 		// LOAD
 		entityLookupRef01Ent := client.EntityLookup(nil)
 		entityLookupRef01MatchDt0 := map[string]any{}
@@ -158,7 +162,7 @@ func entity_lookupBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

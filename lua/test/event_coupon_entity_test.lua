@@ -46,7 +46,7 @@ describe("EventCouponEntity", function()
     assert.is_not_nil(ent)
   end)
 
-  -- Feature #4: the entity stream(action, ...) method runs the op pipeline and
+  -- The entity stream(action, ...) method runs the op pipeline and
   -- returns an iterator over result items. With the streaming feature active it
   -- yields the feature's incremental output; otherwise it falls back to the
   -- materialised list so stream always yields.
@@ -154,8 +154,38 @@ describe("EventCouponEntity", function()
         return
       end
     end
+    if setup.live and os.getenv("VOXGIG_GETONLY_GUARD") == "TRUE" then
+      print("LIVE STEP {\"id\":\"event_coupon.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/coupons/create\"}")
+      print("LIVE STEP {\"id\":\"event_coupon.update.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/coupons/update\"}")
     local client = setup.client
 
+    -- Bootstrap entity data from existing test data.
+    local event_coupon_ref01_data_raw = vs.items(helpers.to_map(
+      vs.getpath(setup.data, "existing.event_coupon")))
+    local event_coupon_ref01_data = nil
+    if #event_coupon_ref01_data_raw > 0 then
+      event_coupon_ref01_data = helpers.to_map(event_coupon_ref01_data_raw[1][2])
+    end
+
+    if setup.live then
+      runner.live_pace()
+    end
+    -- LIST
+    local event_coupon_ref01_ent = client:EventCoupon(nil)
+    local event_coupon_ref01_match = {}
+
+    local event_coupon_ref01_list_result, err = event_coupon_ref01_ent:list(event_coupon_ref01_match, nil)
+    assert.is_nil(err)
+    assert.is_table(event_coupon_ref01_list_result)
+
+      return
+    end
+
+    local client = setup.client
+
+    if setup.live then
+      runner.live_pace()
+    end
     -- CREATE
     local event_coupon_ref01_ent = client:EventCoupon(nil)
     local event_coupon_ref01_data = helpers.to_map(vs.getprop(
@@ -167,6 +197,9 @@ describe("EventCouponEntity", function()
     assert.is_not_nil(event_coupon_ref01_data)
     assert.is_not_nil(event_coupon_ref01_data["id"])
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- LIST
     local event_coupon_ref01_match = {}
 
@@ -179,6 +212,9 @@ describe("EventCouponEntity", function()
       { id = event_coupon_ref01_data["id"] })
     assert.is_false(vs.isempty(found_item))
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- UPDATE
     local event_coupon_ref01_data_up0_up = {
       id = event_coupon_ref01_data["id"],
@@ -192,7 +228,7 @@ describe("EventCouponEntity", function()
     assert.is_nil(err)
     local event_coupon_ref01_resdata_up0 = helpers.to_map(type(event_coupon_ref01_resdata_up0_result) == 'table' and event_coupon_ref01_resdata_up0_result.data_get and event_coupon_ref01_resdata_up0_result:data_get() or event_coupon_ref01_resdata_up0_result)
     assert.is_not_nil(event_coupon_ref01_resdata_up0)
-    assert.are.equal(event_coupon_ref01_resdata_up0["id"], event_coupon_ref01_data_up0_up["id"])
+    assert.is_true(runner.live_same_id(event_coupon_ref01_resdata_up0["id"], event_coupon_ref01_data_up0_up["id"]))
     assert.are.equal(event_coupon_ref01_resdata_up0[event_coupon_ref01_markdef_up0_name], event_coupon_ref01_markdef_up0_value)
 
   end)

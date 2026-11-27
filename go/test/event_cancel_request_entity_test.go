@@ -38,7 +38,7 @@ func TestEventCancelRequestEntity(t *testing.T) {
 		client := sdk.TestSDK(nil, map[string]any{
 			"feature": map[string]any{"validate": map[string]any{"active": true}},
 		})
-		_, err := client.EventCancelRequest(nil).Create(map[string]any{"cancellation_token": 1, "event_id": "x", "guest_count": 1, "is_paid": true}, nil)
+		_, err := client.EventCancelRequest(nil).Create(map[string]any{"event_id": 1}, nil)
 		if sdkerr, ok := err.(*core.LumaError); !ok || "validate_failed" != sdkerr.Code {
 			t.Fatalf("expected validate_failed, got %v", err)
 		}
@@ -62,8 +62,18 @@ func TestEventCancelRequestEntity(t *testing.T) {
 				return
 			}
 		}
-		client := setup.client
+		if setup.live && os.Getenv("VOXGIG_GETONLY_GUARD") == "TRUE" {
+			t.Log("LIVE STEP {\"id\":\"event_cancel_request.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/cancel/request\"}")
+			t.Skip("Live coverage incomplete: event_cancel_request.create.0 excluded (GET-only live run: needs POST /v1/events/cancel/request)")
+			return
+		}
 
+		client := setup.client
+		_ = client
+
+		if setup.live {
+			livePace()
+		}
 		// CREATE
 		eventCancelRequestRef01Ent := client.EventCancelRequest(nil)
 		eventCancelRequestRef01Data := core.ToMapAny(vs.GetProp(
@@ -151,7 +161,7 @@ func event_cancel_requestBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

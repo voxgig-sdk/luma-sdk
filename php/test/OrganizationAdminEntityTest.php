@@ -49,7 +49,7 @@ class OrganizationAdminEntityTest extends TestCase
         $this->assertNotNull($ent);
     }
 
-    // Feature #4: the entity stream(action, ...) method runs the op pipeline
+    // The entity stream(action, ...) method runs the op pipeline
     // and yields result items. With the streaming feature active it yields the
     // feature's incremental output; otherwise it falls back to the materialised
     // list so stream always yields.
@@ -173,6 +173,24 @@ class OrganizationAdminEntityTest extends TestCase
         $this->assertSame(2, $client->_cost["total"]["attempts"]);
     }
 
+    public function test_validate_list_response(): void
+    {
+        $cfg = LumaConfig::shared_config();
+        if (!isset($cfg["feature"]["validate"])) {
+            $this->markTestSkipped('feature not present in this SDK: validate');
+        }
+        $opts = ["feature" => ["validate" => ["active" => true, "request" => false, "response" => true]]];
+        $listed = LumaSDK::test(['entity' => ['organization_admin' => ['v1' => ['api_id' => 'x', 'avatar_url' => 'x', 'email' => 'x']]]], $opts)->OrganizationAdmin(null)->list(null, null);
+        $this->assertSame(['v1'], array_map(fn($ent) => $ent->data_get()['id'] ?? null, $listed));
+        $err = null;
+        try {
+            LumaSDK::test(['entity' => ['organization_admin' => ['v1' => ['api_id' => 1, 'avatar_url' => 'x', 'email' => 'x']]]], $opts)->OrganizationAdmin(null)->list(null, null);
+        } catch (\Throwable $e) {
+            $err = $e;
+        }
+        $this->assertSame('validate_failed', $err->sdk_code ?? null);
+    }
+
     public function test_validate(): void
     {
         $cfg = LumaConfig::shared_config();
@@ -187,6 +205,16 @@ class OrganizationAdminEntityTest extends TestCase
             $err = $e;
         }
         $this->assertSame('validate_failed', $err->sdk_code ?? null);
+    }
+
+    public function test_validate_bare_list(): void
+    {
+        $cfg = LumaConfig::shared_config();
+        if (!isset($cfg["feature"]["validate"])) {
+            $this->markTestSkipped('feature not present in this SDK: validate');
+        }
+        $client = LumaSDK::test(null, ["feature" => ["validate" => ["active" => true]]]);
+        $this->assertIsArray($client->OrganizationAdmin(null)->list(null, null));
     }
 
     public function test_basic_flow(): void
@@ -211,6 +239,9 @@ class OrganizationAdminEntityTest extends TestCase
             $organization_admin_ref01_data = Helpers::to_map($organization_admin_ref01_data_raw[0][1]);
         }
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // LIST
         $organization_admin_ref01_ent = $client->OrganizationAdmin(null);
         $organization_admin_ref01_match = [];

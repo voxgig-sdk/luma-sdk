@@ -1,0 +1,29 @@
+$kind: http-request
+id: b01a6830-888a-5a80-8581-6e414eee8dab
+description: |-
+  The `create` operation of **contact_tag**.
+
+  SDK: `client.ContactTag().create({ name: "example" })`
+url: "{{base}}/v1/calendars/contact-tags/create"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "example",
+      "color": "cranberry"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = body
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id")) pm.collectionVariables.set("contact_tag_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 2000

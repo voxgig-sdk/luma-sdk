@@ -51,8 +51,16 @@ class TestHostEntity:
             if _skip:
                 pytest.skip(_reason or "skipped via sdk-test-control.json")
                 return
+        if setup["live"] and os.environ.get("VOXGIG_GETONLY_GUARD") == "TRUE":
+            print("LIVE STEP {\"id\":\"host.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/hosts/add\"}")
+            print("LIVE STEP {\"id\":\"host.update.1\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/hosts/update\"}")
+            print("LIVE STEP {\"id\":\"host.remove.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/hosts/remove\"}")
+            pytest.skip("Live coverage incomplete: host.create.0 excluded (GET-only live run: needs POST /v1/events/hosts/add); host.update.1 excluded (GET-only live run: needs POST /v1/events/hosts/update); host.remove.2 excluded (GET-only live run: needs POST /v1/events/hosts/remove)")
+
         client = setup["client"]
 
+        if setup["live"]:
+            runner.live_pace()
         # CREATE
         host_ref01_ent = client.Host(None)
         host_ref01_data = helpers.to_map(vs.getprop(
@@ -61,6 +69,8 @@ class TestHostEntity:
         host_ref01_data = helpers.to_map(runner.entity_data(host_ref01_ent.create(host_ref01_data, None)))
         assert host_ref01_data is not None
 
+        if setup["live"]:
+            runner.live_pace()
         # UPDATE
         host_ref01_data_up0_up = {
         }
@@ -73,6 +83,8 @@ class TestHostEntity:
         assert host_ref01_resdata_up0 is not None
         assert host_ref01_resdata_up0[host_ref01_markdef_up0_name] == host_ref01_markdef_up0_value
 
+        if setup["live"]:
+            runner.live_pace()
 
 
 

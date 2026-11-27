@@ -21,12 +21,13 @@ Create a new SDK client instance.
 | --- | --- | --- |
 | `$options` | `array` | SDK configuration options. |
 | `$options["apikey"]` | `string` | API key for authentication. |
-| `$options["base"]` | `string` | Base URL for API requests. |
-| `$options["prefix"]` | `string` | URL prefix appended after base. |
-| `$options["suffix"]` | `string` | URL suffix appended after path. |
-| `$options["headers"]` | `array` | Custom headers for all requests. |
-| `$options["feature"]` | `array` | Feature configuration. |
-| `$options["system"]` | `array` | System overrides (e.g. custom fetch). |
+| `$options["base"]` | `string` | Base URL of the API server. |
+| `$options["prefix"]` | `string` | URL path prefix prepended to all requests. |
+| `$options["suffix"]` | `string` | URL path suffix appended to all requests. |
+| `$options["headers"]` | `array` | Headers sent with every request. |
+| `$options["feature"]` | `array` | Feature activation flags. |
+| `$options["extend"]` | `array` | Additional feature instances to load. |
+| `$options["system"]` | `array` | System overrides, such as a custom fetch function. |
 
 
 ### Static Methods
@@ -41,6 +42,10 @@ $client = LumaSDK::test();
 
 
 ### Instance Methods
+
+#### `ApiKey($data = null)`
+
+Create a new `ApiKeyEntity` instance. Pass `null` for no initial data.
 
 #### `Calendar($data = null)`
 
@@ -215,6 +220,65 @@ Prepare a fetch definition without sending the request. Returns the
 
 ---
 
+## ApiKeyEntity
+
+```php
+$api_key = $client->ApiKey();
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `acting_user` | `mixed` | Yes | The user this key’s requests act as: the calendar owner, for a personal calendar’s key. |
+| `calendar` | `mixed` | Yes | The calendar this request acts on: the key’s calendar, or for an organization key the calendar in the `x-luma-calendar-id` header. |
+| `created_at` | `string` | Yes | ISO 8601 Datetime. |
+| `id` | `string` | Yes | API key ID, this usually starts with apik- |
+| `last_used_at` | `mixed` | Yes | When the key was last used, updated at most every 15 minutes. |
+| `masked_key` | `string` | Yes | The key with all but its prefix (like `luma_sk_`) and last characters hidden. |
+| `name` | `mixed` | Yes |  |
+| `scope` | `mixed` | Yes | What the key can access: a single calendar, or every calendar in an organization. |
+
+### Operations
+
+#### `load(array $reqmatch, ?array $ctrl = null): mixed`
+
+Load a single entity matching the given criteria. Returns the entity, whose record `data_get()` reads, and throws on error.
+
+```php
+$result = $client->ApiKey()->load(["id" => "api_key_id"]);
+```
+
+### Common Methods
+
+#### `data_get(): array`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set($data): void`
+
+Set the entity data.
+
+#### `match_get(): array`
+
+Get the entity match criteria.
+
+#### `match_set($match): void`
+
+Set the entity match criteria.
+
+#### `make(): ApiKeyEntity`
+
+Create a new `ApiKeyEntity` instance with the same client and
+options.
+
+#### `get_name(): string`
+
+Return the entity name.
+
+
+---
+
 ## CalendarEntity
 
 ```php
@@ -230,6 +294,7 @@ $calendar = $client->Calendar();
 | `coordinate` | `mixed` | Yes | Latitude and longitude of the calendar's primary location (e.g. |
 | `cover_image_url` | `mixed` | Yes |  |
 | `description` | `mixed` | Yes | Short description of the calendar. |
+| `event_defaults` | `array` | Yes | Settings new events on this calendar start with. |
 | `id` | `string` | Yes |  |
 | `instagram_handle` | `mixed` | Yes | Instagram handle or profile URL (e.g. |
 | `is_personal` | `bool` | Yes |  |
@@ -255,6 +320,7 @@ $calendar = $client->Calendar();
 | `coordinate` | - | - |
 | `cover_image_url` | - | - |
 | `description` | - | Yes |
+| `event_defaults` | - | Yes |
 | `id` | - | - |
 | `instagram_handle` | - | Yes |
 | `is_personal` | - | - |
@@ -283,11 +349,10 @@ $result = $client->Calendar()->load(["id" => "calendar_id"]);
 
 #### `update(array $reqdata, ?array $ctrl = null): mixed`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and throws on error.
+Update an existing entity. Returns the updated entity and throws on error.
 
 ```php
 $result = $client->Calendar()->update([
-  "id" => "calendar_id",
   // Fields to update
 ]);
 ```
@@ -343,29 +408,22 @@ $calendar_admin = $client->CalendarAdmin();
 
 ### Operations
 
-#### `create(array $reqdata, ?array $ctrl = null): mixed`
-
-Create a new entity with the given data. Returns the created entity and throws on error.
-
-```php
-$result = $client->CalendarAdmin()->create([
-  "avatar_url" => null, // string
-  "email" => null, // string
-  "emails" => null, // array
-  "entries" => null, // array
-  "first_name" => null, // mixed
-  "id" => null, // string
-  "last_name" => null, // mixed
-  "name" => null, // mixed
-]);
-```
-
 #### `list(?array $reqmatch = null, ?array $ctrl = null): mixed`
 
 List entities matching the given criteria (call with no argument to list all). Returns an array of entities, one per record, and throws on error.
 
 ```php
 $results = $client->CalendarAdmin()->list();
+```
+
+#### `create(array $reqdata, ?array $ctrl = null): mixed`
+
+Create a new entity with the given data. Returns the created entity and throws on error.
+
+```php
+$result = $client->CalendarAdmin()->create([
+  "emails" => null, // array
+]);
 ```
 
 ### Common Methods
@@ -415,7 +473,7 @@ $calendar_coupon = $client->CalendarCoupon();
 | `event_ticket_type_id` | `mixed` | No | The ticket type this coupon is restricted to, if any. |
 | `id` | `string` | Yes |  |
 | `percent_off` | `mixed` | Yes |  |
-| `remaining_count` | `int` | Yes | Number of times the coupon can be used. |
+| `remaining_count` | `int` | Yes | Number of times the coupon can be used, up to 100000. |
 | `valid_end_at` | `mixed` | Yes |  |
 | `valid_start_at` | `mixed` | Yes |  |
 
@@ -436,24 +494,6 @@ $calendar_coupon = $client->CalendarCoupon();
 
 ### Operations
 
-#### `create(array $reqdata, ?array $ctrl = null): mixed`
-
-Create a new entity with the given data. Returns the created entity and throws on error.
-
-```php
-$result = $client->CalendarCoupon()->create([
-  "cents_off" => null, // mixed
-  "code" => null, // string
-  "currency" => null, // mixed
-  "discount" => null, // mixed
-  "id" => null, // string
-  "percent_off" => null, // mixed
-  "remaining_count" => null, // int
-  "valid_end_at" => null, // mixed
-  "valid_start_at" => null, // mixed
-]);
-```
-
 #### `list(?array $reqmatch = null, ?array $ctrl = null): mixed`
 
 List entities matching the given criteria (call with no argument to list all). Returns an array of entities, one per record, and throws on error.
@@ -462,9 +502,20 @@ List entities matching the given criteria (call with no argument to list all). R
 $results = $client->CalendarCoupon()->list();
 ```
 
+#### `create(array $reqdata, ?array $ctrl = null): mixed`
+
+Create a new entity with the given data. Returns the created entity and throws on error.
+
+```php
+$result = $client->CalendarCoupon()->create([
+  "code" => null, // string
+  "discount" => null, // mixed
+]);
+```
+
 #### `update(array $reqdata, ?array $ctrl = null): mixed`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and throws on error.
+Update an existing entity. Returns the updated entity and throws on error.
 
 ```php
 $result = $client->CalendarCoupon()->update([
@@ -519,19 +570,6 @@ $calendar_event = $client->CalendarEvent();
 
 ### Operations
 
-#### `create(array $reqdata, ?array $ctrl = null): mixed`
-
-Create a new entity with the given data. Returns the created entity and throws on error.
-
-```php
-$result = $client->CalendarEvent()->create([
-  "id" => null, // string
-  "status" => null, // string
-  "submitted_by" => null, // mixed
-  "tags" => null, // array
-]);
-```
-
 #### `list(?array $reqmatch = null, ?array $ctrl = null): mixed`
 
 List entities matching the given criteria (call with no argument to list all). Returns an array of entities, one per record, and throws on error.
@@ -546,6 +584,15 @@ Load a single entity matching the given criteria. Returns the entity, whose reco
 
 ```php
 $result = $client->CalendarEvent()->load();
+```
+
+#### `create(array $reqdata, ?array $ctrl = null): mixed`
+
+Create a new entity with the given data. Returns the created entity and throws on error.
+
+```php
+$result = $client->CalendarEvent()->create([
+]);
 ```
 
 ### Common Methods
@@ -734,28 +781,6 @@ $contact = $client->Contact();
 
 ### Operations
 
-#### `create(array $reqdata, ?array $ctrl = null): mixed`
-
-Create a new entity with the given data. Returns the created entity and throws on error.
-
-```php
-$result = $client->Contact()->create([
-  "avatar_url" => null, // string
-  "contacts" => null, // array
-  "created_at" => null, // string
-  "email" => null, // string
-  "event_approved_count" => null, // float
-  "event_checked_in_count" => null, // float
-  "first_name" => null, // mixed
-  "id" => null, // string
-  "last_name" => null, // mixed
-  "membership" => null, // mixed
-  "name" => null, // mixed
-  "revenue_usd_cents" => null, // float
-  "user_id" => null, // string
-]);
-```
-
 #### `list(?array $reqmatch = null, ?array $ctrl = null): mixed`
 
 List entities matching the given criteria (call with no argument to list all). Returns an array of entities, one per record, and throws on error.
@@ -764,12 +789,22 @@ List entities matching the given criteria (call with no argument to list all). R
 $results = $client->Contact()->list();
 ```
 
+#### `create(array $reqdata, ?array $ctrl = null): mixed`
+
+Create a new entity with the given data. Returns the created entity and throws on error.
+
+```php
+$result = $client->Contact()->create([
+  "contacts" => null, // array
+]);
+```
+
 #### `remove(array $reqmatch, ?array $ctrl = null): mixed`
 
 Remove the entity matching the given criteria. Returns the entity, marked as deleted, and throws on error.
 
 ```php
-$result = $client->Contact()->remove(["id" => "id"]);
+$result = $client->Contact()->remove(["id" => "contact_id"]);
 ```
 
 ### Common Methods
@@ -936,18 +971,6 @@ $contact_tag = $client->ContactTag();
 
 ### Operations
 
-#### `create(array $reqdata, ?array $ctrl = null): mixed`
-
-Create a new entity with the given data. Returns the created entity and throws on error.
-
-```php
-$result = $client->ContactTag()->create([
-  "id" => null, // string
-  "name" => null, // string
-  "tag_id" => null, // string
-]);
-```
-
 #### `list(?array $reqmatch = null, ?array $ctrl = null): mixed`
 
 List entities matching the given criteria (call with no argument to list all). Returns an array of entities, one per record, and throws on error.
@@ -956,22 +979,32 @@ List entities matching the given criteria (call with no argument to list all). R
 $results = $client->ContactTag()->list();
 ```
 
-#### `remove(array $reqmatch, ?array $ctrl = null): mixed`
+#### `create(array $reqdata, ?array $ctrl = null): mixed`
 
-Remove the entity matching the given criteria. Returns the entity, marked as deleted, and throws on error.
+Create a new entity with the given data. Returns the created entity and throws on error.
 
 ```php
-$result = $client->ContactTag()->remove(["id" => "id"]);
+$result = $client->ContactTag()->create([
+  "name" => null, // string
+]);
 ```
 
 #### `update(array $reqdata, ?array $ctrl = null): mixed`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and throws on error.
+Update an existing entity. Returns the updated entity and throws on error.
 
 ```php
 $result = $client->ContactTag()->update([
   // Fields to update
 ]);
+```
+
+#### `remove(array $reqmatch, ?array $ctrl = null): mixed`
+
+Remove the entity matching the given criteria. Returns the entity, marked as deleted, and throws on error.
+
+```php
+$result = $client->ContactTag()->remove(["id" => "contact_tag_id"]);
 ```
 
 ### Common Methods
@@ -1028,8 +1061,6 @@ Create a new entity with the given data. Returns the created entity and throws o
 
 ```php
 $result = $client->ContactTagAssignment()->create([
-  "applied_count" => null, // float
-  "skipped_count" => null, // float
   "tag" => null, // string
 ]);
 ```
@@ -1092,7 +1123,7 @@ $cover_image = $client->CoverImage();
 
 #### `list(?array $reqmatch = null, ?array $ctrl = null): mixed`
 
-List entities matching the given criteria (call with no argument to list all). Returns an array of entities, one per record, and throws on error.
+List entities matching the given criteria. The match must include `query`. Returns an array of entities, one per record, and throws on error.
 
 ```php
 $results = $client->CoverImage()->list(["query" => "example"]);
@@ -1187,17 +1218,18 @@ $event = $client->Event();
 | `can_register_for_multiple_tickets` | `bool` | No | Whether a guest can register for multiple tickets in one registration (Group Registration). |
 | `confirmation_email_md` | `string` | No | Your message in the confirmation email, sent when a registration is confirmed, including when you approve a guest. |
 | `cover_url` | `string` | No | Specify an image that has been uploaded to the Luma CDN. |
-| `create_meeting` | `string` | No | Create a new Zoom meeting or Google Meet with the Zoom or Google account the user has connected to Luma, and use its join link as the event's `meeting_url`. |
+| `create_meeting` | `string` | No | Create a new Zoom meeting or Google Meet with a connected Zoom or Google account and use its join link as the event's `meeting_url`. |
 | `declined_email_md` | `string` | No | Your message in the email sent when you decline a guest's registration. |
 | `description_md` | `string` | No | Format your text with Markdown. |
 | `end_at` | `string` | No | ISO 8601 Datetime. |
 | `event_id` | `string` | Yes | Event ID, this usually starts with evt- |
-| `feedback_email` | `array` | Yes | Settings for the post-event feedback email sent to guests. |
+| `feedback_email` | `array` | No | Settings for the post-event feedback email sent to guests. |
 | `font` | `mixed` | No | Font for the event name and headings on the event page. |
 | `geo_address_json` | `mixed` | No | In-person location. |
 | `id` | `string` | Yes |  |
 | `location_visibility` | `string` | No | Set to `guests-only` to hide the precise location from people who haven't been approved — they'll see only the city and approximate area. |
 | `max_capacity` | `mixed` | No | Once an event hits the max capacity, the event will be marked as sold out and registration will automatically be closed. |
+| `meeting_owner_email` | `string` | No | Whose connected Zoom or Google account creates the meeting for `create_meeting`. |
 | `meeting_url` | `string` | No | Join link for online events (Zoom, Google Meet, etc.). |
 | `name` | `string` | Yes |  |
 | `name_requirement` | `string` | No | How to collect guest names: `full-name` uses a single field; `first-last` uses separate first and last name fields. |
@@ -1237,6 +1269,7 @@ $event = $client->Event();
 | `id` | - | - | - | - |
 | `location_visibility` | - | - | - | - |
 | `max_capacity` | - | - | - | - |
+| `meeting_owner_email` | - | - | - | - |
 | `meeting_url` | - | - | - | - |
 | `name` | - | - | Yes | - |
 | `name_requirement` | - | - | - | - |
@@ -1260,21 +1293,6 @@ $event = $client->Event();
 
 ### Operations
 
-#### `create(array $reqdata, ?array $ctrl = null): mixed`
-
-Create a new entity with the given data. Returns the created entity and throws on error.
-
-```php
-$result = $client->Event()->create([
-  "event_id" => null, // string
-  "feedback_email" => null, // array
-  "id" => null, // string
-  "name" => null, // string
-  "start_at" => null, // string
-  "timezone" => null, // string
-]);
-```
-
 #### `load(array $reqmatch, ?array $ctrl = null): mixed`
 
 Load a single entity matching the given criteria. Returns the entity, whose record `data_get()` reads, and throws on error.
@@ -1283,22 +1301,34 @@ Load a single entity matching the given criteria. Returns the entity, whose reco
 $result = $client->Event()->load(["event_id" => "event_id"]);
 ```
 
+#### `create(array $reqdata, ?array $ctrl = null): mixed`
+
+Create a new entity with the given data. Returns the created entity and throws on error.
+
+```php
+$result = $client->Event()->create([
+  "name" => null, // string
+  "start_at" => null, // string
+  "timezone" => null, // string
+]);
+```
+
+#### `update(array $reqdata, ?array $ctrl = null): mixed`
+
+Update an existing entity. Returns the updated entity and throws on error.
+
+```php
+$result = $client->Event()->update([
+  // Fields to update
+]);
+```
+
 #### `remove(array $reqmatch, ?array $ctrl = null): mixed`
 
 Remove the entity matching the given criteria. Returns the entity, marked as deleted, and throws on error.
 
 ```php
 $result = $client->Event()->remove(["id" => "id"]);
-```
-
-#### `update(array $reqdata, ?array $ctrl = null): mixed`
-
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and throws on error.
-
-```php
-$result = $client->Event()->update([
-  // Fields to update
-]);
 ```
 
 ### Common Methods
@@ -1377,32 +1407,9 @@ $event_blast = $client->EventBlast();
 
 ### Operations
 
-#### `create(array $reqdata, ?array $ctrl = null): mixed`
-
-Create a new entity with the given data. Returns the created entity and throws on error.
-
-```php
-$result = $client->EventBlast()->create([
-  "blast_id" => null, // string
-  "can_edit" => null, // bool
-  "can_reschedule" => null, // bool
-  "content_md" => null, // string
-  "email_open_count" => null, // float
-  "event_id" => null, // string
-  "id" => null, // string
-  "recipient_count" => null, // float
-  "recipient_groups" => null, // array
-  "scheduled_for" => null, // string
-  "sender" => null, // array
-  "sent_at" => null, // mixed
-  "status" => null, // string
-  "subject" => null, // mixed
-]);
-```
-
 #### `list(?array $reqmatch = null, ?array $ctrl = null): mixed`
 
-List entities matching the given criteria (call with no argument to list all). Returns an array of entities, one per record, and throws on error.
+List entities matching the given criteria. The match must include `event_id`. Returns an array of entities, one per record, and throws on error.
 
 ```php
 $results = $client->EventBlast()->list(["event_id" => "example"]);
@@ -1416,22 +1423,33 @@ Load a single entity matching the given criteria. Returns the entity, whose reco
 $result = $client->EventBlast()->load(["blast_id" => "blast_id"]);
 ```
 
+#### `create(array $reqdata, ?array $ctrl = null): mixed`
+
+Create a new entity with the given data. Returns the created entity and throws on error.
+
+```php
+$result = $client->EventBlast()->create([
+  "content_md" => null, // string
+  "event_id" => null, // string
+]);
+```
+
+#### `update(array $reqdata, ?array $ctrl = null): mixed`
+
+Update an existing entity. Returns the updated entity and throws on error.
+
+```php
+$result = $client->EventBlast()->update([
+  // Fields to update
+]);
+```
+
 #### `remove(array $reqmatch, ?array $ctrl = null): mixed`
 
 Remove the entity matching the given criteria. Returns the entity, marked as deleted, and throws on error.
 
 ```php
 $result = $client->EventBlast()->remove(["id" => "id"]);
-```
-
-#### `update(array $reqdata, ?array $ctrl = null): mixed`
-
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and throws on error.
-
-```php
-$result = $client->EventBlast()->update([
-  // Fields to update
-]);
 ```
 
 ### Common Methods
@@ -1487,10 +1505,7 @@ Create a new entity with the given data. Returns the created entity and throws o
 
 ```php
 $result = $client->EventCancelRequest()->create([
-  "cancellation_token" => null, // string
   "event_id" => null, // string
-  "guest_count" => null, // float
-  "is_paid" => null, // bool
 ]);
 ```
 
@@ -1542,7 +1557,7 @@ $event_coupon = $client->EventCoupon();
 | `event_ticket_type_id` | `mixed` | No | The ticket type this coupon is restricted to, if any. |
 | `id` | `string` | Yes |  |
 | `percent_off` | `mixed` | Yes |  |
-| `remaining_count` | `int` | Yes | Number of times the coupon can be used. |
+| `remaining_count` | `int` | Yes | Number of times the coupon can be used, up to 100000. |
 | `valid_end_at` | `mixed` | Yes |  |
 | `valid_start_at` | `mixed` | Yes |  |
 
@@ -1564,36 +1579,29 @@ $event_coupon = $client->EventCoupon();
 
 ### Operations
 
+#### `list(?array $reqmatch = null, ?array $ctrl = null): mixed`
+
+List entities matching the given criteria. The match must include `event_id`. Returns an array of entities, one per record, and throws on error.
+
+```php
+$results = $client->EventCoupon()->list(["event_id" => "example"]);
+```
+
 #### `create(array $reqdata, ?array $ctrl = null): mixed`
 
 Create a new entity with the given data. Returns the created entity and throws on error.
 
 ```php
 $result = $client->EventCoupon()->create([
-  "cents_off" => null, // mixed
   "code" => null, // string
-  "currency" => null, // mixed
   "discount" => null, // mixed
   "event_id" => null, // string
-  "id" => null, // string
-  "percent_off" => null, // mixed
-  "remaining_count" => null, // int
-  "valid_end_at" => null, // mixed
-  "valid_start_at" => null, // mixed
 ]);
-```
-
-#### `list(?array $reqmatch = null, ?array $ctrl = null): mixed`
-
-List entities matching the given criteria (call with no argument to list all). Returns an array of entities, one per record, and throws on error.
-
-```php
-$results = $client->EventCoupon()->list(["event_id" => "example"]);
 ```
 
 #### `update(array $reqdata, ?array $ctrl = null): mixed`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and throws on error.
+Update an existing entity. Returns the updated entity and throws on error.
 
 ```php
 $result = $client->EventCoupon()->update([
@@ -1657,18 +1665,6 @@ $event_tag = $client->EventTag();
 
 ### Operations
 
-#### `create(array $reqdata, ?array $ctrl = null): mixed`
-
-Create a new entity with the given data. Returns the created entity and throws on error.
-
-```php
-$result = $client->EventTag()->create([
-  "id" => null, // string
-  "name" => null, // string
-  "tag_id" => null, // string
-]);
-```
-
 #### `list(?array $reqmatch = null, ?array $ctrl = null): mixed`
 
 List entities matching the given criteria (call with no argument to list all). Returns an array of entities, one per record, and throws on error.
@@ -1677,22 +1673,32 @@ List entities matching the given criteria (call with no argument to list all). R
 $results = $client->EventTag()->list();
 ```
 
-#### `remove(array $reqmatch, ?array $ctrl = null): mixed`
+#### `create(array $reqdata, ?array $ctrl = null): mixed`
 
-Remove the entity matching the given criteria. Returns the entity, marked as deleted, and throws on error.
+Create a new entity with the given data. Returns the created entity and throws on error.
 
 ```php
-$result = $client->EventTag()->remove(["id" => "id"]);
+$result = $client->EventTag()->create([
+  "name" => null, // string
+]);
 ```
 
 #### `update(array $reqdata, ?array $ctrl = null): mixed`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and throws on error.
+Update an existing entity. Returns the updated entity and throws on error.
 
 ```php
 $result = $client->EventTag()->update([
   // Fields to update
 ]);
+```
+
+#### `remove(array $reqmatch, ?array $ctrl = null): mixed`
+
+Remove the entity matching the given criteria. Returns the entity, marked as deleted, and throws on error.
+
+```php
+$result = $client->EventTag()->remove(["id" => "event_tag_id"]);
 ```
 
 ### Common Methods
@@ -1748,9 +1754,7 @@ Create a new entity with the given data. Returns the created entity and throws o
 
 ```php
 $result = $client->EventTagAssignment()->create([
-  "applied_count" => null, // float
   "event_ids" => null, // array
-  "skipped_count" => null, // float
   "tag" => null, // string
 ]);
 ```
@@ -1814,6 +1818,7 @@ $guest = $client->Guest();
 | `guests` | `array` | Yes |  |
 | `id` | `string` | Yes |  |
 | `invited_at` | `mixed` | Yes | When the guest was invited to the event. |
+| `is_ticket_key_invalidated` | `bool` | Yes | True when `id` is a ticket key whose ticket has been removed, transferred or refunded. |
 | `joined_at` | `mixed` | Yes | When the guest first clicked the virtual join link (luma.com/join/...). |
 | `message` | `mixed` | No | Optional. |
 | `phone_number` | `mixed` | Yes |  |
@@ -1831,7 +1836,7 @@ $guest = $client->Guest();
 | `user_id` | `string` | Yes |  |
 | `user_last_name` | `mixed` | Yes |  |
 | `user_name` | `mixed` | Yes |  |
-| `utm_source` | `mixed` | Yes | The UTM source parameter captured when the guest registered (from the `?utm_source=` query parameter). |
+| `utm_source` | `mixed` | Yes | Use `attribution_params.utm_source` instead. |
 
 ### Field Usage by Operation
 
@@ -1848,6 +1853,7 @@ $guest = $client->Guest();
 | `guests` | - | - | - | - |
 | `id` | - | - | - | - |
 | `invited_at` | - | - | - | - |
+| `is_ticket_key_invalidated` | - | - | - | - |
 | `joined_at` | - | - | - | - |
 | `message` | - | - | - | - |
 | `phone_number` | - | - | - | - |
@@ -1869,42 +1875,9 @@ $guest = $client->Guest();
 
 ### Operations
 
-#### `create(array $reqdata, ?array $ctrl = null): mixed`
-
-Create a new entity with the given data. Returns the created entity and throws on error.
-
-```php
-$result = $client->Guest()->create([
-  "approval_status" => null, // string
-  "attribution_params" => null, // mixed
-  "check_in_qr_code" => null, // string
-  "eth_address" => null, // mixed
-  "event_id" => null, // string
-  "event_ticket_orders" => null, // array
-  "event_tickets" => null, // array
-  "guest_id" => null, // string
-  "guests" => null, // array
-  "id" => null, // string
-  "invited_at" => null, // mixed
-  "joined_at" => null, // mixed
-  "phone_number" => null, // mixed
-  "registered_at" => null, // mixed
-  "registration_answers" => null, // mixed
-  "skipped" => null, // array
-  "solana_address" => null, // mixed
-  "status" => null, // string
-  "user_email" => null, // string
-  "user_first_name" => null, // mixed
-  "user_id" => null, // string
-  "user_last_name" => null, // mixed
-  "user_name" => null, // mixed
-  "utm_source" => null, // mixed
-]);
-```
-
 #### `list(?array $reqmatch = null, ?array $ctrl = null): mixed`
 
-List entities matching the given criteria (call with no argument to list all). Returns an array of entities, one per record, and throws on error.
+List entities matching the given criteria. The match must include `event_id`. Returns an array of entities, one per record, and throws on error.
 
 ```php
 $results = $client->Guest()->list(["event_id" => "example"]);
@@ -1918,13 +1891,23 @@ Load a single entity matching the given criteria. Returns the entity, whose reco
 $result = $client->Guest()->load(["id" => "guest_id", "event_id" => "event_id"]);
 ```
 
+#### `create(array $reqdata, ?array $ctrl = null): mixed`
+
+Create a new entity with the given data. Returns the created entity and throws on error.
+
+```php
+$result = $client->Guest()->create([
+  "event_id" => null, // string
+  "guests" => null, // array
+]);
+```
+
 #### `update(array $reqdata, ?array $ctrl = null): mixed`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and throws on error.
+Update an existing entity. Returns the updated entity and throws on error.
 
 ```php
 $result = $client->Guest()->update([
-  "id" => "guest_id",
   // Fields to update
 ]);
 ```
@@ -1984,7 +1967,6 @@ Create a new entity with the given data. Returns the created entity and throws o
 $result = $client->GuestInvite()->create([
   "event_id" => null, // string
   "guests" => null, // array
-  "skipped" => null, // array
 ]);
 ```
 
@@ -2040,7 +2022,7 @@ $guest_ticket = $client->GuestTicket();
 
 #### `update(array $reqdata, ?array $ctrl = null): mixed`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and throws on error.
+Update an existing entity. Returns the updated entity and throws on error.
 
 ```php
 $result = $client->GuestTicket()->update([
@@ -2107,22 +2089,22 @@ $result = $client->Host()->create([
 ]);
 ```
 
+#### `update(array $reqdata, ?array $ctrl = null): mixed`
+
+Update an existing entity. Returns the updated entity and throws on error.
+
+```php
+$result = $client->Host()->update([
+  // Fields to update
+]);
+```
+
 #### `remove(array $reqmatch, ?array $ctrl = null): mixed`
 
 Remove the entity matching the given criteria. Returns the entity, marked as deleted, and throws on error.
 
 ```php
 $result = $client->Host()->remove();
-```
-
-#### `update(array $reqdata, ?array $ctrl = null): mixed`
-
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and throws on error.
-
-```php
-$result = $client->Host()->update([
-  // Fields to update
-]);
 ```
 
 ### Common Methods
@@ -2177,8 +2159,6 @@ Create a new entity with the given data. Returns the created entity and throws o
 
 ```php
 $result = $client->ImageUpload()->create([
-  "file_url" => null, // string
-  "upload_url" => null, // string
 ]);
 ```
 
@@ -2239,16 +2219,13 @@ Create a new entity with the given data. Returns the created entity and throws o
 ```php
 $result = $client->Member()->create([
   "email" => null, // string
-  "membership_id" => null, // string
   "membership_tier_id" => null, // string
-  "status" => null, // string
-  "user_id" => null, // string
 ]);
 ```
 
 #### `update(array $reqdata, ?array $ctrl = null): mixed`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and throws on error.
+Update an existing entity. Returns the updated entity and throws on error.
 
 ```php
 $result = $client->Member()->update([
@@ -2458,40 +2435,22 @@ $organization_calendar = $client->OrganizationCalendar();
 
 ### Operations
 
-#### `create(array $reqdata, ?array $ctrl = null): mixed`
-
-Create a new entity with the given data. Returns the created entity and throws on error.
-
-```php
-$result = $client->OrganizationCalendar()->create([
-  "avatar_url" => null, // mixed
-  "coordinate" => null, // mixed
-  "cover_image_url" => null, // mixed
-  "description" => null, // mixed
-  "id" => null, // string
-  "instagram_handle" => null, // mixed
-  "is_personal" => null, // bool
-  "launch_status" => null, // string
-  "linkedin_handle" => null, // mixed
-  "location" => null, // mixed
-  "name" => null, // string
-  "slug" => null, // mixed
-  "social_image_url" => null, // mixed
-  "tiktok_handle" => null, // mixed
-  "tint_color" => null, // mixed
-  "twitter_handle" => null, // mixed
-  "url" => null, // string
-  "website" => null, // mixed
-  "youtube_handle" => null, // mixed
-]);
-```
-
 #### `list(?array $reqmatch = null, ?array $ctrl = null): mixed`
 
 List entities matching the given criteria (call with no argument to list all). Returns an array of entities, one per record, and throws on error.
 
 ```php
 $results = $client->OrganizationCalendar()->list();
+```
+
+#### `create(array $reqdata, ?array $ctrl = null): mixed`
+
+Create a new entity with the given data. Returns the created entity and throws on error.
+
+```php
+$result = $client->OrganizationCalendar()->create([
+  "name" => null, // string
+]);
 ```
 
 ### Common Methods
@@ -2541,6 +2500,7 @@ $organization_event = $client->OrganizationEvent();
 | `coordinate` | `mixed` | Yes | Latitude and longitude of the event location. |
 | `cover_url` | `string` | Yes |  |
 | `created_at` | `string` | Yes | ISO 8601 Datetime. |
+| `created_by_api_key_id` | `mixed` | Yes | The API key that created the event. |
 | `display_price` | `mixed` | Yes | The starting ticket price shown on the event card. |
 | `duration_interval` | `string` | Yes | ISO 8601 Duration. |
 | `end_at` | `string` | Yes | ISO 8601 Datetime. |
@@ -2563,8 +2523,8 @@ $organization_event = $client->OrganizationEvent();
 | `start_at` | `string` | Yes | ISO 8601 Datetime. |
 | `timezone` | `string` | Yes | IANA Timezone, e.g. |
 | `url` | `string` | Yes |  |
-| `user_api_id` | `string` | Yes | Use `user_id` instead. |
-| `user_id` | `string` | Yes |  |
+| `user_api_id` | `mixed` | Yes | Use `user_id` instead. |
+| `user_id` | `mixed` | Yes | The user who created the event. |
 | `visibility` | `string` | Yes |  |
 | `waitlist_status` | `string` | Yes | `enabled` if the event has a waitlist. |
 | `zoom_meeting_url` | `mixed` | Yes | Use `meeting_url` instead. |
@@ -2684,7 +2644,7 @@ $place = $client->Place();
 
 #### `list(?array $reqmatch = null, ?array $ctrl = null): mixed`
 
-List entities matching the given criteria (call with no argument to list all). Returns an array of entities, one per record, and throws on error.
+List entities matching the given criteria. The match must include `query`. Returns an array of entities, one per record, and throws on error.
 
 ```php
 $results = $client->Place()->list(["query" => "example"]);
@@ -2739,9 +2699,11 @@ $ticket_type = $client->TicketType();
 | `is_flexible` | `bool` | No | Pay-what-you-want pricing: guests choose an amount of at least `min_cents`. |
 | `is_hidden` | `bool` | No |  |
 | `max_capacity` | `mixed` | No |  |
+| `max_per_guest` | `mixed` | No | Luma Pro calendars only. |
 | `min_cents` | `mixed` | No | Minimum amount for pay-what-you-want pricing, in the currency's minor unit. |
 | `name` | `string` | Yes |  |
 | `require_approval` | `bool` | No |  |
+| `tint_color` | `mixed` | No | Color for this ticket type, as a 3 or 6-digit hex code like `#bb2dc7`. |
 | `type` | `string` | Yes |  |
 | `valid_end_at` | `mixed` | No |  |
 | `valid_start_at` | `mixed` | No |  |
@@ -2759,32 +2721,20 @@ $ticket_type = $client->TicketType();
 | `is_flexible` | - | - | - | - | - |
 | `is_hidden` | - | - | - | - | - |
 | `max_capacity` | - | - | - | - | - |
+| `max_per_guest` | - | - | - | - | - |
 | `min_cents` | - | - | - | - | - |
 | `name` | - | - | - | Yes | - |
 | `require_approval` | - | - | - | - | - |
+| `tint_color` | - | - | - | - | - |
 | `type` | - | - | - | Yes | - |
 | `valid_end_at` | - | - | - | - | - |
 | `valid_start_at` | - | - | - | - | - |
 
 ### Operations
 
-#### `create(array $reqdata, ?array $ctrl = null): mixed`
-
-Create a new entity with the given data. Returns the created entity and throws on error.
-
-```php
-$result = $client->TicketType()->create([
-  "event_id" => null, // string
-  "event_ticket_type_id" => null, // string
-  "id" => null, // string
-  "name" => null, // string
-  "type" => null, // string
-]);
-```
-
 #### `list(?array $reqmatch = null, ?array $ctrl = null): mixed`
 
-List entities matching the given criteria (call with no argument to list all). Returns an array of entities, one per record, and throws on error.
+List entities matching the given criteria. The match must include `event_id`. Returns an array of entities, one per record, and throws on error.
 
 ```php
 $results = $client->TicketType()->list(["event_id" => "example"]);
@@ -2798,22 +2748,34 @@ Load a single entity matching the given criteria. Returns the entity, whose reco
 $result = $client->TicketType()->load(["event_ticket_type_id" => "event_ticket_type_id"]);
 ```
 
+#### `create(array $reqdata, ?array $ctrl = null): mixed`
+
+Create a new entity with the given data. Returns the created entity and throws on error.
+
+```php
+$result = $client->TicketType()->create([
+  "event_id" => null, // string
+  "name" => null, // string
+  "type" => null, // string
+]);
+```
+
+#### `update(array $reqdata, ?array $ctrl = null): mixed`
+
+Update an existing entity. Returns the updated entity and throws on error.
+
+```php
+$result = $client->TicketType()->update([
+  // Fields to update
+]);
+```
+
 #### `remove(array $reqmatch, ?array $ctrl = null): mixed`
 
 Remove the entity matching the given criteria. Returns the entity, marked as deleted, and throws on error.
 
 ```php
 $result = $client->TicketType()->remove(["id" => "id"]);
-```
-
-#### `update(array $reqdata, ?array $ctrl = null): mixed`
-
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and throws on error.
-
-```php
-$result = $client->TicketType()->update([
-  // Fields to update
-]);
 ```
 
 ### Common Methods
@@ -2933,21 +2895,6 @@ $webhook = $client->Webhook();
 
 ### Operations
 
-#### `create(array $reqdata, ?array $ctrl = null): mixed`
-
-Create a new entity with the given data. Returns the created entity and throws on error.
-
-```php
-$result = $client->Webhook()->create([
-  "created_at" => null, // string
-  "event_types" => null, // array
-  "id" => null, // string
-  "secret" => null, // string
-  "status" => null, // string
-  "url" => null, // string
-]);
-```
-
 #### `list(?array $reqmatch = null, ?array $ctrl = null): mixed`
 
 List entities matching the given criteria (call with no argument to list all). Returns an array of entities, one per record, and throws on error.
@@ -2964,23 +2911,34 @@ Load a single entity matching the given criteria. Returns the entity, whose reco
 $result = $client->Webhook()->load(["id" => "webhook_id"]);
 ```
 
-#### `remove(array $reqmatch, ?array $ctrl = null): mixed`
+#### `create(array $reqdata, ?array $ctrl = null): mixed`
 
-Remove the entity matching the given criteria. Returns the entity, marked as deleted, and throws on error.
+Create a new entity with the given data. Returns the created entity and throws on error.
 
 ```php
-$result = $client->Webhook()->remove(["id" => "webhook_id"]);
+$result = $client->Webhook()->create([
+  "event_types" => null, // array
+  "url" => null, // string
+]);
 ```
 
 #### `update(array $reqdata, ?array $ctrl = null): mixed`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and throws on error.
+Update an existing entity. Returns the updated entity and throws on error.
 
 ```php
 $result = $client->Webhook()->update([
   "id" => "webhook_id",
   // Fields to update
 ]);
+```
+
+#### `remove(array $reqmatch, ?array $ctrl = null): mixed`
+
+Remove the entity matching the given criteria. Returns the entity, marked as deleted, and throws on error.
+
+```php
+$result = $client->Webhook()->remove(["id" => "webhook_id"]);
 ```
 
 ### Common Methods
@@ -3023,6 +2981,7 @@ Return the entity name.
 | `paging` | 0.0.1 | Paging |
 | `ratelimit` | 0.0.1 | Rate limiting |
 | `retry` | 0.0.1 | Retry |
+| `secrets` | 0.1.0 | Secrets |
 | `test` | 0.0.1 | Test transport |
 | `timeout` | 0.0.1 | Timeout |
 
@@ -3038,6 +2997,7 @@ $client = new LumaSDK([
     "paging" => ["active" => true],
     "ratelimit" => ["active" => true],
     "retry" => ["active" => true],
+    "secrets" => ["active" => true],
     "test" => ["active" => true],
     "timeout" => ["active" => true],
   ],
@@ -3048,24 +3008,24 @@ $client = new LumaSDK([
 ### Configuring features
 
 Each feature is inactive until switched on, and an SDK with no feature
-configured does no feature work at all. Every option below keeps its default
-unless you name it.
+configured does no feature work at all.
+Every option below keeps its default unless you name it.
 
-The array form of \`feature\` is significant: several features wrap the
+The array form of `feature` is significant: several features wrap the
 transport, and the order you list them in is the order they nest.
 
 #### Ordering
 
-`ratelimit`, `retry`, `timeout` wrap the transport. Each
+`ratelimit`, `retry`, `secrets`, `timeout` wrap the transport. Each
 wraps whatever is already installed, so **activation order is nesting order**:
 a feature activated later sits OUTSIDE one activated earlier, and sees the call
 first.
 
 That decides behaviour, not just sequence: a feature that short-circuits the
-call, such as a cache serving a hit, stops every feature nested inside it from
+call stops every feature nested inside it from
 ever seeing that call.
 
-`debug`, `idempotency`, `metrics`, `paging`, `test` attach to pipeline hooks
+`debug`, `idempotency`, `metrics`, `paging` attach to pipeline hooks
 rather than the transport, so their order does not affect what they observe.
 
 #### `debug`
@@ -3258,6 +3218,32 @@ its default unless you name it.
   sees. See [Ordering](#ordering) above.
 - Inactive by default: leaving it out costs nothing at runtime.
 
+#### `secrets`
+
+Secrets.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `cache` | `true` |
+| `exchange` | `{active: false, method: 'POST', path: 'auth/token', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, statuses: [401]}` |
+| `name` | `'apikey'` |
+| `providers` | `[]` |
+
+**Usage**
+
+Set `feature.secrets.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Wraps the transport: its place in the activation order decides what it
+  sees. See [Ordering](#ordering) above.
+- Also attaches to pipeline hooks.
+- Inactive by default: leaving it out costs nothing at runtime.
+
 #### `test`
 
 Test transport.
@@ -3283,10 +3269,9 @@ its default unless you name it.
 
 **Considerations**
 
-- Attaches to pipeline hooks, not the transport, so activation order does
-  not change what it observes.
 - Installs the BASE transport that the wrapping features wrap, so it must be
   activated before them.
+- Also attaches to pipeline hooks.
 - Inactive by default: leaving it out costs nothing at runtime.
 
 #### `timeout`

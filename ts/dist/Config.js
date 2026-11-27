@@ -7,6 +7,7 @@ const MetricsFeature_1 = require("./feature/metrics/MetricsFeature");
 const PagingFeature_1 = require("./feature/paging/PagingFeature");
 const RatelimitFeature_1 = require("./feature/ratelimit/RatelimitFeature");
 const RetryFeature_1 = require("./feature/retry/RetryFeature");
+const SecretsFeature_1 = require("./feature/secrets/SecretsFeature");
 const TestFeature_1 = require("./feature/test/TestFeature");
 const TimeoutFeature_1 = require("./feature/timeout/TimeoutFeature");
 const FEATURE_CLASS = {
@@ -16,6 +17,7 @@ const FEATURE_CLASS = {
     paging: PagingFeature_1.PagingFeature,
     ratelimit: RatelimitFeature_1.RatelimitFeature,
     retry: RetryFeature_1.RetryFeature,
+    secrets: SecretsFeature_1.SecretsFeature,
     test: TestFeature_1.TestFeature,
     timeout: TimeoutFeature_1.TimeoutFeature,
 };
@@ -147,6 +149,29 @@ class Config {
             "strict": false,
             "transport": "wrap"
         },
+        secrets: {
+            "options": {
+                "active": false,
+                "cache": true,
+                "exchange": {
+                    "active": false,
+                    "method": "POST",
+                    "path": "auth/token",
+                    "refresh": "",
+                    "request": "refresh_token",
+                    "response": "access_token",
+                    "retries": 1,
+                    "statuses": [
+                        401
+                    ]
+                },
+                "name": "apikey",
+                "providers": []
+            },
+            "optspec": {},
+            "strict": false,
+            "transport": "wrap"
+        },
         test: {
             "options": {
                 "active": false
@@ -182,6 +207,7 @@ class Config {
             "content-type": "application/json"
         },
         entity: {
+            api_key: {},
             calendar: {},
             calendar_admin: {},
             calendar_coupon: {},
@@ -219,6 +245,120 @@ class Config {
         }
     };
     entity = {
+        "api_key": {
+            "fields": [
+                {
+                    "name": "acting_user",
+                    "title": "Acting User",
+                    "type": "`$ANY`",
+                    "req": true,
+                    "short": "The user this key’s requests act as: the calendar owner, for a personal calendar’s key."
+                },
+                {
+                    "name": "calendar",
+                    "title": "Calendar",
+                    "type": "`$ANY`",
+                    "req": true,
+                    "short": "The calendar this request acts on: the key’s calendar, or for an organization key the calendar in the `x-luma-calendar-id` header."
+                },
+                {
+                    "name": "created_at",
+                    "title": "Created At",
+                    "type": "`$STRING`",
+                    "req": true,
+                    "short": "ISO 8601 Datetime.",
+                    "format": "date-time"
+                },
+                {
+                    "name": "id",
+                    "title": "Id",
+                    "type": "`$STRING`",
+                    "req": true,
+                    "short": "API key ID, this usually starts with apik-"
+                },
+                {
+                    "name": "last_used_at",
+                    "title": "Last Used At",
+                    "type": "`$ANY`",
+                    "req": true,
+                    "short": "When the key was last used, updated at most every 15 minutes."
+                },
+                {
+                    "name": "masked_key",
+                    "title": "Masked Key",
+                    "type": "`$STRING`",
+                    "req": true,
+                    "short": "The key with all but its prefix (like `luma_sk_`) and last characters hidden."
+                },
+                {
+                    "name": "name",
+                    "title": "Name",
+                    "type": [
+                        "`$ONE`",
+                        [
+                            "`$STRING`",
+                            "`$NULL`"
+                        ]
+                    ],
+                    "req": true
+                },
+                {
+                    "name": "scope",
+                    "title": "Scope",
+                    "type": "`$ANY`",
+                    "req": true,
+                    "short": "What the key can access: a single calendar, or every calendar in an organization."
+                }
+            ],
+            "id": {
+                "field": "id",
+                "name": "id"
+            },
+            "name": "api_key",
+            "op": {
+                "load": {
+                    "input": "data",
+                    "name": "load",
+                    "points": [
+                        {
+                            "kind": "http",
+                            "method": "GET",
+                            "orig": "/v1/api-keys/get-self",
+                            "segments": [
+                                {
+                                    "lit": "v1"
+                                },
+                                {
+                                    "lit": "api-keys"
+                                },
+                                {
+                                    "lit": "get-self"
+                                }
+                            ],
+                            "parts": [
+                                "v1",
+                                "api-keys",
+                                "get-self"
+                            ],
+                            "rename": {},
+                            "transform": {
+                                "req": "`reqdata`",
+                                "res": "`body`"
+                            },
+                            "args": {},
+                            "select": {},
+                            "response": {
+                                "kind": "json",
+                                "media": "application/json"
+                            }
+                        }
+                    ]
+                }
+            },
+            "relations": {
+                "ancestors": []
+            }
+        },
         "calendar": {
             "fields": [
                 {
@@ -283,6 +423,18 @@ class Config {
                         }
                     },
                     "short": "Short description of the calendar."
+                },
+                {
+                    "name": "event_defaults",
+                    "title": "Event Defaults",
+                    "type": "`$OBJECT`",
+                    "req": true,
+                    "op": {
+                        "update": {
+                            "type": "`$OBJECT`"
+                        }
+                    },
+                    "short": "Settings new events on this calendar start with."
                 },
                 {
                     "name": "id",
@@ -854,7 +1006,7 @@ class Config {
                             "type": "`$INTEGER`"
                         }
                     },
-                    "short": "Number of times the coupon can be used."
+                    "short": "Number of times the coupon can be used, up to 100000."
                 },
                 {
                     "name": "valid_end_at",
@@ -1722,7 +1874,11 @@ class Config {
                             "response": {
                                 "kind": "json",
                                 "media": "application/json"
-                            }
+                            },
+                            "fields": [
+                                "contact_id",
+                                "email"
+                            ]
                         }
                     ]
                 }
@@ -2026,7 +2182,10 @@ class Config {
                             "response": {
                                 "kind": "json",
                                 "media": "application/json"
-                            }
+                            },
+                            "fields": [
+                                "tag_id"
+                            ]
                         }
                     ]
                 },
@@ -2195,7 +2354,12 @@ class Config {
                             "response": {
                                 "kind": "json",
                                 "media": "application/json"
-                            }
+                            },
+                            "fields": [
+                                "emails",
+                                "tag",
+                                "user_ids"
+                            ]
                         }
                     ]
                 }
@@ -2406,7 +2570,7 @@ class Config {
                     "name": "create_meeting",
                     "title": "Create Meeting",
                     "type": "`$STRING`",
-                    "short": "Create a new Zoom meeting or Google Meet with the Zoom or Google account the user has connected to Luma, and use its join link as the event's `meeting_url`."
+                    "short": "Create a new Zoom meeting or Google Meet with a connected Zoom or Google account and use its join link as the event's `meeting_url`."
                 },
                 {
                     "name": "declined_email_md",
@@ -2438,7 +2602,6 @@ class Config {
                     "name": "feedback_email",
                     "title": "Feedback Email",
                     "type": "`$OBJECT`",
-                    "req": true,
                     "short": "Settings for the post-event feedback email sent to guests."
                 },
                 {
@@ -2476,6 +2639,13 @@ class Config {
                         ]
                     ],
                     "short": "Once an event hits the max capacity, the event will be marked as sold out and registration will automatically be closed."
+                },
+                {
+                    "name": "meeting_owner_email",
+                    "title": "Meeting Owner Email",
+                    "type": "`$STRING`",
+                    "short": "Whose connected Zoom or Google account creates the meeting for `create_meeting`.",
+                    "format": "email"
                 },
                 {
                     "name": "meeting_url",
@@ -2745,7 +2915,12 @@ class Config {
                             "response": {
                                 "kind": "json",
                                 "media": "application/json"
-                            }
+                            },
+                            "fields": [
+                                "cancellation_token",
+                                "event_id",
+                                "should_refund"
+                            ]
                         }
                     ]
                 },
@@ -3124,7 +3299,10 @@ class Config {
                             "response": {
                                 "kind": "json",
                                 "media": "application/json"
-                            }
+                            },
+                            "fields": [
+                                "blast_id"
+                            ]
                         }
                     ]
                 },
@@ -3338,7 +3516,7 @@ class Config {
                             "type": "`$INTEGER`"
                         }
                     },
-                    "short": "Number of times the coupon can be used."
+                    "short": "Number of times the coupon can be used, up to 100000."
                 },
                 {
                     "name": "valid_end_at",
@@ -3700,7 +3878,10 @@ class Config {
                             "response": {
                                 "kind": "json",
                                 "media": "application/json"
-                            }
+                            },
+                            "fields": [
+                                "tag_id"
+                            ]
                         }
                     ]
                 },
@@ -3864,7 +4045,11 @@ class Config {
                             "response": {
                                 "kind": "json",
                                 "media": "application/json"
-                            }
+                            },
+                            "fields": [
+                                "event_ids",
+                                "tag"
+                            ]
                         }
                     ]
                 }
@@ -3951,6 +4136,13 @@ class Config {
                     "type": "`$ANY`",
                     "req": true,
                     "short": "When the guest was invited to the event."
+                },
+                {
+                    "name": "is_ticket_key_invalidated",
+                    "title": "Is Ticket Key Invalidated",
+                    "type": "`$BOOLEAN`",
+                    "req": true,
+                    "short": "True when `id` is a ticket key whose ticket has been removed, transferred or refunded."
                 },
                 {
                     "name": "joined_at",
@@ -4098,7 +4290,8 @@ class Config {
                         ]
                     ],
                     "req": true,
-                    "short": "The UTM source parameter captured when the guest registered (from the `?utm_source=` query parameter)."
+                    "short": "Use `attribution_params.utm_source` instead.",
+                    "deprecated": true
                 }
             ],
             "id": {
@@ -4655,7 +4848,11 @@ class Config {
                             "response": {
                                 "kind": "json",
                                 "media": "application/json"
-                            }
+                            },
+                            "fields": [
+                                "email",
+                                "event_id"
+                            ]
                         }
                     ]
                 },
@@ -5606,6 +5803,19 @@ class Config {
                     "format": "date-time"
                 },
                 {
+                    "name": "created_by_api_key_id",
+                    "title": "Created By Api Key Id",
+                    "type": [
+                        "`$ONE`",
+                        [
+                            "`$STRING`",
+                            "`$NULL`"
+                        ]
+                    ],
+                    "req": true,
+                    "short": "The API key that created the event."
+                },
+                {
                     "name": "display_price",
                     "title": "Display Price",
                     "type": "`$ANY`",
@@ -5788,7 +5998,13 @@ class Config {
                 {
                     "name": "user_api_id",
                     "title": "User Api Id",
-                    "type": "`$STRING`",
+                    "type": [
+                        "`$ONE`",
+                        [
+                            "`$STRING`",
+                            "`$NULL`"
+                        ]
+                    ],
                     "req": true,
                     "short": "Use `user_id` instead.",
                     "deprecated": true
@@ -5796,8 +6012,15 @@ class Config {
                 {
                     "name": "user_id",
                     "title": "User Id",
-                    "type": "`$STRING`",
-                    "req": true
+                    "type": [
+                        "`$ONE`",
+                        [
+                            "`$STRING`",
+                            "`$NULL`"
+                        ]
+                    ],
+                    "req": true,
+                    "short": "The user who created the event."
                 },
                 {
                     "name": "visibility",
@@ -6146,6 +6369,18 @@ class Config {
                     ]
                 },
                 {
+                    "name": "max_per_guest",
+                    "title": "Max Per Guest",
+                    "type": [
+                        "`$ONE`",
+                        [
+                            "`$NUMBER`",
+                            "`$NULL`"
+                        ]
+                    ],
+                    "short": "Luma Pro calendars only."
+                },
+                {
                     "name": "min_cents",
                     "title": "Min Cents",
                     "type": "`$ANY`",
@@ -6166,6 +6401,12 @@ class Config {
                     "name": "require_approval",
                     "title": "Require Approval",
                     "type": "`$BOOLEAN`"
+                },
+                {
+                    "name": "tint_color",
+                    "title": "Tint Color",
+                    "type": "`$ANY`",
+                    "short": "Color for this ticket type, as a 3 or 6-digit hex code like `#bb2dc7`."
                 },
                 {
                     "name": "type",
@@ -6395,7 +6636,10 @@ class Config {
                             "response": {
                                 "kind": "json",
                                 "media": "application/json"
-                            }
+                            },
+                            "fields": [
+                                "event_ticket_type_id"
+                            ]
                         }
                     ]
                 },
@@ -6788,7 +7032,10 @@ class Config {
                             "response": {
                                 "kind": "json",
                                 "media": "application/json"
-                            }
+                            },
+                            "fields": [
+                                "id"
+                            ]
                         }
                     ]
                 },

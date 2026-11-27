@@ -1,0 +1,22 @@
+$kind: http-request
+id: "07d7f2b0-097c-5b14-9d92-956ef0bc16aa"
+description: |-
+  The `update` operation of **webhook**.
+
+  SDK: `client.Webhook().update({ event_types: [], status: "example" })`
+url: "{{base}}/v2/webhooks/update"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "id": "{{webhook_id}}",
+      "event_types": [
+        "*"
+      ],
+      "status": "active"
+    }
+order: 4000

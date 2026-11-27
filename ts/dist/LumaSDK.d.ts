@@ -1,3 +1,4 @@
+import { ApiKeyEntity } from './entity/ApiKeyEntity';
 import { CalendarEntity } from './entity/CalendarEntity';
 import { CalendarAdminEntity } from './entity/CalendarAdminEntity';
 import { CalendarCouponEntity } from './entity/CalendarCouponEntity';
@@ -39,6 +40,7 @@ import { config } from './Config';
 import { LumaEntityBase } from './LumaEntityBase';
 import { Utility } from './utility/Utility';
 import { BaseFeature } from './feature/base/BaseFeature';
+import * as sekreto from './feature/secrets/sekreto';
 declare const stdutil: Utility;
 type DirectResult = {
     ok: false;
@@ -59,13 +61,16 @@ declare class LumaSDK {
     _utility: Utility;
     _features: Feature[];
     _rootctx: Context;
+    _secrets?: any;
     constructor(options?: any);
     options(): any;
     utility(): any;
+    secrets(): any;
     prepare(fetchargs?: any): Promise<any>;
     direct(fetchargs?: any): Promise<DirectResult>;
     _rawRequest(fetchargs?: any): Promise<DirectResult>;
     graphql(query: string, variables?: any, ctrl?: any): Promise<any>;
+    ApiKey(entopts?: Record<string, any>): ApiKeyEntity;
     Calendar(entopts?: Record<string, any>): CalendarEntity;
     CalendarAdmin(entopts?: Record<string, any>): CalendarAdminEntity;
     CalendarCoupon(entopts?: Record<string, any>): CalendarCouponEntity;
@@ -109,5 +114,5 @@ declare class LumaSDK {
     [inspect.custom](): string;
 }
 declare const SDK: typeof LumaSDK;
-export { stdutil, config, BaseFeature, LumaEntityBase, LumaSDK, SDK, };
+export { stdutil, config, sekreto, BaseFeature, LumaEntityBase, LumaSDK, SDK, };
 export type { DirectResult };

@@ -1,0 +1,4 @@
+$kind: collection
+id: "771debc6-4af9-5fb0-8419-b0e853a3bca2"
+description: "The `BasicCalendarAdminFlow` flow of **calendar_admin**."
+order: 3000

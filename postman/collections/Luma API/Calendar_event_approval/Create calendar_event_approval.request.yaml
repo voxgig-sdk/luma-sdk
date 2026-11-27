@@ -1,0 +1,28 @@
+$kind: http-request
+id: "0c79fa27-aa85-5d53-849a-35b6233a39e9"
+description: |-
+  The `create` operation of **calendar_event_approval**.
+
+  SDK: `client.CalendarEventApproval().create({ calendar_event_id: "example" })`
+url: "{{base}}/v1/calendars/events/approve"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "calendar_event_id": "{{calendar_event_id}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = body
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id")) pm.collectionVariables.set("calendar_event_approval_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 1000

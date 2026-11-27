@@ -1,0 +1,21 @@
+$kind: http-request
+id: "0cf1e405-8eb9-5dc2-af7c-28478304df36"
+description: |-
+  The `update` operation of **calendar_coupon**.
+
+  SDK: `client.CalendarCoupon().update({ code: "example", remaining_count: 1, valid_end_at: "example" })`
+url: "{{base}}/v1/calendars/coupons/update"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "code": "example",
+      "remaining_count": 1,
+      "valid_start_at": "2026-01-01T00:00:00Z",
+      "valid_end_at": "2026-01-01T00:00:00Z"
+    }
+order: 3000

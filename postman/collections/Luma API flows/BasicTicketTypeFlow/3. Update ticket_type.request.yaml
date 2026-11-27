@@ -1,0 +1,68 @@
+$kind: http-request
+id: "66331612-27bc-54ad-abfc-e12ffe408677"
+description: |-
+  The `update` operation of **ticket_type**.
+
+  SDK: `client.TicketType().update({ cents: "example", currency: "example", description: "example" })`
+url: "{{base}}/v1/events/ticket-types/update"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "event_ticket_type_id": "{{ticket_type_ref01}}",
+      "name": "example",
+      "require_approval": true,
+      "is_hidden": true,
+      "description": "example",
+      "valid_start_at": "2026-01-01T00:00:00Z",
+      "valid_end_at": "2026-01-01T00:00:00Z",
+      "max_capacity": 1,
+      "max_per_guest": 1,
+      "tint_color": "example",
+      "type": "free",
+      "cents": 1,
+      "currency": "Mark01-ticket_type_ref01",
+      "is_flexible": true,
+      "min_cents": 1
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      const given = (name) => { const v = pm.variables.get(name); return null != v && "" !== v }
+      const flag = (name, dflt) => given(name) ? "true" === String(pm.variables.get(name)).toLowerCase() : dflt
+      const getonly = flag("getonly", false)
+      const missing = ["base","ticket_type_ref01"].filter((name) => !given(name))
+      if (!given("apikey")) missing.unshift("apikey")
+      const empty = 0 < missing.length && missing.every((name) => given(name + "__empty"))
+      if (getonly && "GET" !== pm.request.method) {
+        console.log("excluded (getonly): " + pm.info.requestName)
+        pm.execution.skipRequest()
+      }
+      else if (empty) {
+        console.log("skipped: " + pm.info.requestName + " has no record to read: the list was empty")
+        pm.execution.skipRequest()
+      }
+      else if (0 < missing.length) {
+        const why = pm.info.requestName + " needs " + missing.join(", ") + ", which no earlier step or variable gave"
+        if (getonly || !flag("strict", true)) console.log((getonly ? "excluded (getonly): " : "blocked: ") + why)
+        else pm.test("blocked: " + why, () => { throw new Error("blocked") })
+        pm.execution.skipRequest()
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("3. Update ticket_type: succeeds", () => {
+        pm.expect(pm.response.code, "status").to.be.within(200, 299)
+      })
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      pm.test("3. Update ticket_type: the record is the one asked for", () => {
+        pm.expect(String(at(body, "event_ticket_type_id"))).to.eql(String(pm.variables.get("ticket_type_ref01")))
+      })
+      if (pm.response.code < 300) pm.variables.set("ticket_type_ref01_marked", "Mark01-ticket_type_ref01")
+    language: text/javascript
+order: 3000

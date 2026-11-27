@@ -1,7 +1,41 @@
 "use strict";
-// Luma Ts SDK
+// Luma TypeScript SDK
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.SDK = exports.LumaSDK = exports.LumaEntityBase = exports.BaseFeature = exports.config = exports.stdutil = void 0;
+exports.SDK = exports.LumaSDK = exports.LumaEntityBase = exports.BaseFeature = exports.sekreto = exports.config = exports.stdutil = void 0;
+const ApiKeyEntity_1 = require("./entity/ApiKeyEntity");
 const CalendarEntity_1 = require("./entity/CalendarEntity");
 const CalendarAdminEntity_1 = require("./entity/CalendarAdminEntity");
 const CalendarCouponEntity_1 = require("./entity/CalendarCouponEntity");
@@ -47,6 +81,8 @@ const MakeRequestUtility_1 = require("./utility/MakeRequestUtility");
 const PrepareMethodUtility_1 = require("./utility/PrepareMethodUtility");
 const BaseFeature_1 = require("./feature/base/BaseFeature");
 Object.defineProperty(exports, "BaseFeature", { enumerable: true, get: function () { return BaseFeature_1.BaseFeature; } });
+const sekreto = __importStar(require("./feature/secrets/sekreto"));
+exports.sekreto = sekreto;
 const stdutil = new Utility_1.Utility();
 exports.stdutil = stdutil;
 class LumaSDK {
@@ -55,6 +91,7 @@ class LumaSDK {
     _utility = new Utility_1.Utility();
     _features;
     _rootctx;
+    _secrets;
     constructor(options) {
         this._rootctx = this._utility.makeContext({
             client: this,
@@ -80,8 +117,8 @@ class LumaSDK {
         const featureInit = this._utility.featureInit;
         // Add features in the resolved order (makeOptions puts an explicit
         // array order first, else defaults to test-first). Ordering matters:
-        // the `test` feature installs the base mock transport and the transport
-        // features (retry/cache/netsim/proxy/ratelimit) wrap whatever is current,
+        // the `test` feature installs the base mock transport and the features
+        // whose model declares `transport: 'wrap'` wrap whatever is current,
         // so `test` must be added before them to sit at the base of the chain.
         const extend = this._options.extend || [];
         const featureorder = getpath(this._options, '__derived__.featureorder') || [];
@@ -113,6 +150,9 @@ class LumaSDK {
     }
     utility() {
         return this._utility.struct.clone(this._utility);
+    }
+    secrets() {
+        return this._secrets && this._secrets.sekreto();
     }
     async prepare(fetchargs) {
         const utility = this._utility;
@@ -147,6 +187,20 @@ class LumaSDK {
             const uheaders = fetchargs.headers;
             for (let key in uheaders) {
                 spec.headers[key] = uheaders[key];
+            }
+        }
+        // A raw request has no point to declare its response type, so it asks
+        // for the JSON it reads: an API that negotiates on Accept otherwise
+        // answers in its own default format. A caller's own accept wins.
+        if (!Object.keys(spec.headers).some((key) => 'accept' === key.toLowerCase())) {
+            spec.headers.accept = 'application/json';
+        }
+        if (null != this._secrets) {
+            try {
+                await this._secrets.resolve();
+            }
+            catch (err) {
+                return err instanceof Error ? err : new Error(String(err));
             }
         }
         const authResult = prepareAuth(ctx);
@@ -270,6 +324,13 @@ class LumaSDK {
             return { ok: false, status: res.status, headers: res.headers, err, data: res.data };
         }
         return res;
+    }
+    // Entity access: `client.ApiKey().list()` / `client.ApiKey().load({ id })`.
+    // The argument is the entity OPTIONS object (passed to the entity
+    // constructor as entopts), not initial entity data.
+    ApiKey(entopts) {
+        const self = this;
+        return new ApiKeyEntity_1.ApiKeyEntity(self, entopts);
     }
     // Entity access: `client.Calendar().list()` / `client.Calendar().load({ id })`.
     // The argument is the entity OPTIONS object (passed to the entity

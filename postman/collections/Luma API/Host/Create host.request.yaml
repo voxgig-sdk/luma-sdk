@@ -1,0 +1,32 @@
+$kind: http-request
+id: "23f7f3d4-f12c-520d-b4c1-2bab9aa5d3d9"
+description: |-
+  The `create` operation of **host**.
+
+  SDK: `client.Host().create({ email: "example", event_id: "example" })`
+url: "{{base}}/v1/events/hosts/add"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "event_id": "{{event_id}}",
+      "email": "example",
+      "access_level": "none",
+      "is_visible": true,
+      "name": "example"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = body
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id")) pm.collectionVariables.set("host_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 1000

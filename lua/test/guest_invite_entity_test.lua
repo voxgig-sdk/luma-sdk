@@ -29,7 +29,7 @@ describe("GuestInviteEntity", function()
       return
     end
     local client = sdk.test(nil, { feature = { validate = { active = true } } })
-    local _, err = client:GuestInvite(nil):create({ ["event_id"] = 1, ["guests"] = "x", ["skipped"] = "x" }, nil)
+    local _, err = client:GuestInvite(nil):create({ ["event_id"] = 1, ["guests"] = "x" }, nil)
     assert.are.equal("validate_failed", type(err) == "table" and err.code or nil)
   end)
 
@@ -44,8 +44,17 @@ describe("GuestInviteEntity", function()
         return
       end
     end
+    if setup.live and os.getenv("VOXGIG_GETONLY_GUARD") == "TRUE" then
+      print("LIVE STEP {\"id\":\"guest_invite.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/guests/send-invites\"}")
+      pending("Live coverage incomplete: guest_invite.create.0 excluded (GET-only live run: needs POST /v1/events/guests/send-invites)")
+      return
+    end
+
     local client = setup.client
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- CREATE
     local guest_invite_ref01_ent = client:GuestInvite(nil)
     local guest_invite_ref01_data = helpers.to_map(vs.getprop(

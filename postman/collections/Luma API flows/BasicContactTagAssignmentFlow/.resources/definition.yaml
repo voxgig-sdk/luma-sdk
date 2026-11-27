@@ -1,0 +1,4 @@
+$kind: collection
+id: "7cb2633c-a124-526c-a80f-880c7831d9d7"
+description: "The `BasicContactTagAssignmentFlow` flow of **contact_tag_assignment**."
+order: 12000

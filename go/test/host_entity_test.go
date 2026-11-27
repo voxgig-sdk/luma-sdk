@@ -63,8 +63,20 @@ func TestHostEntity(t *testing.T) {
 				return
 			}
 		}
-		client := setup.client
+		if setup.live && os.Getenv("VOXGIG_GETONLY_GUARD") == "TRUE" {
+			t.Log("LIVE STEP {\"id\":\"host.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/hosts/add\"}")
+			t.Log("LIVE STEP {\"id\":\"host.update.1\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/hosts/update\"}")
+			t.Log("LIVE STEP {\"id\":\"host.remove.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/hosts/remove\"}")
+			t.Skip("Live coverage incomplete: host.create.0 excluded (GET-only live run: needs POST /v1/events/hosts/add); host.update.1 excluded (GET-only live run: needs POST /v1/events/hosts/update); host.remove.2 excluded (GET-only live run: needs POST /v1/events/hosts/remove)")
+			return
+		}
 
+		client := setup.client
+		_ = client
+
+		if setup.live {
+			livePace()
+		}
 		// CREATE
 		hostRef01Ent := client.Host(nil)
 		hostRef01Data := core.ToMapAny(vs.GetProp(
@@ -79,6 +91,9 @@ func TestHostEntity(t *testing.T) {
 			t.Fatal("expected create result to be a map")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// UPDATE
 		hostRef01DataUp0Up := map[string]any{
 		}
@@ -99,6 +114,9 @@ func TestHostEntity(t *testing.T) {
 			t.Fatalf("expected %s to be updated, got %v", hostRef01MarkdefUp0Name, hostRef01ResdataUp0[hostRef01MarkdefUp0Name])
 		}
 
+		if setup.live {
+			livePace()
+		}
 
 	})
 }
@@ -173,7 +191,7 @@ func hostBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

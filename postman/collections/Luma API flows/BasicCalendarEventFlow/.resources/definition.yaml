@@ -1,0 +1,4 @@
+$kind: collection
+id: ccff549d-e4c4-5c39-8109-5d134009f757
+description: "The `BasicCalendarEventFlow` flow of **calendar_event**."
+order: 5000

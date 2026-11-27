@@ -1,0 +1,38 @@
+$kind: http-request
+id: ac19e11c-0a7e-5177-a5f5-1b450f721216
+description: |-
+  The `create` operation of **member**.
+
+  SDK: `client.Member().create({ email: "example", membership_tier_id: "example" })`
+url: "{{base}}/v1/memberships/members/add"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "user@example.com",
+      "membership_tier_id": "{{membership_tier_id}}",
+      "registration_answers": [
+        {
+          "label": "example",
+          "question_id": "example",
+          "value": true,
+          "question_type": "example"
+        }
+      ],
+      "skip_payment": true
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = body
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id")) pm.collectionVariables.set("member_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 1000

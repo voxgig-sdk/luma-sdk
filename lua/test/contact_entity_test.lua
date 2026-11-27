@@ -46,7 +46,7 @@ describe("ContactEntity", function()
     assert.is_not_nil(ent)
   end)
 
-  -- Feature #4: the entity stream(action, ...) method runs the op pipeline and
+  -- The entity stream(action, ...) method runs the op pipeline and
   -- returns an iterator over result items. With the streaming feature active it
   -- yields the feature's incremental output; otherwise it falls back to the
   -- materialised list so stream always yields.
@@ -139,7 +139,7 @@ describe("ContactEntity", function()
       return
     end
     local client = sdk.test(nil, { feature = { validate = { active = true } } })
-    local _, err = client:Contact(nil):list({ ["pagination_cursor"] = 1 }, nil)
+    local _, err = client:Contact(nil):list({ ["calendar_membership_tier_id"] = 1 }, nil)
     assert.are.equal("validate_failed", type(err) == "table" and err.code or nil)
   end)
 
@@ -154,8 +154,39 @@ describe("ContactEntity", function()
         return
       end
     end
+    if setup.live and os.getenv("VOXGIG_GETONLY_GUARD") == "TRUE" then
+      print("LIVE STEP {\"id\":\"contact.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/contacts/import\"}")
+      print("LIVE STEP {\"id\":\"contact.remove.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/contacts/remove\"}")
+      print("LIVE STEP {\"id\":\"contact.list.3\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: checks a removal this run does not make\"}")
     local client = setup.client
 
+    -- Bootstrap entity data from existing test data.
+    local contact_ref01_data_raw = vs.items(helpers.to_map(
+      vs.getpath(setup.data, "existing.contact")))
+    local contact_ref01_data = nil
+    if #contact_ref01_data_raw > 0 then
+      contact_ref01_data = helpers.to_map(contact_ref01_data_raw[1][2])
+    end
+
+    if setup.live then
+      runner.live_pace()
+    end
+    -- LIST
+    local contact_ref01_ent = client:Contact(nil)
+    local contact_ref01_match = {}
+
+    local contact_ref01_list_result, err = contact_ref01_ent:list(contact_ref01_match, nil)
+    assert.is_nil(err)
+    assert.is_table(contact_ref01_list_result)
+
+      return
+    end
+
+    local client = setup.client
+
+    if setup.live then
+      runner.live_pace()
+    end
     -- CREATE
     local contact_ref01_ent = client:Contact(nil)
     local contact_ref01_data = helpers.to_map(vs.getprop(
@@ -167,6 +198,9 @@ describe("ContactEntity", function()
     assert.is_not_nil(contact_ref01_data)
     assert.is_not_nil(contact_ref01_data["id"])
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- LIST
     local contact_ref01_match = {}
 
@@ -179,6 +213,9 @@ describe("ContactEntity", function()
       { id = contact_ref01_data["id"] })
     assert.is_false(vs.isempty(found_item))
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- REMOVE
     local contact_ref01_match_rm0 = {
       id = contact_ref01_data["id"],
@@ -186,6 +223,9 @@ describe("ContactEntity", function()
     local _, err = contact_ref01_ent:remove(contact_ref01_match_rm0, nil)
     assert.is_nil(err)
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- LIST
     local contact_ref01_match_rt0 = {}
 

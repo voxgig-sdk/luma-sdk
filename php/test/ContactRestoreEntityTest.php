@@ -52,8 +52,16 @@ class ContactRestoreEntityTest extends TestCase
                 return;
             }
         }
+        if (!empty($setup["live"]) && getenv('VOXGIG_GETONLY_GUARD') === "TRUE") {
+            fwrite(STDOUT, 'LIVE STEP {"id":"contact_restore.create.0","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/calendars/contacts/restore"}' . "\n");
+            $this->markTestSkipped('Live coverage incomplete: contact_restore.create.0 excluded (GET-only live run: needs POST /v1/calendars/contacts/restore)');
+        }
+
         $client = $setup["client"];
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // CREATE
         $contact_restore_ref01_ent = $client->ContactRestore(null);
         $contact_restore_ref01_data = Helpers::to_map(Vs::getprop(

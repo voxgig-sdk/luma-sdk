@@ -1,0 +1,19 @@
+$kind: http-request
+id: d22a11fd-01ef-5ca3-a1e7-0430506833dd
+description: |-
+  The `update` operation of **member**.
+
+  SDK: `client.Member().update({ status: "example", user_id: "example" })`
+url: "{{base}}/v1/memberships/members/update-status"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "user_id": "{{user_id}}",
+      "status": "approved"
+    }
+order: 2000

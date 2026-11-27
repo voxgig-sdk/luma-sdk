@@ -1,0 +1,11 @@
+$kind: http-request
+id: "86d76337-e010-57f2-8182-ae031febecdc"
+description: |-
+  The `load` operation of **user**.
+
+  SDK: `client.User().load({ id: "example_id" })`
+url: "{{base}}/v1/users/get-self"
+method: GET
+headers:
+  Accept: application/json
+order: 1000

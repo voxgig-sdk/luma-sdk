@@ -76,6 +76,19 @@ main: kit: entity: ticket_type: {
         ]
       ]
     }
+    max_per_guest: {
+      h: "Max Per Guest"
+      n: "max_per_guest"
+      r: false
+      sh: "Luma Pro calendars only."
+      t: [
+        "`$ONE`"
+        [
+          "`$NUMBER`"
+          "`$NULL`"
+        ]
+      ]
+    }
     min_cents: {
       h: "Min Cents"
       n: "min_cents"
@@ -100,6 +113,13 @@ main: kit: entity: ticket_type: {
       n: "require_approval"
       r: false
       t: "`$BOOLEAN`"
+    }
+    tint_color: {
+      h: "Tint Color"
+      n: "tint_color"
+      r: false
+      sh: "Color for this ticket type, as a 3 or 6-digit hex code like `#bb2dc7`."
+      t: "`$ANY`"
     }
     type: {
       h: "Type"
@@ -156,9 +176,11 @@ main: kit: entity: ticket_type: {
             "is_flexible"
             "is_hidden"
             "max_capacity"
+            "max_per_guest"
             "min_cents"
             "name"
             "require_approval"
+            "tint_color"
             "type"
             "valid_end_at"
             "valid_start_at"
@@ -207,17 +229,21 @@ main: kit: entity: ticket_type: {
           g: {
             query: [
               {
+                explode: true
                 k: "query"
                 n: "event_id"
                 or: "event_id"
                 r: true
+                style: "form"
                 t: "`$STRING`"
               }
               {
+                explode: true
                 k: "query"
                 n: "include_hidden"
                 or: "include_hidden"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
             ]
@@ -266,10 +292,12 @@ main: kit: entity: ticket_type: {
           g: {
             query: [
               {
+                explode: true
                 k: "query"
                 n: "event_ticket_type_id"
                 or: "event_ticket_type_id"
                 r: true
+                style: "form"
                 t: "`$STRING`"
               }
             ]
@@ -357,9 +385,11 @@ main: kit: entity: ticket_type: {
             "is_flexible"
             "is_hidden"
             "max_capacity"
+            "max_per_guest"
             "min_cents"
             "name"
             "require_approval"
+            "tint_color"
             "type"
             "valid_end_at"
             "valid_start_at"

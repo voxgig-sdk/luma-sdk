@@ -49,7 +49,7 @@ class OrganizationCalendarEntityTest extends TestCase
         $this->assertNotNull($ent);
     }
 
-    // Feature #4: the entity stream(action, ...) method runs the op pipeline
+    // The entity stream(action, ...) method runs the op pipeline
     // and yields result items. With the streaming feature active it yields the
     // feature's incremental output; otherwise it falls back to the materialised
     // list so stream always yields.
@@ -189,6 +189,16 @@ class OrganizationCalendarEntityTest extends TestCase
         $this->assertSame('validate_failed', $err->sdk_code ?? null);
     }
 
+    public function test_validate_bare_list(): void
+    {
+        $cfg = LumaConfig::shared_config();
+        if (!isset($cfg["feature"]["validate"])) {
+            $this->markTestSkipped('feature not present in this SDK: validate');
+        }
+        $client = LumaSDK::test(null, ["feature" => ["validate" => ["active" => true]]]);
+        $this->assertIsArray($client->OrganizationCalendar(null)->list(null, null));
+    }
+
     public function test_basic_flow(): void
     {
         $setup = organization_calendar_basic_setup(null);
@@ -201,8 +211,36 @@ class OrganizationCalendarEntityTest extends TestCase
                 return;
             }
         }
+        if (!empty($setup["live"]) && getenv('VOXGIG_GETONLY_GUARD') === "TRUE") {
+            fwrite(STDOUT, 'LIVE STEP {"id":"organization_calendar.create.0","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v2/organizations/calendars/create"}' . "\n");
         $client = $setup["client"];
 
+        // Bootstrap entity data from existing test data.
+        $organization_calendar_ref01_data_raw = Vs::items(Helpers::to_map(
+            Vs::getpath($setup["data"], "existing.organization_calendar")));
+        $organization_calendar_ref01_data = null;
+        if (count($organization_calendar_ref01_data_raw) > 0) {
+            $organization_calendar_ref01_data = Helpers::to_map($organization_calendar_ref01_data_raw[0][1]);
+        }
+
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
+        // LIST
+        $organization_calendar_ref01_ent = $client->OrganizationCalendar(null);
+        $organization_calendar_ref01_match = [];
+
+        $organization_calendar_ref01_list_result = $organization_calendar_ref01_ent->list($organization_calendar_ref01_match, null);
+        $this->assertIsArray($organization_calendar_ref01_list_result);
+
+            return;
+        }
+
+        $client = $setup["client"];
+
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // CREATE
         $organization_calendar_ref01_ent = $client->OrganizationCalendar(null);
         $organization_calendar_ref01_data = Helpers::to_map(Vs::getprop(
@@ -213,6 +251,9 @@ class OrganizationCalendarEntityTest extends TestCase
         $this->assertNotNull($organization_calendar_ref01_data);
         $this->assertNotNull($organization_calendar_ref01_data["id"]);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // LIST
         $organization_calendar_ref01_match = [];
 

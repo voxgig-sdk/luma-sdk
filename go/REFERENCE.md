@@ -1,6 +1,6 @@
-# Luma Golang SDK Reference
+# Luma Go SDK Reference
 
-Complete API reference for the Luma Golang SDK.
+Complete API reference for the Luma Go SDK.
 
 
 ## LumaSDK
@@ -8,7 +8,7 @@ Complete API reference for the Luma Golang SDK.
 ### Constructor
 
 ```go
-func NewLumaSDK(options map[string]any) *LumaSDK
+func NewLumaSDK(options map[string]any) (*LumaSDK, error)
 ```
 
 Create a new SDK client instance.
@@ -19,12 +19,13 @@ Create a new SDK client instance.
 | --- | --- | --- |
 | `options` | `map[string]any` | SDK configuration options. |
 | `options["apikey"]` | `string` | API key for authentication. |
-| `options["base"]` | `string` | Base URL for API requests. |
-| `options["prefix"]` | `string` | URL prefix appended after base. |
-| `options["suffix"]` | `string` | URL suffix appended after path. |
-| `options["headers"]` | `map[string]any` | Custom headers for all requests. |
-| `options["feature"]` | `map[string]any` | Feature configuration. |
-| `options["system"]` | `map[string]any` | System overrides (e.g. custom fetch). |
+| `options["base"]` | `string` | Base URL of the API server. |
+| `options["prefix"]` | `string` | URL path prefix prepended to all requests. |
+| `options["suffix"]` | `string` | URL path suffix appended to all requests. |
+| `options["headers"]` | `map[string]any` | Headers sent with every request. |
+| `options["feature"]` | `map[string]any` | Feature activation flags. |
+| `options["extend"]` | `[]any` | Additional feature instances to load. |
+| `options["system"]` | `map[string]any` | System overrides, such as a custom fetch function. |
 
 
 ### Static Methods
@@ -48,139 +49,143 @@ client := sdk.TestSDK(testopts, sdkopts)
 
 ### Instance Methods
 
-#### `Calendar(data map[string]any) LumaEntity`
+#### `ApiKey(data map[string]any) LumaEntityBase`
+
+Create a new `ApiKey` entity instance. Pass `nil` for no initial data.
+
+#### `Calendar(data map[string]any) LumaEntityBase`
 
 Create a new `Calendar` entity instance. Pass `nil` for no initial data.
 
-#### `CalendarAdmin(data map[string]any) LumaEntity`
+#### `CalendarAdmin(data map[string]any) LumaEntityBase`
 
 Create a new `CalendarAdmin` entity instance. Pass `nil` for no initial data.
 
-#### `CalendarCoupon(data map[string]any) LumaEntity`
+#### `CalendarCoupon(data map[string]any) LumaEntityBase`
 
 Create a new `CalendarCoupon` entity instance. Pass `nil` for no initial data.
 
-#### `CalendarEvent(data map[string]any) LumaEntity`
+#### `CalendarEvent(data map[string]any) LumaEntityBase`
 
 Create a new `CalendarEvent` entity instance. Pass `nil` for no initial data.
 
-#### `CalendarEventApproval(data map[string]any) LumaEntity`
+#### `CalendarEventApproval(data map[string]any) LumaEntityBase`
 
 Create a new `CalendarEventApproval` entity instance. Pass `nil` for no initial data.
 
-#### `CalendarEventRejection(data map[string]any) LumaEntity`
+#### `CalendarEventRejection(data map[string]any) LumaEntityBase`
 
 Create a new `CalendarEventRejection` entity instance. Pass `nil` for no initial data.
 
-#### `Contact(data map[string]any) LumaEntity`
+#### `Contact(data map[string]any) LumaEntityBase`
 
 Create a new `Contact` entity instance. Pass `nil` for no initial data.
 
-#### `ContactBlock(data map[string]any) LumaEntity`
+#### `ContactBlock(data map[string]any) LumaEntityBase`
 
 Create a new `ContactBlock` entity instance. Pass `nil` for no initial data.
 
-#### `ContactRestore(data map[string]any) LumaEntity`
+#### `ContactRestore(data map[string]any) LumaEntityBase`
 
 Create a new `ContactRestore` entity instance. Pass `nil` for no initial data.
 
-#### `ContactTag(data map[string]any) LumaEntity`
+#### `ContactTag(data map[string]any) LumaEntityBase`
 
 Create a new `ContactTag` entity instance. Pass `nil` for no initial data.
 
-#### `ContactTagAssignment(data map[string]any) LumaEntity`
+#### `ContactTagAssignment(data map[string]any) LumaEntityBase`
 
 Create a new `ContactTagAssignment` entity instance. Pass `nil` for no initial data.
 
-#### `CoverImage(data map[string]any) LumaEntity`
+#### `CoverImage(data map[string]any) LumaEntityBase`
 
 Create a new `CoverImage` entity instance. Pass `nil` for no initial data.
 
-#### `EntityLookup(data map[string]any) LumaEntity`
+#### `EntityLookup(data map[string]any) LumaEntityBase`
 
 Create a new `EntityLookup` entity instance. Pass `nil` for no initial data.
 
-#### `Event(data map[string]any) LumaEntity`
+#### `Event(data map[string]any) LumaEntityBase`
 
 Create a new `Event` entity instance. Pass `nil` for no initial data.
 
-#### `EventBlast(data map[string]any) LumaEntity`
+#### `EventBlast(data map[string]any) LumaEntityBase`
 
 Create a new `EventBlast` entity instance. Pass `nil` for no initial data.
 
-#### `EventCancelRequest(data map[string]any) LumaEntity`
+#### `EventCancelRequest(data map[string]any) LumaEntityBase`
 
 Create a new `EventCancelRequest` entity instance. Pass `nil` for no initial data.
 
-#### `EventCoupon(data map[string]any) LumaEntity`
+#### `EventCoupon(data map[string]any) LumaEntityBase`
 
 Create a new `EventCoupon` entity instance. Pass `nil` for no initial data.
 
-#### `EventTag(data map[string]any) LumaEntity`
+#### `EventTag(data map[string]any) LumaEntityBase`
 
 Create a new `EventTag` entity instance. Pass `nil` for no initial data.
 
-#### `EventTagAssignment(data map[string]any) LumaEntity`
+#### `EventTagAssignment(data map[string]any) LumaEntityBase`
 
 Create a new `EventTagAssignment` entity instance. Pass `nil` for no initial data.
 
-#### `Guest(data map[string]any) LumaEntity`
+#### `Guest(data map[string]any) LumaEntityBase`
 
 Create a new `Guest` entity instance. Pass `nil` for no initial data.
 
-#### `GuestInvite(data map[string]any) LumaEntity`
+#### `GuestInvite(data map[string]any) LumaEntityBase`
 
 Create a new `GuestInvite` entity instance. Pass `nil` for no initial data.
 
-#### `GuestTicket(data map[string]any) LumaEntity`
+#### `GuestTicket(data map[string]any) LumaEntityBase`
 
 Create a new `GuestTicket` entity instance. Pass `nil` for no initial data.
 
-#### `Host(data map[string]any) LumaEntity`
+#### `Host(data map[string]any) LumaEntityBase`
 
 Create a new `Host` entity instance. Pass `nil` for no initial data.
 
-#### `ImageUpload(data map[string]any) LumaEntity`
+#### `ImageUpload(data map[string]any) LumaEntityBase`
 
 Create a new `ImageUpload` entity instance. Pass `nil` for no initial data.
 
-#### `Member(data map[string]any) LumaEntity`
+#### `Member(data map[string]any) LumaEntityBase`
 
 Create a new `Member` entity instance. Pass `nil` for no initial data.
 
-#### `MembershipTier(data map[string]any) LumaEntity`
+#### `MembershipTier(data map[string]any) LumaEntityBase`
 
 Create a new `MembershipTier` entity instance. Pass `nil` for no initial data.
 
-#### `OrganizationAdmin(data map[string]any) LumaEntity`
+#### `OrganizationAdmin(data map[string]any) LumaEntityBase`
 
 Create a new `OrganizationAdmin` entity instance. Pass `nil` for no initial data.
 
-#### `OrganizationCalendar(data map[string]any) LumaEntity`
+#### `OrganizationCalendar(data map[string]any) LumaEntityBase`
 
 Create a new `OrganizationCalendar` entity instance. Pass `nil` for no initial data.
 
-#### `OrganizationEvent(data map[string]any) LumaEntity`
+#### `OrganizationEvent(data map[string]any) LumaEntityBase`
 
 Create a new `OrganizationEvent` entity instance. Pass `nil` for no initial data.
 
-#### `OrganizationEventTransfer(data map[string]any) LumaEntity`
+#### `OrganizationEventTransfer(data map[string]any) LumaEntityBase`
 
 Create a new `OrganizationEventTransfer` entity instance. Pass `nil` for no initial data.
 
-#### `Place(data map[string]any) LumaEntity`
+#### `Place(data map[string]any) LumaEntityBase`
 
 Create a new `Place` entity instance. Pass `nil` for no initial data.
 
-#### `TicketType(data map[string]any) LumaEntity`
+#### `TicketType(data map[string]any) LumaEntityBase`
 
 Create a new `TicketType` entity instance. Pass `nil` for no initial data.
 
-#### `User(data map[string]any) LumaEntity`
+#### `User(data map[string]any) LumaEntityBase`
 
 Create a new `User` entity instance. Pass `nil` for no initial data.
 
-#### `Webhook(data map[string]any) LumaEntity`
+#### `Webhook(data map[string]any) LumaEntityBase`
 
 Create a new `Webhook` entity instance. Pass `nil` for no initial data.
 
@@ -220,6 +225,72 @@ same parameters as `Direct()`.
 
 ---
 
+## ApiKeyEntity
+
+```go
+apiKey := client.ApiKey(nil)
+fmt.Println(apiKey.GetName()) // "api_key"
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `acting_user` | `any` | Yes | The user this key’s requests act as: the calendar owner, for a personal calendar’s key. |
+| `calendar` | `any` | Yes | The calendar this request acts on: the key’s calendar, or for an organization key the calendar in the `x-luma-calendar-id` header. |
+| `created_at` | `string` | Yes | ISO 8601 Datetime. |
+| `id` | `string` | Yes | API key ID, this usually starts with apik- |
+| `last_used_at` | `any` | Yes | When the key was last used, updated at most every 15 minutes. |
+| `masked_key` | `string` | Yes | The key with all but its prefix (like `luma_sk_`) and last characters hidden. |
+| `name` | `any` | Yes |  |
+| `scope` | `any` | Yes | What the key can access: a single calendar, or every calendar in an organization. |
+
+### Operations
+
+#### `Load(reqmatch, ctrl map[string]any) (any, error)`
+
+Load a single entity matching the given criteria. Returns the entity, whose record `Data()` reads; `err` is non-nil on failure.
+
+```go
+result, err := client.ApiKey(nil).Load(map[string]any{"id": "api_key_id"}, nil)
+if err != nil {
+    panic(err)
+}
+fmt.Println(result.(sdk.Entity).Data())
+```
+
+### Common Methods
+
+#### `Data(args ...any) any`
+
+Get or set the entity data. When called with data, sets the entity's
+internal data and returns the current data. When called without
+arguments, returns a copy of the current data.
+
+#### `Match(args ...any) any`
+
+Get or set the entity match criteria. Works the same as `Data()`.
+
+#### `Make() Entity`
+
+Create a new `ApiKeyEntity` instance with the same client and
+options.
+
+#### `Stream(action string, args map[string]any, callopts map[string]any) <-chan StreamItem`
+
+Run an operation through the pipeline and send its result items on the
+returned channel, which closes when the stream ends. A `StreamItem` holds
+one item in `Item`, or in `Err` the error that ended the stream: the
+error the operation itself would return, sent as the last value. Under
+`throw: false` in `callopts["ctrl"]`, no error is sent.
+
+#### `GetName() string`
+
+Return the entity name.
+
+
+---
+
 ## CalendarEntity
 
 ```go
@@ -236,6 +307,7 @@ fmt.Println(calendar.GetName()) // "calendar"
 | `coordinate` | `any` | Yes | Latitude and longitude of the calendar's primary location (e.g. |
 | `cover_image_url` | `any` | Yes |  |
 | `description` | `any` | Yes | Short description of the calendar. |
+| `event_defaults` | `map[string]any` | Yes | Settings new events on this calendar start with. |
 | `id` | `string` | Yes |  |
 | `instagram_handle` | `any` | Yes | Instagram handle or profile URL (e.g. |
 | `is_personal` | `bool` | Yes |  |
@@ -261,6 +333,7 @@ fmt.Println(calendar.GetName()) // "calendar"
 | `coordinate` | - | - |
 | `cover_image_url` | - | - |
 | `description` | - | Yes |
+| `event_defaults` | - | Yes |
 | `id` | - | - |
 | `instagram_handle` | - | Yes |
 | `is_personal` | - | - |
@@ -293,11 +366,10 @@ fmt.Println(result.(sdk.Entity).Data())
 
 #### `Update(reqdata, ctrl map[string]any) (any, error)`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity; `err` is non-nil on failure.
+Update an existing entity. Returns the updated entity; `err` is non-nil on failure.
 
 ```go
 result, err := client.Calendar(nil).Update(map[string]any{
-    "id": "calendar_id",
     // Fields to update
 }, nil)
 if err != nil {
@@ -380,14 +452,7 @@ Create a new entity with the given data. Returns the created entity; `err` is no
 
 ```go
 result, err := client.CalendarAdmin(nil).Create(map[string]any{
-    "avatar_url": "example_avatar_url",
-    "email": "example_email",
     "emails": []any{},
-    "entries": []any{},
-    "first_name": "example_first_name",
-    "id": "example_id",
-    "last_name": "example_last_name",
-    "name": "example_name",
 }, nil)
 if err != nil {
     panic(err)
@@ -445,7 +510,7 @@ fmt.Println(calendarCoupon.GetName()) // "calendar_coupon"
 | `event_ticket_type_id` | `any` | No | The ticket type this coupon is restricted to, if any. |
 | `id` | `string` | Yes |  |
 | `percent_off` | `any` | Yes |  |
-| `remaining_count` | `int` | Yes | Number of times the coupon can be used. |
+| `remaining_count` | `int` | Yes | Number of times the coupon can be used, up to 100000. |
 | `valid_end_at` | `any` | Yes |  |
 | `valid_start_at` | `any` | Yes |  |
 
@@ -486,15 +551,8 @@ Create a new entity with the given data. Returns the created entity; `err` is no
 
 ```go
 result, err := client.CalendarCoupon(nil).Create(map[string]any{
-    "cents_off": 1,
     "code": "example_code",
-    "currency": "example_currency",
     "discount": "example_discount",
-    "id": "example_id",
-    "percent_off": 1,
-    "remaining_count": 1,
-    "valid_end_at": "example_valid_end_at",
-    "valid_start_at": "example_valid_start_at",
 }, nil)
 if err != nil {
     panic(err)
@@ -504,7 +562,7 @@ fmt.Println(result.(sdk.Entity).Data())
 
 #### `Update(reqdata, ctrl map[string]any) (any, error)`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity; `err` is non-nil on failure.
+Update an existing entity. Returns the updated entity; `err` is non-nil on failure.
 
 ```go
 result, err := client.CalendarCoupon(nil).Update(map[string]any{
@@ -598,10 +656,6 @@ Create a new entity with the given data. Returns the created entity; `err` is no
 
 ```go
 result, err := client.CalendarEvent(nil).Create(map[string]any{
-    "id": "example_id",
-    "status": "example_status",
-    "submitted_by": "example_submitted_by",
-    "tags": []any{},
 }, nil)
 if err != nil {
     panic(err)
@@ -832,19 +886,7 @@ Create a new entity with the given data. Returns the created entity; `err` is no
 
 ```go
 result, err := client.Contact(nil).Create(map[string]any{
-    "avatar_url": "example_avatar_url",
     "contacts": []any{},
-    "created_at": "example_created_at",
-    "email": "example_email",
-    "event_approved_count": 1,
-    "event_checked_in_count": 1,
-    "first_name": "example_first_name",
-    "id": "example_id",
-    "last_name": "example_last_name",
-    "membership": "example_membership",
-    "name": "example_name",
-    "revenue_usd_cents": 1,
-    "user_id": "example_user_id",
 }, nil)
 if err != nil {
     panic(err)
@@ -857,7 +899,7 @@ fmt.Println(result.(sdk.Entity).Data())
 Remove the entity matching the given criteria. Returns the entity, marked as deleted; `err` is non-nil on failure.
 
 ```go
-result, err := client.Contact(nil).Remove(map[string]any{"id": "id"}, nil)
+result, err := client.Contact(nil).Remove(map[string]any{"id": "contact_id"}, nil)
 if err != nil {
     panic(err)
 }
@@ -1065,9 +1107,7 @@ Create a new entity with the given data. Returns the created entity; `err` is no
 
 ```go
 result, err := client.ContactTag(nil).Create(map[string]any{
-    "id": "example_id",
     "name": "example_name",
-    "tag_id": "example_tag_id",
 }, nil)
 if err != nil {
     panic(err)
@@ -1077,7 +1117,7 @@ fmt.Println(result.(sdk.Entity).Data())
 
 #### `Update(reqdata, ctrl map[string]any) (any, error)`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity; `err` is non-nil on failure.
+Update an existing entity. Returns the updated entity; `err` is non-nil on failure.
 
 ```go
 result, err := client.ContactTag(nil).Update(map[string]any{
@@ -1094,7 +1134,7 @@ fmt.Println(result.(sdk.Entity).Data())
 Remove the entity matching the given criteria. Returns the entity, marked as deleted; `err` is non-nil on failure.
 
 ```go
-result, err := client.ContactTag(nil).Remove(map[string]any{"id": "id"}, nil)
+result, err := client.ContactTag(nil).Remove(map[string]any{"id": "contact_tag_id"}, nil)
 if err != nil {
     panic(err)
 }
@@ -1158,8 +1198,6 @@ Create a new entity with the given data. Returns the created entity; `err` is no
 
 ```go
 result, err := client.ContactTagAssignment(nil).Create(map[string]any{
-    "applied_count": 1,
-    "skipped_count": 1,
     "tag": "example_tag",
 }, nil)
 if err != nil {
@@ -1344,17 +1382,18 @@ fmt.Println(event.GetName()) // "event"
 | `can_register_for_multiple_tickets` | `bool` | No | Whether a guest can register for multiple tickets in one registration (Group Registration). |
 | `confirmation_email_md` | `string` | No | Your message in the confirmation email, sent when a registration is confirmed, including when you approve a guest. |
 | `cover_url` | `string` | No | Specify an image that has been uploaded to the Luma CDN. |
-| `create_meeting` | `string` | No | Create a new Zoom meeting or Google Meet with the Zoom or Google account the user has connected to Luma, and use its join link as the event's `meeting_url`. |
+| `create_meeting` | `string` | No | Create a new Zoom meeting or Google Meet with a connected Zoom or Google account and use its join link as the event's `meeting_url`. |
 | `declined_email_md` | `string` | No | Your message in the email sent when you decline a guest's registration. |
 | `description_md` | `string` | No | Format your text with Markdown. |
 | `end_at` | `string` | No | ISO 8601 Datetime. |
 | `event_id` | `string` | Yes | Event ID, this usually starts with evt- |
-| `feedback_email` | `map[string]any` | Yes | Settings for the post-event feedback email sent to guests. |
+| `feedback_email` | `map[string]any` | No | Settings for the post-event feedback email sent to guests. |
 | `font` | `any` | No | Font for the event name and headings on the event page. |
 | `geo_address_json` | `any` | No | In-person location. |
 | `id` | `string` | Yes |  |
 | `location_visibility` | `string` | No | Set to `guests-only` to hide the precise location from people who haven't been approved — they'll see only the city and approximate area. |
 | `max_capacity` | `any` | No | Once an event hits the max capacity, the event will be marked as sold out and registration will automatically be closed. |
+| `meeting_owner_email` | `string` | No | Whose connected Zoom or Google account creates the meeting for `create_meeting`. |
 | `meeting_url` | `string` | No | Join link for online events (Zoom, Google Meet, etc.). |
 | `name` | `string` | Yes |  |
 | `name_requirement` | `string` | No | How to collect guest names: `full-name` uses a single field; `first-last` uses separate first and last name fields. |
@@ -1394,6 +1433,7 @@ fmt.Println(event.GetName()) // "event"
 | `id` | - | - | - | - |
 | `location_visibility` | - | - | - | - |
 | `max_capacity` | - | - | - | - |
+| `meeting_owner_email` | - | - | - | - |
 | `meeting_url` | - | - | - | - |
 | `name` | - | - | Yes | - |
 | `name_requirement` | - | - | - | - |
@@ -1435,9 +1475,6 @@ Create a new entity with the given data. Returns the created entity; `err` is no
 
 ```go
 result, err := client.Event(nil).Create(map[string]any{
-    "event_id": "example_event_id",
-    "feedback_email": map[string]any{},
-    "id": "example_id",
     "name": "example_name",
     "start_at": "example_start_at",
     "timezone": "example_timezone",
@@ -1450,7 +1487,7 @@ fmt.Println(result.(sdk.Entity).Data())
 
 #### `Update(reqdata, ctrl map[string]any) (any, error)`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity; `err` is non-nil on failure.
+Update an existing entity. Returns the updated entity; `err` is non-nil on failure.
 
 ```go
 result, err := client.Event(nil).Update(map[string]any{
@@ -1585,20 +1622,8 @@ Create a new entity with the given data. Returns the created entity; `err` is no
 
 ```go
 result, err := client.EventBlast(nil).Create(map[string]any{
-    "blast_id": "example_blast_id",
-    "can_edit": true,
-    "can_reschedule": true,
     "content_md": "example_content_md",
-    "email_open_count": 1,
     "event_id": "example_event_id",
-    "id": "example_id",
-    "recipient_count": 1,
-    "recipient_groups": []any{},
-    "scheduled_for": "example_scheduled_for",
-    "sender": map[string]any{},
-    "sent_at": "example_sent_at",
-    "status": "example_status",
-    "subject": "example_subject",
 }, nil)
 if err != nil {
     panic(err)
@@ -1608,7 +1633,7 @@ fmt.Println(result.(sdk.Entity).Data())
 
 #### `Update(reqdata, ctrl map[string]any) (any, error)`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity; `err` is non-nil on failure.
+Update an existing entity. Returns the updated entity; `err` is non-nil on failure.
 
 ```go
 result, err := client.EventBlast(nil).Update(map[string]any{
@@ -1688,10 +1713,7 @@ Create a new entity with the given data. Returns the created entity; `err` is no
 
 ```go
 result, err := client.EventCancelRequest(nil).Create(map[string]any{
-    "cancellation_token": "example_cancellation_token",
     "event_id": "example_event_id",
-    "guest_count": 1,
-    "is_paid": true,
 }, nil)
 if err != nil {
     panic(err)
@@ -1750,7 +1772,7 @@ fmt.Println(eventCoupon.GetName()) // "event_coupon"
 | `event_ticket_type_id` | `any` | No | The ticket type this coupon is restricted to, if any. |
 | `id` | `string` | Yes |  |
 | `percent_off` | `any` | Yes |  |
-| `remaining_count` | `int` | Yes | Number of times the coupon can be used. |
+| `remaining_count` | `int` | Yes | Number of times the coupon can be used, up to 100000. |
 | `valid_end_at` | `any` | Yes |  |
 | `valid_start_at` | `any` | Yes |  |
 
@@ -1792,16 +1814,9 @@ Create a new entity with the given data. Returns the created entity; `err` is no
 
 ```go
 result, err := client.EventCoupon(nil).Create(map[string]any{
-    "cents_off": 1,
     "code": "example_code",
-    "currency": "example_currency",
     "discount": "example_discount",
     "event_id": "example_event_id",
-    "id": "example_id",
-    "percent_off": 1,
-    "remaining_count": 1,
-    "valid_end_at": "example_valid_end_at",
-    "valid_start_at": "example_valid_start_at",
 }, nil)
 if err != nil {
     panic(err)
@@ -1811,7 +1826,7 @@ fmt.Println(result.(sdk.Entity).Data())
 
 #### `Update(reqdata, ctrl map[string]any) (any, error)`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity; `err` is non-nil on failure.
+Update an existing entity. Returns the updated entity; `err` is non-nil on failure.
 
 ```go
 result, err := client.EventCoupon(nil).Update(map[string]any{
@@ -1902,9 +1917,7 @@ Create a new entity with the given data. Returns the created entity; `err` is no
 
 ```go
 result, err := client.EventTag(nil).Create(map[string]any{
-    "id": "example_id",
     "name": "example_name",
-    "tag_id": "example_tag_id",
 }, nil)
 if err != nil {
     panic(err)
@@ -1914,7 +1927,7 @@ fmt.Println(result.(sdk.Entity).Data())
 
 #### `Update(reqdata, ctrl map[string]any) (any, error)`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity; `err` is non-nil on failure.
+Update an existing entity. Returns the updated entity; `err` is non-nil on failure.
 
 ```go
 result, err := client.EventTag(nil).Update(map[string]any{
@@ -1931,7 +1944,7 @@ fmt.Println(result.(sdk.Entity).Data())
 Remove the entity matching the given criteria. Returns the entity, marked as deleted; `err` is non-nil on failure.
 
 ```go
-result, err := client.EventTag(nil).Remove(map[string]any{"id": "id"}, nil)
+result, err := client.EventTag(nil).Remove(map[string]any{"id": "event_tag_id"}, nil)
 if err != nil {
     panic(err)
 }
@@ -1994,9 +2007,7 @@ Create a new entity with the given data. Returns the created entity; `err` is no
 
 ```go
 result, err := client.EventTagAssignment(nil).Create(map[string]any{
-    "applied_count": 1,
     "event_ids": []any{},
-    "skipped_count": 1,
     "tag": "example_tag",
 }, nil)
 if err != nil {
@@ -2071,6 +2082,7 @@ fmt.Println(guest.GetName()) // "guest"
 | `guests` | `[]any` | Yes |  |
 | `id` | `string` | Yes |  |
 | `invited_at` | `any` | Yes | When the guest was invited to the event. |
+| `is_ticket_key_invalidated` | `bool` | Yes | True when `id` is a ticket key whose ticket has been removed, transferred or refunded. |
 | `joined_at` | `any` | Yes | When the guest first clicked the virtual join link (luma.com/join/...). |
 | `message` | `any` | No | Optional. |
 | `phone_number` | `any` | Yes |  |
@@ -2088,7 +2100,7 @@ fmt.Println(guest.GetName()) // "guest"
 | `user_id` | `string` | Yes |  |
 | `user_last_name` | `any` | Yes |  |
 | `user_name` | `any` | Yes |  |
-| `utm_source` | `any` | Yes | The UTM source parameter captured when the guest registered (from the `?utm_source=` query parameter). |
+| `utm_source` | `any` | Yes | Use `attribution_params.utm_source` instead. |
 
 ### Field Usage by Operation
 
@@ -2105,6 +2117,7 @@ fmt.Println(guest.GetName()) // "guest"
 | `guests` | - | - | - | - |
 | `id` | - | - | - | - |
 | `invited_at` | - | - | - | - |
+| `is_ticket_key_invalidated` | - | - | - | - |
 | `joined_at` | - | - | - | - |
 | `message` | - | - | - | - |
 | `phone_number` | - | - | - | - |
@@ -2158,30 +2171,8 @@ Create a new entity with the given data. Returns the created entity; `err` is no
 
 ```go
 result, err := client.Guest(nil).Create(map[string]any{
-    "approval_status": "example_approval_status",
-    "attribution_params": "example_attribution_params",
-    "check_in_qr_code": "example_check_in_qr_code",
-    "eth_address": "example_eth_address",
     "event_id": "example_event_id",
-    "event_ticket_orders": []any{},
-    "event_tickets": []any{},
-    "guest_id": "example_guest_id",
     "guests": []any{},
-    "id": "example_id",
-    "invited_at": "example_invited_at",
-    "joined_at": "example_joined_at",
-    "phone_number": "example_phone_number",
-    "registered_at": "example_registered_at",
-    "registration_answers": "example_registration_answers",
-    "skipped": []any{},
-    "solana_address": "example_solana_address",
-    "status": "example_status",
-    "user_email": "example_user_email",
-    "user_first_name": "example_user_first_name",
-    "user_id": "example_user_id",
-    "user_last_name": "example_user_last_name",
-    "user_name": "example_user_name",
-    "utm_source": "example_utm_source",
 }, nil)
 if err != nil {
     panic(err)
@@ -2191,11 +2182,10 @@ fmt.Println(result.(sdk.Entity).Data())
 
 #### `Update(reqdata, ctrl map[string]any) (any, error)`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity; `err` is non-nil on failure.
+Update an existing entity. Returns the updated entity; `err` is non-nil on failure.
 
 ```go
 result, err := client.Guest(nil).Update(map[string]any{
-    "id": "guest_id",
     // Fields to update
 }, nil)
 if err != nil {
@@ -2262,7 +2252,6 @@ Create a new entity with the given data. Returns the created entity; `err` is no
 result, err := client.GuestInvite(nil).Create(map[string]any{
     "event_id": "example_event_id",
     "guests": []any{},
-    "skipped": []any{},
 }, nil)
 if err != nil {
     panic(err)
@@ -2325,7 +2314,7 @@ fmt.Println(guestTicket.GetName()) // "guest_ticket"
 
 #### `Update(reqdata, ctrl map[string]any) (any, error)`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity; `err` is non-nil on failure.
+Update an existing entity. Returns the updated entity; `err` is non-nil on failure.
 
 ```go
 result, err := client.GuestTicket(nil).Update(map[string]any{
@@ -2405,7 +2394,7 @@ fmt.Println(result.(sdk.Entity).Data())
 
 #### `Update(reqdata, ctrl map[string]any) (any, error)`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity; `err` is non-nil on failure.
+Update an existing entity. Returns the updated entity; `err` is non-nil on failure.
 
 ```go
 result, err := client.Host(nil).Update(map[string]any{
@@ -2484,8 +2473,6 @@ Create a new entity with the given data. Returns the created entity; `err` is no
 
 ```go
 result, err := client.ImageUpload(nil).Create(map[string]any{
-    "file_url": "example_file_url",
-    "upload_url": "example_upload_url",
 }, nil)
 if err != nil {
     panic(err)
@@ -2553,10 +2540,7 @@ Create a new entity with the given data. Returns the created entity; `err` is no
 ```go
 result, err := client.Member(nil).Create(map[string]any{
     "email": "example_email",
-    "membership_id": "example_membership_id",
     "membership_tier_id": "example_membership_tier_id",
-    "status": "example_status",
-    "user_id": "example_user_id",
 }, nil)
 if err != nil {
     panic(err)
@@ -2566,7 +2550,7 @@ fmt.Println(result.(sdk.Entity).Data())
 
 #### `Update(reqdata, ctrl map[string]any) (any, error)`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity; `err` is non-nil on failure.
+Update an existing entity. Returns the updated entity; `err` is non-nil on failure.
 
 ```go
 result, err := client.Member(nil).Update(map[string]any{
@@ -2821,25 +2805,7 @@ Create a new entity with the given data. Returns the created entity; `err` is no
 
 ```go
 result, err := client.OrganizationCalendar(nil).Create(map[string]any{
-    "avatar_url": "example_avatar_url",
-    "coordinate": "example_coordinate",
-    "cover_image_url": "example_cover_image_url",
-    "description": "example_description",
-    "id": "example_id",
-    "instagram_handle": "example_instagram_handle",
-    "is_personal": true,
-    "launch_status": "example_launch_status",
-    "linkedin_handle": "example_linkedin_handle",
-    "location": "example_location",
     "name": "example_name",
-    "slug": "example_slug",
-    "social_image_url": "example_social_image_url",
-    "tiktok_handle": "example_tiktok_handle",
-    "tint_color": "example_tint_color",
-    "twitter_handle": "example_twitter_handle",
-    "url": "example_url",
-    "website": "example_website",
-    "youtube_handle": "example_youtube_handle",
 }, nil)
 if err != nil {
     panic(err)
@@ -2897,6 +2863,7 @@ fmt.Println(organizationEvent.GetName()) // "organization_event"
 | `coordinate` | `any` | Yes | Latitude and longitude of the event location. |
 | `cover_url` | `string` | Yes |  |
 | `created_at` | `string` | Yes | ISO 8601 Datetime. |
+| `created_by_api_key_id` | `any` | Yes | The API key that created the event. |
 | `display_price` | `any` | Yes | The starting ticket price shown on the event card. |
 | `duration_interval` | `string` | Yes | ISO 8601 Duration. |
 | `end_at` | `string` | Yes | ISO 8601 Datetime. |
@@ -2919,8 +2886,8 @@ fmt.Println(organizationEvent.GetName()) // "organization_event"
 | `start_at` | `string` | Yes | ISO 8601 Datetime. |
 | `timezone` | `string` | Yes | IANA Timezone, e.g. |
 | `url` | `string` | Yes |  |
-| `user_api_id` | `string` | Yes | Use `user_id` instead. |
-| `user_id` | `string` | Yes |  |
+| `user_api_id` | `any` | Yes | Use `user_id` instead. |
+| `user_id` | `any` | Yes | The user who created the event. |
 | `visibility` | `string` | Yes |  |
 | `waitlist_status` | `string` | Yes | `enabled` if the event has a waitlist. |
 | `zoom_meeting_url` | `any` | Yes | Use `meeting_url` instead. |
@@ -3120,9 +3087,11 @@ fmt.Println(ticketType.GetName()) // "ticket_type"
 | `is_flexible` | `bool` | No | Pay-what-you-want pricing: guests choose an amount of at least `min_cents`. |
 | `is_hidden` | `bool` | No |  |
 | `max_capacity` | `any` | No |  |
+| `max_per_guest` | `any` | No | Luma Pro calendars only. |
 | `min_cents` | `any` | No | Minimum amount for pay-what-you-want pricing, in the currency's minor unit. |
 | `name` | `string` | Yes |  |
 | `require_approval` | `bool` | No |  |
+| `tint_color` | `any` | No | Color for this ticket type, as a 3 or 6-digit hex code like `#bb2dc7`. |
 | `type` | `string` | Yes |  |
 | `valid_end_at` | `any` | No |  |
 | `valid_start_at` | `any` | No |  |
@@ -3140,9 +3109,11 @@ fmt.Println(ticketType.GetName()) // "ticket_type"
 | `is_flexible` | - | - | - | - | - |
 | `is_hidden` | - | - | - | - | - |
 | `max_capacity` | - | - | - | - | - |
+| `max_per_guest` | - | - | - | - | - |
 | `min_cents` | - | - | - | - | - |
 | `name` | - | - | - | Yes | - |
 | `require_approval` | - | - | - | - | - |
+| `tint_color` | - | - | - | - | - |
 | `type` | - | - | - | Yes | - |
 | `valid_end_at` | - | - | - | - | - |
 | `valid_start_at` | - | - | - | - | - |
@@ -3182,8 +3153,6 @@ Create a new entity with the given data. Returns the created entity; `err` is no
 ```go
 result, err := client.TicketType(nil).Create(map[string]any{
     "event_id": "example_event_id",
-    "event_ticket_type_id": "example_event_ticket_type_id",
-    "id": "example_id",
     "name": "example_name",
     "type": "example_type",
 }, nil)
@@ -3195,7 +3164,7 @@ fmt.Println(result.(sdk.Entity).Data())
 
 #### `Update(reqdata, ctrl map[string]any) (any, error)`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity; `err` is non-nil on failure.
+Update an existing entity. Returns the updated entity; `err` is non-nil on failure.
 
 ```go
 result, err := client.TicketType(nil).Update(map[string]any{
@@ -3378,11 +3347,7 @@ Create a new entity with the given data. Returns the created entity; `err` is no
 
 ```go
 result, err := client.Webhook(nil).Create(map[string]any{
-    "created_at": "example_created_at",
     "event_types": []any{},
-    "id": "example_id",
-    "secret": "example_secret",
-    "status": "example_status",
     "url": "example_url",
 }, nil)
 if err != nil {
@@ -3393,7 +3358,7 @@ fmt.Println(result.(sdk.Entity).Data())
 
 #### `Update(reqdata, ctrl map[string]any) (any, error)`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity; `err` is non-nil on failure.
+Update an existing entity. Returns the updated entity; `err` is non-nil on failure.
 
 ```go
 result, err := client.Webhook(nil).Update(map[string]any{
@@ -3460,6 +3425,7 @@ Return the entity name.
 | `paging` | 0.0.1 | Paging |
 | `ratelimit` | 0.0.1 | Rate limiting |
 | `retry` | 0.0.1 | Retry |
+| `secrets` | 0.1.0 | Secrets |
 | `test` | 0.0.1 | Test transport |
 | `timeout` | 0.0.1 | Timeout |
 
@@ -3467,7 +3433,7 @@ Return the entity name.
 Features are activated via the `feature` option:
 
 ```go
-client := sdk.NewLumaSDK(map[string]any{
+client, err := sdk.NewLumaSDK(map[string]any{
     "feature": map[string]any{
         "debug": map[string]any{"active": true},
         "idempotency": map[string]any{"active": true},
@@ -3475,34 +3441,38 @@ client := sdk.NewLumaSDK(map[string]any{
         "paging": map[string]any{"active": true},
         "ratelimit": map[string]any{"active": true},
         "retry": map[string]any{"active": true},
+        "secrets": map[string]any{"active": true},
         "test": map[string]any{"active": true},
         "timeout": map[string]any{"active": true},
     },
 })
+if err != nil {
+    panic(err)
+}
 ```
 
 
 ### Configuring features
 
 Each feature is inactive until switched on, and an SDK with no feature
-configured does no feature work at all. Every option below keeps its default
-unless you name it.
+configured does no feature work at all.
+Every option below keeps its default unless you name it.
 
-The array form of \`feature\` is significant: several features wrap the
+The array form of `feature` is significant: several features wrap the
 transport, and the order you list them in is the order they nest.
 
 #### Ordering
 
-`ratelimit`, `retry`, `timeout` wrap the transport. Each
+`ratelimit`, `retry`, `secrets`, `timeout` wrap the transport. Each
 wraps whatever is already installed, so **activation order is nesting order**:
 a feature activated later sits OUTSIDE one activated earlier, and sees the call
 first.
 
 That decides behaviour, not just sequence: a feature that short-circuits the
-call, such as a cache serving a hit, stops every feature nested inside it from
+call stops every feature nested inside it from
 ever seeing that call.
 
-`debug`, `idempotency`, `metrics`, `paging`, `test` attach to pipeline hooks
+`debug`, `idempotency`, `metrics`, `paging` attach to pipeline hooks
 rather than the transport, so their order does not affect what they observe.
 
 #### `debug`
@@ -3695,6 +3665,32 @@ its default unless you name it.
   sees. See [Ordering](#ordering) above.
 - Inactive by default: leaving it out costs nothing at runtime.
 
+#### `secrets`
+
+Secrets.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `cache` | `true` |
+| `exchange` | `{active: false, method: 'POST', path: 'auth/token', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, statuses: [401]}` |
+| `name` | `'apikey'` |
+| `providers` | `[]` |
+
+**Usage**
+
+Set `feature.secrets.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Wraps the transport: its place in the activation order decides what it
+  sees. See [Ordering](#ordering) above.
+- Also attaches to pipeline hooks.
+- Inactive by default: leaving it out costs nothing at runtime.
+
 #### `test`
 
 Test transport.
@@ -3720,10 +3716,9 @@ its default unless you name it.
 
 **Considerations**
 
-- Attaches to pipeline hooks, not the transport, so activation order does
-  not change what it observes.
 - Installs the BASE transport that the wrapping features wrap, so it must be
   activated before them.
+- Also attaches to pipeline hooks.
 - Inactive by default: leaving it out costs nothing at runtime.
 
 #### `timeout`

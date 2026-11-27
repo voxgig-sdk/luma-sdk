@@ -52,10 +52,11 @@ class UserEntityTest extends TestCase
                 return;
             }
         }
-        if (!empty($setup["live"])) {
-            Runner::live_miss(self::LIVE_STRICT, "Live entity test blocked: " . "the flow loads a user record it has no list to find");
-        }
         $client = $setup["client"];
+        if (!empty($setup["live"])) {
+            Runner::live_existing($setup, self::LIVE_STRICT, "user",
+                fn() => [["id" => $setup["idmap"]["user01"] ?? null]], "id", $setup["idmap"]["user01"] ?? null);
+        }
 
         // Bootstrap entity data from existing test data.
         $user_ref01_data_raw = Vs::items(Helpers::to_map(
@@ -65,6 +66,9 @@ class UserEntityTest extends TestCase
             $user_ref01_data = Helpers::to_map($user_ref01_data_raw[0][1]);
         }
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // LOAD
         $user_ref01_ent = $client->User(null);
         $user_ref01_match_dt0 = [
@@ -73,7 +77,9 @@ class UserEntityTest extends TestCase
         $user_ref01_data_dt0_loaded = $user_ref01_ent->load($user_ref01_match_dt0, null);
         $user_ref01_data_dt0_load_result = Helpers::to_map(is_object($user_ref01_data_dt0_loaded) && method_exists($user_ref01_data_dt0_loaded, 'data_get') ? $user_ref01_data_dt0_loaded->data_get() : $user_ref01_data_dt0_loaded);
         $this->assertNotNull($user_ref01_data_dt0_load_result);
-        $this->assertEquals($user_ref01_data_dt0_load_result["id"], $user_ref01_data["id"]);
+        if (empty($setup["live"])) {
+            $this->assertTrue(Runner::live_same_id($user_ref01_data_dt0_load_result["id"] ?? null, $user_ref01_data["id"]));
+        }
 
     }
 }

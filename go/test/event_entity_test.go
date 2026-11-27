@@ -63,8 +63,21 @@ func TestEventEntity(t *testing.T) {
 				return
 			}
 		}
-		client := setup.client
+		if setup.live && os.Getenv("VOXGIG_GETONLY_GUARD") == "TRUE" {
+			t.Log("LIVE STEP {\"id\":\"event.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/create\"}")
+			t.Log("LIVE STEP {\"id\":\"event.update.1\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/update\"}")
+			t.Log("LIVE STEP {\"id\":\"event.load.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: reads a record only event.create.0 gives\"}")
+			t.Log("LIVE STEP {\"id\":\"event.remove.3\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/cancel\"}")
+			t.Skip("Live coverage incomplete: event.create.0 excluded (GET-only live run: needs POST /v1/events/create); event.update.1 excluded (GET-only live run: needs POST /v1/events/update); event.load.2 excluded (GET-only live run: reads a record only event.create.0 gives); event.remove.3 excluded (GET-only live run: needs POST /v1/events/cancel)")
+			return
+		}
 
+		client := setup.client
+		_ = client
+
+		if setup.live {
+			livePace()
+		}
 		// CREATE
 		eventRef01Ent := client.Event(nil)
 		eventRef01Data := core.ToMapAny(vs.GetProp(
@@ -82,6 +95,9 @@ func TestEventEntity(t *testing.T) {
 			t.Fatal("expected created entity to have an id")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// UPDATE
 		eventRef01DataUp0Up := map[string]any{
 			"id": eventRef01Data["id"],
@@ -99,13 +115,16 @@ func TestEventEntity(t *testing.T) {
 		if eventRef01ResdataUp0 == nil {
 			t.Fatal("expected update result to be a map")
 		}
-		if eventRef01ResdataUp0["id"] != eventRef01DataUp0Up["id"] {
+		if !liveSameId(eventRef01ResdataUp0["id"], eventRef01DataUp0Up["id"]) {
 			t.Fatal("expected update result id to match")
 		}
 		if eventRef01ResdataUp0[eventRef01MarkdefUp0Name] != eventRef01MarkdefUp0Value {
 			t.Fatalf("expected %s to be updated, got %v", eventRef01MarkdefUp0Name, eventRef01ResdataUp0[eventRef01MarkdefUp0Name])
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// LOAD
 		eventRef01MatchDt0 := map[string]any{
 			"id": eventRef01Data["id"],
@@ -118,10 +137,13 @@ func TestEventEntity(t *testing.T) {
 		if eventRef01DataDt0LoadResult == nil {
 			t.Fatal("expected load result to be a map")
 		}
-		if eventRef01DataDt0LoadResult["id"] != eventRef01Data["id"] {
+		if !liveSameId(eventRef01DataDt0LoadResult["id"], eventRef01Data["id"]) {
 			t.Fatal("expected load result id to match")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// REMOVE
 		eventRef01MatchRm0 := map[string]any{
 			"id": eventRef01Data["id"],
@@ -204,7 +226,7 @@ func eventBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

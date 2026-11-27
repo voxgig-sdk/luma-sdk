@@ -29,7 +29,7 @@ describe("MemberEntity", function()
       return
     end
     local client = sdk.test(nil, { feature = { validate = { active = true } } })
-    local _, err = client:Member(nil):create({ ["email"] = 1, ["membership_id"] = "x", ["membership_tier_id"] = "x", ["status"] = "x", ["user_id"] = "x" }, nil)
+    local _, err = client:Member(nil):create({ ["email"] = 1, ["membership_tier_id"] = "x" }, nil)
     assert.are.equal("validate_failed", type(err) == "table" and err.code or nil)
   end)
 
@@ -44,8 +44,18 @@ describe("MemberEntity", function()
         return
       end
     end
+    if setup.live and os.getenv("VOXGIG_GETONLY_GUARD") == "TRUE" then
+      print("LIVE STEP {\"id\":\"member.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/memberships/members/add\"}")
+      print("LIVE STEP {\"id\":\"member.update.1\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/memberships/members/update-status\"}")
+      pending("Live coverage incomplete: member.create.0 excluded (GET-only live run: needs POST /v1/memberships/members/add); member.update.1 excluded (GET-only live run: needs POST /v1/memberships/members/update-status)")
+      return
+    end
+
     local client = setup.client
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- CREATE
     local member_ref01_ent = client:Member(nil)
     local member_ref01_data = helpers.to_map(vs.getprop(
@@ -56,6 +66,9 @@ describe("MemberEntity", function()
     member_ref01_data = helpers.to_map(type(member_ref01_data_result) == 'table' and member_ref01_data_result.data_get and member_ref01_data_result:data_get() or member_ref01_data_result)
     assert.is_not_nil(member_ref01_data)
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- UPDATE
     local member_ref01_data_up0_up = {
     }

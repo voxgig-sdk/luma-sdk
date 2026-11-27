@@ -1,0 +1,11 @@
+$kind: http-request
+id: "127f66a5-04f1-5664-ac5b-c5e6fe55114b"
+description: |-
+  The `load` operation of **api_key**.
+
+  SDK: `client.ApiKey().load({ id: "example_id" })`
+url: "{{base}}/v1/api-keys/get-self"
+method: GET
+headers:
+  Accept: application/json
+order: 1000

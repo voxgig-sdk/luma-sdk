@@ -1,0 +1,43 @@
+$kind: collection
+id: d4e122fd-7650-54b1-aade-c79072924c3f
+description: |-
+  The **organization_event** entity. Its requests address one record by `{{organization_event_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `api_id` | string | yes |  |
+  | `calendar_api_id` | string | yes |  |
+  | `calendar_id` | string | yes |  |
+  | `can_register_for_multiple_tickets` | boolean | yes |  |
+  | `coordinate` | any | yes |  |
+  | `cover_url` | string | yes |  |
+  | `created_at` | string | yes |  |
+  | `created_by_api_key_id` | string | yes |  |
+  | `display_price` | any | yes |  |
+  | `duration_interval` | string | yes |  |
+  | `end_at` | string | yes |  |
+  | `feedback_email` | object | yes |  |
+  | `geo_address_json` | any | yes |  |
+  | `geo_latitude` | string | yes |  |
+  | `geo_longitude` | string | yes |  |
+  | `id` | string | yes |  |
+  | `location_type` | string | yes |  |
+  | `location_visibility` | string | yes |  |
+  | `managing_calendars` | array | yes |  |
+  | `max_capacity` | number | yes |  |
+  | `meeting_url` | string | yes |  |
+  | `name` | string | yes |  |
+  | `platform` | string | yes |  |
+  | `registration_open` | boolean | yes |  |
+  | `registration_questions` | array |  |  |
+  | `require_approval` | boolean | yes |  |
+  | `spots_remaining` | number | yes |  |
+  | `start_at` | string | yes |  |
+  | `timezone` | string | yes |  |
+  | `url` | string | yes |  |
+  | `user_api_id` | string | yes |  |
+  | `user_id` | string | yes |  |
+  | `visibility` | string | yes |  |
+  | `waitlist_status` | string | yes |  |
+  | `zoom_meeting_url` | string | yes |  |
+order: 30000

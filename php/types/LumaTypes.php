@@ -12,6 +12,32 @@ declare(strict_types=1);
 // registered on the composer classmap autoload. The SDK boundary exchanges
 // assoc-arrays; these classes name the shapes for tooling and typed callers.
 
+/** ApiKey entity data model. */
+class ApiKey
+{
+    public mixed $acting_user;
+    public mixed $calendar;
+    public string $created_at;
+    public string $id;
+    public mixed $last_used_at;
+    public string $masked_key;
+    public mixed $name;
+    public mixed $scope;
+}
+
+/** Request payload for ApiKey#load. */
+class ApiKeyLoadMatch
+{
+    public mixed $acting_user = null;
+    public mixed $calendar = null;
+    public ?string $created_at = null;
+    public string $id;
+    public mixed $last_used_at = null;
+    public ?string $masked_key = null;
+    public mixed $name = null;
+    public mixed $scope = null;
+}
+
 /** Calendar entity data model. */
 class Calendar
 {
@@ -20,6 +46,7 @@ class Calendar
     public mixed $coordinate;
     public mixed $cover_image_url;
     public mixed $description;
+    public array $event_defaults;
     public string $id;
     public mixed $instagram_handle;
     public bool $is_personal;
@@ -45,6 +72,7 @@ class CalendarLoadMatch
     public mixed $coordinate = null;
     public mixed $cover_image_url = null;
     public mixed $description = null;
+    public ?array $event_defaults = null;
     public string $id;
     public mixed $instagram_handle = null;
     public ?bool $is_personal = null;
@@ -67,22 +95,17 @@ class CalendarUpdateData
 {
     public mixed $avatar_url = null;
     public ?string $calendar_id = null;
-    public mixed $coordinate = null;
-    public mixed $cover_image_url = null;
     public mixed $description = null;
-    public ?string $id = null;
+    public ?array $event_defaults = null;
     public mixed $instagram_handle = null;
-    public ?bool $is_personal = null;
     public ?string $launch_status = null;
     public mixed $linkedin_handle = null;
     public mixed $location = null;
     public ?string $name = null;
     public mixed $slug = null;
-    public mixed $social_image_url = null;
     public mixed $tiktok_handle = null;
     public mixed $tint_color = null;
     public mixed $twitter_handle = null;
-    public ?string $url = null;
     public mixed $website = null;
     public mixed $youtube_handle = null;
 }
@@ -116,14 +139,7 @@ class CalendarAdminListMatch
 /** Request payload for CalendarAdmin#create. */
 class CalendarAdminCreateData
 {
-    public string $avatar_url;
-    public string $email;
     public array $emails;
-    public array $entries;
-    public mixed $first_name;
-    public string $id;
-    public mixed $last_name;
-    public mixed $name;
 }
 
 /** CalendarCoupon entity data model. */
@@ -151,28 +167,17 @@ class CalendarCouponListMatch
 /** Request payload for CalendarCoupon#create. */
 class CalendarCouponCreateData
 {
-    public mixed $cents_off;
     public string $code;
-    public mixed $currency;
     public mixed $discount;
-    public mixed $event_ticket_type_id = null;
-    public string $id;
-    public mixed $percent_off;
-    public int $remaining_count;
-    public mixed $valid_end_at;
-    public mixed $valid_start_at;
+    public ?int $remaining_count = null;
+    public mixed $valid_end_at = null;
+    public mixed $valid_start_at = null;
 }
 
 /** Request payload for CalendarCoupon#update. */
 class CalendarCouponUpdateData
 {
-    public mixed $cents_off = null;
     public ?string $code = null;
-    public mixed $currency = null;
-    public mixed $discount = null;
-    public mixed $event_ticket_type_id = null;
-    public ?string $id = null;
-    public mixed $percent_off = null;
     public ?int $remaining_count = null;
     public mixed $valid_end_at = null;
     public mixed $valid_start_at = null;
@@ -213,10 +218,17 @@ class CalendarEventListMatch
 /** Request payload for CalendarEvent#create. */
 class CalendarEventCreateData
 {
-    public string $id;
-    public string $status;
-    public mixed $submitted_by;
-    public array $tags;
+    public mixed $duration_interval = null;
+    public mixed $event_api_id = null;
+    public mixed $event_id = null;
+    public mixed $geo_address_json = null;
+    public mixed $host = null;
+    public mixed $name = null;
+    public mixed $platform = null;
+    public mixed $start_at = null;
+    public mixed $submission_mode = null;
+    public mixed $timezone = null;
+    public mixed $url = null;
 }
 
 /** CalendarEventApproval entity data model. */
@@ -282,20 +294,8 @@ class ContactListMatch
 /** Request payload for Contact#create. */
 class ContactCreateData
 {
-    public string $avatar_url;
     public array $contacts;
-    public string $created_at;
-    public string $email;
-    public float $event_approved_count;
-    public float $event_checked_in_count;
-    public mixed $first_name;
-    public string $id;
-    public mixed $last_name;
-    public mixed $membership;
-    public mixed $name;
-    public float $revenue_usd_cents;
     public mixed $tags = null;
-    public string $user_id;
 }
 
 /** Request payload for Contact#remove. */
@@ -367,16 +367,13 @@ class ContactTagListMatch
 class ContactTagCreateData
 {
     public mixed $color = null;
-    public string $id;
     public string $name;
-    public string $tag_id;
 }
 
 /** Request payload for ContactTag#update. */
 class ContactTagUpdateData
 {
     public mixed $color = null;
-    public ?string $id = null;
     public ?string $name = null;
     public ?string $tag_id = null;
 }
@@ -403,9 +400,7 @@ class ContactTagAssignment
 /** Request payload for ContactTagAssignment#create. */
 class ContactTagAssignmentCreateData
 {
-    public float $applied_count;
     public ?array $emails = null;
-    public float $skipped_count;
     public string $tag;
     public ?array $user_ids = null;
 }
@@ -460,12 +455,13 @@ class Event
     public ?string $description_md = null;
     public ?string $end_at = null;
     public string $event_id;
-    public array $feedback_email;
+    public ?array $feedback_email = null;
     public mixed $font = null;
     public mixed $geo_address_json = null;
     public string $id;
     public ?string $location_visibility = null;
     public mixed $max_capacity = null;
+    public ?string $meeting_owner_email = null;
     public ?string $meeting_url = null;
     public string $name;
     public ?string $name_requirement = null;
@@ -504,13 +500,12 @@ class EventCreateData
     public ?string $declined_email_md = null;
     public ?string $description_md = null;
     public ?string $end_at = null;
-    public string $event_id;
-    public array $feedback_email;
+    public ?array $feedback_email = null;
     public mixed $font = null;
     public mixed $geo_address_json = null;
-    public string $id;
     public ?string $location_visibility = null;
     public mixed $max_capacity = null;
+    public ?string $meeting_owner_email = null;
     public ?string $meeting_url = null;
     public string $name;
     public ?string $name_requirement = null;
@@ -522,9 +517,6 @@ class EventCreateData
     public ?bool $show_guest_list = null;
     public ?string $slug = null;
     public string $start_at;
-    public ?bool $suppress_email = null;
-    public ?bool $suppress_notifications = null;
-    public mixed $tax_config = null;
     public ?string $theme = null;
     public ?array $ticket_types = null;
     public string $timezone;
@@ -547,9 +539,9 @@ class EventUpdateData
     public ?array $feedback_email = null;
     public mixed $font = null;
     public mixed $geo_address_json = null;
-    public ?string $id = null;
     public ?string $location_visibility = null;
     public mixed $max_capacity = null;
+    public ?string $meeting_owner_email = null;
     public ?string $meeting_url = null;
     public ?string $name = null;
     public ?string $name_requirement = null;
@@ -565,7 +557,6 @@ class EventUpdateData
     public ?bool $suppress_notifications = null;
     public mixed $tax_config = null;
     public ?string $theme = null;
-    public ?array $ticket_types = null;
     public ?string $timezone = null;
     public ?string $tint_color = null;
     public ?string $visibility = null;
@@ -589,6 +580,7 @@ class EventRemoveMatch
     public string $id;
     public ?string $location_visibility = null;
     public mixed $max_capacity = null;
+    public ?string $meeting_owner_email = null;
     public ?string $meeting_url = null;
     public ?string $name = null;
     public ?string $name_requirement = null;
@@ -645,38 +637,20 @@ class EventBlastListMatch
 /** Request payload for EventBlast#create. */
 class EventBlastCreateData
 {
-    public string $blast_id;
-    public bool $can_edit;
-    public bool $can_reschedule;
     public string $content_md;
-    public float $email_open_count;
     public string $event_id;
-    public string $id;
-    public float $recipient_count;
-    public array $recipient_groups;
-    public string $scheduled_for;
-    public array $sender;
-    public mixed $sent_at;
-    public string $status;
-    public mixed $subject;
+    public ?array $recipient_groups = null;
+    public ?string $scheduled_for = null;
+    public mixed $subject = null;
 }
 
 /** Request payload for EventBlast#update. */
 class EventBlastUpdateData
 {
     public ?string $blast_id = null;
-    public ?bool $can_edit = null;
-    public ?bool $can_reschedule = null;
     public ?string $content_md = null;
-    public ?float $email_open_count = null;
-    public ?string $event_id = null;
-    public ?string $id = null;
-    public ?float $recipient_count = null;
     public ?array $recipient_groups = null;
     public ?string $scheduled_for = null;
-    public ?array $sender = null;
-    public mixed $sent_at = null;
-    public ?string $status = null;
     public mixed $subject = null;
 }
 
@@ -711,10 +685,7 @@ class EventCancelRequest
 /** Request payload for EventCancelRequest#create. */
 class EventCancelRequestCreateData
 {
-    public string $cancellation_token;
     public string $event_id;
-    public float $guest_count;
-    public bool $is_paid;
 }
 
 /** EventCoupon entity data model. */
@@ -744,30 +715,20 @@ class EventCouponListMatch
 /** Request payload for EventCoupon#create. */
 class EventCouponCreateData
 {
-    public mixed $cents_off;
     public string $code;
-    public mixed $currency;
     public mixed $discount;
     public string $event_id;
     public mixed $event_ticket_type_id = null;
-    public string $id;
-    public mixed $percent_off;
-    public int $remaining_count;
-    public mixed $valid_end_at;
-    public mixed $valid_start_at;
+    public ?int $remaining_count = null;
+    public mixed $valid_end_at = null;
+    public mixed $valid_start_at = null;
 }
 
 /** Request payload for EventCoupon#update. */
 class EventCouponUpdateData
 {
-    public mixed $cents_off = null;
     public ?string $code = null;
-    public mixed $currency = null;
-    public mixed $discount = null;
     public ?string $event_id = null;
-    public mixed $event_ticket_type_id = null;
-    public ?string $id = null;
-    public mixed $percent_off = null;
     public ?int $remaining_count = null;
     public mixed $valid_end_at = null;
     public mixed $valid_start_at = null;
@@ -795,16 +756,13 @@ class EventTagListMatch
 class EventTagCreateData
 {
     public mixed $color = null;
-    public string $id;
     public string $name;
-    public string $tag_id;
 }
 
 /** Request payload for EventTag#update. */
 class EventTagUpdateData
 {
     public mixed $color = null;
-    public ?string $id = null;
     public ?string $name = null;
     public ?string $tag_id = null;
 }
@@ -830,9 +788,7 @@ class EventTagAssignment
 /** Request payload for EventTagAssignment#create. */
 class EventTagAssignmentCreateData
 {
-    public float $applied_count;
     public array $event_ids;
-    public float $skipped_count;
     public string $tag;
 }
 
@@ -859,6 +815,7 @@ class Guest
     public array $guests;
     public string $id;
     public mixed $invited_at;
+    public bool $is_ticket_key_invalidated;
     public mixed $joined_at;
     public mixed $message = null;
     public mixed $phone_number;
@@ -900,69 +857,23 @@ class GuestListMatch
 /** Request payload for Guest#create. */
 class GuestCreateData
 {
-    public string $approval_status;
-    public mixed $attribution_params;
-    public string $check_in_qr_code;
-    public mixed $eth_address;
+    public ?string $approval_status = null;
     public string $event_id;
-    public array $event_ticket_orders;
-    public array $event_tickets;
-    public string $guest_id;
     public array $guests;
-    public string $id;
-    public mixed $invited_at;
-    public mixed $joined_at;
-    public mixed $message = null;
-    public mixed $phone_number;
-    public mixed $registered_at;
-    public mixed $registration_answers;
     public mixed $send_email = null;
-    public ?bool $should_refund = null;
-    public array $skipped;
-    public mixed $solana_address;
-    public string $status;
     public mixed $ticket = null;
     public mixed $tickets = null;
-    public string $user_email;
-    public mixed $user_first_name;
-    public string $user_id;
-    public mixed $user_last_name;
-    public mixed $user_name;
-    public mixed $utm_source;
 }
 
 /** Request payload for Guest#update. */
 class GuestUpdateData
 {
-    public ?string $approval_status = null;
-    public mixed $attribution_params = null;
-    public ?string $check_in_qr_code = null;
-    public mixed $eth_address = null;
     public ?string $event_id = null;
-    public ?array $event_ticket_orders = null;
-    public ?array $event_tickets = null;
     public ?string $guest_id = null;
-    public ?array $guests = null;
-    public ?string $id = null;
-    public mixed $invited_at = null;
-    public mixed $joined_at = null;
     public mixed $message = null;
-    public mixed $phone_number = null;
-    public mixed $registered_at = null;
-    public mixed $registration_answers = null;
     public mixed $send_email = null;
     public ?bool $should_refund = null;
-    public ?array $skipped = null;
-    public mixed $solana_address = null;
     public ?string $status = null;
-    public mixed $ticket = null;
-    public mixed $tickets = null;
-    public ?string $user_email = null;
-    public mixed $user_first_name = null;
-    public ?string $user_id = null;
-    public mixed $user_last_name = null;
-    public mixed $user_name = null;
-    public mixed $utm_source = null;
 }
 
 /** GuestInvite entity data model. */
@@ -980,7 +891,6 @@ class GuestInviteCreateData
     public string $event_id;
     public array $guests;
     public mixed $message = null;
-    public array $skipped;
 }
 
 /** GuestTicket entity data model. */
@@ -1000,7 +910,6 @@ class GuestTicketUpdateData
 {
     public ?string $event_id = null;
     public ?string $guest_id = null;
-    public ?array $refunds = null;
     public mixed $send_email = null;
     public mixed $should_refund = null;
     public ?array $ticket_ids_to_remove = null;
@@ -1034,7 +943,6 @@ class HostUpdateData
     public ?string $email = null;
     public ?string $event_id = null;
     public ?bool $is_visible = null;
-    public ?string $name = null;
 }
 
 /** Request payload for Host#remove. */
@@ -1059,8 +967,6 @@ class ImageUpload
 class ImageUploadCreateData
 {
     public mixed $content_type = null;
-    public string $file_url;
-    public string $upload_url;
 }
 
 /** Member entity data model. */
@@ -1079,22 +985,14 @@ class Member
 class MemberCreateData
 {
     public string $email;
-    public string $membership_id;
     public string $membership_tier_id;
     public ?array $registration_answers = null;
     public ?bool $skip_payment = null;
-    public string $status;
-    public string $user_id;
 }
 
 /** Request payload for Member#update. */
 class MemberUpdateData
 {
-    public ?string $email = null;
-    public ?string $membership_id = null;
-    public ?string $membership_tier_id = null;
-    public ?array $registration_answers = null;
-    public ?bool $skip_payment = null;
     public ?string $status = null;
     public ?string $user_id = null;
 }
@@ -1176,25 +1074,19 @@ class OrganizationCalendarListMatch
 /** Request payload for OrganizationCalendar#create. */
 class OrganizationCalendarCreateData
 {
-    public mixed $avatar_url;
-    public mixed $coordinate;
-    public mixed $cover_image_url;
-    public mixed $description;
-    public string $id;
-    public mixed $instagram_handle;
-    public bool $is_personal;
-    public string $launch_status;
-    public mixed $linkedin_handle;
-    public mixed $location;
+    public mixed $avatar_url = null;
+    public mixed $description = null;
+    public mixed $instagram_handle = null;
+    public ?string $launch_status = null;
+    public mixed $linkedin_handle = null;
+    public mixed $location = null;
     public string $name;
-    public mixed $slug;
-    public mixed $social_image_url;
-    public mixed $tiktok_handle;
-    public mixed $tint_color;
-    public mixed $twitter_handle;
-    public string $url;
-    public mixed $website;
-    public mixed $youtube_handle;
+    public mixed $slug = null;
+    public mixed $tiktok_handle = null;
+    public mixed $tint_color = null;
+    public mixed $twitter_handle = null;
+    public mixed $website = null;
+    public mixed $youtube_handle = null;
 }
 
 /** OrganizationEvent entity data model. */
@@ -1207,6 +1099,7 @@ class OrganizationEvent
     public mixed $coordinate;
     public string $cover_url;
     public string $created_at;
+    public mixed $created_by_api_key_id;
     public mixed $display_price;
     public string $duration_interval;
     public string $end_at;
@@ -1229,8 +1122,8 @@ class OrganizationEvent
     public string $start_at;
     public string $timezone;
     public string $url;
-    public string $user_api_id;
-    public string $user_id;
+    public mixed $user_api_id;
+    public mixed $user_id;
     public string $visibility;
     public string $waitlist_status;
     public mixed $zoom_meeting_url;
@@ -1287,9 +1180,11 @@ class TicketType
     public ?bool $is_flexible = null;
     public ?bool $is_hidden = null;
     public mixed $max_capacity = null;
+    public mixed $max_per_guest = null;
     public mixed $min_cents = null;
     public string $name;
     public ?bool $require_approval = null;
+    public mixed $tint_color = null;
     public string $type;
     public mixed $valid_end_at = null;
     public mixed $valid_start_at = null;
@@ -1315,14 +1210,14 @@ class TicketTypeCreateData
     public mixed $currency = null;
     public ?string $description = null;
     public string $event_id;
-    public string $event_ticket_type_id;
-    public string $id;
     public ?bool $is_flexible = null;
     public ?bool $is_hidden = null;
     public mixed $max_capacity = null;
+    public mixed $max_per_guest = null;
     public mixed $min_cents = null;
     public string $name;
     public ?bool $require_approval = null;
+    public mixed $tint_color = null;
     public string $type;
     public mixed $valid_end_at = null;
     public mixed $valid_start_at = null;
@@ -1334,15 +1229,15 @@ class TicketTypeUpdateData
     public mixed $cents = null;
     public mixed $currency = null;
     public ?string $description = null;
-    public ?string $event_id = null;
     public ?string $event_ticket_type_id = null;
-    public ?string $id = null;
     public ?bool $is_flexible = null;
     public ?bool $is_hidden = null;
     public mixed $max_capacity = null;
+    public mixed $max_per_guest = null;
     public mixed $min_cents = null;
     public ?string $name = null;
     public ?bool $require_approval = null;
+    public mixed $tint_color = null;
     public ?string $type = null;
     public mixed $valid_end_at = null;
     public mixed $valid_start_at = null;
@@ -1360,9 +1255,11 @@ class TicketTypeRemoveMatch
     public ?bool $is_flexible = null;
     public ?bool $is_hidden = null;
     public mixed $max_capacity = null;
+    public mixed $max_per_guest = null;
     public mixed $min_cents = null;
     public ?string $name = null;
     public ?bool $require_approval = null;
+    public mixed $tint_color = null;
     public ?string $type = null;
     public mixed $valid_end_at = null;
     public mixed $valid_start_at = null;
@@ -1417,23 +1314,16 @@ class WebhookListMatch
 /** Request payload for Webhook#create. */
 class WebhookCreateData
 {
-    public string $created_at;
     public array $event_types;
-    public string $id;
-    public string $secret;
-    public string $status;
     public string $url;
 }
 
 /** Request payload for Webhook#update. */
 class WebhookUpdateData
 {
-    public ?string $created_at = null;
     public ?array $event_types = null;
     public ?string $id = null;
-    public ?string $secret = null;
     public ?string $status = null;
-    public ?string $url = null;
 }
 
 /** Request payload for Webhook#remove. */

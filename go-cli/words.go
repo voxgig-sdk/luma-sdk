@@ -75,8 +75,10 @@ func runOp(client *sdk.LumaSDK, op string, query *eng.Value, entityAtom eng.Valu
 
 // entityFor dispatches on the lowercase entity name. The generator
 // emits one `case "<name>":` per entity defined in the SDK model.
-func entityFor(client *sdk.LumaSDK, name string) (sdk.LumaEntity, error) {
+func entityFor(client *sdk.LumaSDK, name string) (sdk.LumaEntityBase, error) {
 	switch strings.ToLower(name) {
+	case "api_key":
+		return client.ApiKey(nil), nil
 	case "calendar":
 		return client.Calendar(nil), nil
 	case "calendar_admin":

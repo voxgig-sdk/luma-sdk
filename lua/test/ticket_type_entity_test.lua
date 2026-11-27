@@ -46,7 +46,7 @@ describe("TicketTypeEntity", function()
     assert.is_not_nil(ent)
   end)
 
-  -- Feature #4: the entity stream(action, ...) method runs the op pipeline and
+  -- The entity stream(action, ...) method runs the op pipeline and
   -- returns an iterator over result items. With the streaming feature active it
   -- yields the feature's incremental output; otherwise it falls back to the
   -- materialised list so stream always yields.
@@ -154,8 +154,63 @@ describe("TicketTypeEntity", function()
         return
       end
     end
+    if setup.live and os.getenv("VOXGIG_GETONLY_GUARD") == "TRUE" then
+      print("LIVE STEP {\"id\":\"ticket_type.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/ticket-types/create\"}")
+      print("LIVE STEP {\"id\":\"ticket_type.update.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/ticket-types/update\"}")
+      print("LIVE STEP {\"id\":\"ticket_type.remove.4\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/ticket-types/delete\"}")
+      print("LIVE STEP {\"id\":\"ticket_type.list.5\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: checks a removal this run does not make\"}")
+    local client = setup.client
+    if setup.live then
+      local _live_id = nil
+      if not setup.synthetic_only then
+        _live_id = setup.idmap["ticket_type01"]
+      end
+      runner.live_pace()
+      runner.live_existing(pending, setup, LIVE_STRICT, "ticket_type", function()
+        return client:TicketType(nil):list({}, nil)
+      end, "id", _live_id)
+    end
+
+    -- Bootstrap entity data from existing test data.
+    local ticket_type_ref01_data_raw = vs.items(helpers.to_map(
+      vs.getpath(setup.data, "existing.ticket_type")))
+    local ticket_type_ref01_data = nil
+    if #ticket_type_ref01_data_raw > 0 then
+      ticket_type_ref01_data = helpers.to_map(ticket_type_ref01_data_raw[1][2])
+    end
+
+    if setup.live then
+      runner.live_pace()
+    end
+    -- LIST
+    local ticket_type_ref01_ent = client:TicketType(nil)
+    local ticket_type_ref01_match = {}
+
+    local ticket_type_ref01_list_result, err = ticket_type_ref01_ent:list(ticket_type_ref01_match, nil)
+    assert.is_nil(err)
+    assert.is_table(ticket_type_ref01_list_result)
+
+    if setup.live then
+      runner.live_pace()
+    end
+    -- LOAD
+    local ticket_type_ref01_match_dt0 = {
+      id = ticket_type_ref01_data["id"],
+    }
+    local ticket_type_ref01_data_dt0_loaded, err = ticket_type_ref01_ent:load(ticket_type_ref01_match_dt0, nil)
+    assert.is_nil(err)
+    local ticket_type_ref01_data_dt0_load_result = helpers.to_map(type(ticket_type_ref01_data_dt0_loaded) == 'table' and ticket_type_ref01_data_dt0_loaded.data_get and ticket_type_ref01_data_dt0_loaded:data_get() or ticket_type_ref01_data_dt0_loaded)
+    assert.is_not_nil(ticket_type_ref01_data_dt0_load_result)
+    assert.is_true(runner.live_same_id(ticket_type_ref01_data_dt0_load_result["id"], ticket_type_ref01_data["id"]))
+
+      return
+    end
+
     local client = setup.client
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- CREATE
     local ticket_type_ref01_ent = client:TicketType(nil)
     local ticket_type_ref01_data = helpers.to_map(vs.getprop(
@@ -167,6 +222,9 @@ describe("TicketTypeEntity", function()
     assert.is_not_nil(ticket_type_ref01_data)
     assert.is_not_nil(ticket_type_ref01_data["id"])
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- LIST
     local ticket_type_ref01_match = {}
 
@@ -179,12 +237,15 @@ describe("TicketTypeEntity", function()
       { id = ticket_type_ref01_data["id"] })
     assert.is_false(vs.isempty(found_item))
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- UPDATE
     local ticket_type_ref01_data_up0_up = {
       id = ticket_type_ref01_data["id"],
     }
 
-    local ticket_type_ref01_markdef_up0_name = "description"
+    local ticket_type_ref01_markdef_up0_name = "currency"
     local ticket_type_ref01_markdef_up0_value = "Mark01-ticket_type_ref01_" .. tostring(setup.now)
     ticket_type_ref01_data_up0_up[ticket_type_ref01_markdef_up0_name] = ticket_type_ref01_markdef_up0_value
 
@@ -192,9 +253,12 @@ describe("TicketTypeEntity", function()
     assert.is_nil(err)
     local ticket_type_ref01_resdata_up0 = helpers.to_map(type(ticket_type_ref01_resdata_up0_result) == 'table' and ticket_type_ref01_resdata_up0_result.data_get and ticket_type_ref01_resdata_up0_result:data_get() or ticket_type_ref01_resdata_up0_result)
     assert.is_not_nil(ticket_type_ref01_resdata_up0)
-    assert.are.equal(ticket_type_ref01_resdata_up0["id"], ticket_type_ref01_data_up0_up["id"])
+    assert.is_true(runner.live_same_id(ticket_type_ref01_resdata_up0["id"], ticket_type_ref01_data_up0_up["id"]))
     assert.are.equal(ticket_type_ref01_resdata_up0[ticket_type_ref01_markdef_up0_name], ticket_type_ref01_markdef_up0_value)
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- LOAD
     local ticket_type_ref01_match_dt0 = {
       id = ticket_type_ref01_data["id"],
@@ -203,8 +267,11 @@ describe("TicketTypeEntity", function()
     assert.is_nil(err)
     local ticket_type_ref01_data_dt0_load_result = helpers.to_map(type(ticket_type_ref01_data_dt0_loaded) == 'table' and ticket_type_ref01_data_dt0_loaded.data_get and ticket_type_ref01_data_dt0_loaded:data_get() or ticket_type_ref01_data_dt0_loaded)
     assert.is_not_nil(ticket_type_ref01_data_dt0_load_result)
-    assert.are.equal(ticket_type_ref01_data_dt0_load_result["id"], ticket_type_ref01_data["id"])
+    assert.is_true(runner.live_same_id(ticket_type_ref01_data_dt0_load_result["id"], ticket_type_ref01_data["id"]))
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- REMOVE
     local ticket_type_ref01_match_rm0 = {
       id = ticket_type_ref01_data["id"],
@@ -212,6 +279,9 @@ describe("TicketTypeEntity", function()
     local _, err = ticket_type_ref01_ent:remove(ticket_type_ref01_match_rm0, nil)
     assert.is_nil(err)
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- LIST
     local ticket_type_ref01_match_rt0 = {}
 

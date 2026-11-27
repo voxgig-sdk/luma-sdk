@@ -33,7 +33,7 @@ class ContactTagAssignmentEntityTest extends TestCase
         $client = LumaSDK::test(null, ["feature" => ["validate" => ["active" => true]]]);
         $err = null;
         try {
-            $client->ContactTagAssignment(null)->create(["applied_count" => 'x', "skipped_count" => 1, "tag" => 'x'], null);
+            $client->ContactTagAssignment(null)->create(["tag" => 1], null);
         } catch (\Throwable $e) {
             $err = $e;
         }
@@ -52,8 +52,17 @@ class ContactTagAssignmentEntityTest extends TestCase
                 return;
             }
         }
+        if (!empty($setup["live"]) && getenv('VOXGIG_GETONLY_GUARD') === "TRUE") {
+            fwrite(STDOUT, 'LIVE STEP {"id":"contact_tag_assignment.create.0","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/calendars/contact-tags/apply"}' . "\n");
+            fwrite(STDOUT, 'LIVE STEP {"id":"contact_tag_assignment.remove.1","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/calendars/contact-tags/unapply"}' . "\n");
+            $this->markTestSkipped('Live coverage incomplete: contact_tag_assignment.create.0 excluded (GET-only live run: needs POST /v1/calendars/contact-tags/apply); contact_tag_assignment.remove.1 excluded (GET-only live run: needs POST /v1/calendars/contact-tags/unapply)');
+        }
+
         $client = $setup["client"];
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // CREATE
         $contact_tag_assignment_ref01_ent = $client->ContactTagAssignment(null);
         $contact_tag_assignment_ref01_data = Helpers::to_map(Vs::getprop(
@@ -63,6 +72,9 @@ class ContactTagAssignmentEntityTest extends TestCase
         $contact_tag_assignment_ref01_data = Helpers::to_map(is_object($contact_tag_assignment_ref01_data_result) && method_exists($contact_tag_assignment_ref01_data_result, 'data_get') ? $contact_tag_assignment_ref01_data_result->data_get() : $contact_tag_assignment_ref01_data_result);
         $this->assertNotNull($contact_tag_assignment_ref01_data);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
 
     }
 }

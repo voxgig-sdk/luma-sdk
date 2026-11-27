@@ -1,0 +1,14 @@
+$kind: collection
+id: be77d113-cad2-5894-a51d-45905a0e4683
+description: |-
+  The **webhook** entity. Its requests address one record by `{{webhook_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `created_at` | string | yes |  |
+  | `event_types` | array | yes |  |
+  | `id` | string | yes |  |
+  | `secret` | string | yes |  |
+  | `status` | string | yes |  |
+  | `url` | string | yes |  |
+order: 35000

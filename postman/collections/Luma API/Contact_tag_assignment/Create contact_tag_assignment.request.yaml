@@ -1,0 +1,34 @@
+$kind: http-request
+id: "2680c29b-0a8d-5d5d-b8f1-31c26c80b03a"
+description: |-
+  The `create` operation of **contact_tag_assignment**.
+
+  SDK: `client.ContactTagAssignment().create({ tag: "example" })`
+url: "{{base}}/v1/calendars/contact-tags/apply"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "tag": "example",
+      "user_ids": [
+        "example"
+      ],
+      "emails": [
+        "example"
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = body
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id")) pm.collectionVariables.set("contact_tag_assignment_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 1000

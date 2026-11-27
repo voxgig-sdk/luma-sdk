@@ -1,0 +1,28 @@
+$kind: http-request
+id: "37a12549-a56a-5792-a90d-e4f3ed6181ba"
+description: |-
+  The `create` operation of **image_upload**.
+
+  SDK: `client.ImageUpload().create({ content_type: "example" })`
+url: "{{base}}/v1/images/create-upload-url"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "content_type": "image/jpeg"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = body
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id")) pm.collectionVariables.set("image_upload_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 1000

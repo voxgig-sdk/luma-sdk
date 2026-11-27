@@ -49,7 +49,7 @@ class WebhookEntityTest extends TestCase
         $this->assertNotNull($ent);
     }
 
-    // Feature #4: the entity stream(action, ...) method runs the op pipeline
+    // The entity stream(action, ...) method runs the op pipeline
     // and yields result items. With the streaming feature active it yields the
     // feature's incremental output; otherwise it falls back to the materialised
     // list so stream always yields.
@@ -189,6 +189,16 @@ class WebhookEntityTest extends TestCase
         $this->assertSame('validate_failed', $err->sdk_code ?? null);
     }
 
+    public function test_validate_bare_list(): void
+    {
+        $cfg = LumaConfig::shared_config();
+        if (!isset($cfg["feature"]["validate"])) {
+            $this->markTestSkipped('feature not present in this SDK: validate');
+        }
+        $client = LumaSDK::test(null, ["feature" => ["validate" => ["active" => true]]]);
+        $this->assertIsArray($client->Webhook(null)->list(null, null));
+    }
+
     public function test_basic_flow(): void
     {
         $setup = webhook_basic_setup(null);
@@ -201,8 +211,57 @@ class WebhookEntityTest extends TestCase
                 return;
             }
         }
+        if (!empty($setup["live"]) && getenv('VOXGIG_GETONLY_GUARD') === "TRUE") {
+            fwrite(STDOUT, 'LIVE STEP {"id":"webhook.create.0","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v2/webhooks/create"}' . "\n");
+            fwrite(STDOUT, 'LIVE STEP {"id":"webhook.update.2","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v2/webhooks/update"}' . "\n");
+            fwrite(STDOUT, 'LIVE STEP {"id":"webhook.remove.4","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/webhooks/delete"}' . "\n");
+            fwrite(STDOUT, 'LIVE STEP {"id":"webhook.list.5","state":"excluded","attempted":false,"reason":"GET-only live run: checks a removal this run does not make"}' . "\n");
+        $client = $setup["client"];
+        if (!empty($setup["live"])) {
+            $_liveId = empty($setup["synthetic_only"]) ? ($setup["idmap"]["webhook01"] ?? null) : null;
+            Runner::live_pace();
+            Runner::live_existing($setup, self::LIVE_STRICT, "webhook",
+                fn() => $client->Webhook(null)->list([], null), "id", $_liveId);
+        }
+
+        // Bootstrap entity data from existing test data.
+        $webhook_ref01_data_raw = Vs::items(Helpers::to_map(
+            Vs::getpath($setup["data"], "existing.webhook")));
+        $webhook_ref01_data = null;
+        if (count($webhook_ref01_data_raw) > 0) {
+            $webhook_ref01_data = Helpers::to_map($webhook_ref01_data_raw[0][1]);
+        }
+
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
+        // LIST
+        $webhook_ref01_ent = $client->Webhook(null);
+        $webhook_ref01_match = [];
+
+        $webhook_ref01_list_result = $webhook_ref01_ent->list($webhook_ref01_match, null);
+        $this->assertIsArray($webhook_ref01_list_result);
+
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
+        // LOAD
+        $webhook_ref01_match_dt0 = [
+            "id" => $webhook_ref01_data["id"],
+        ];
+        $webhook_ref01_data_dt0_loaded = $webhook_ref01_ent->load($webhook_ref01_match_dt0, null);
+        $webhook_ref01_data_dt0_load_result = Helpers::to_map(is_object($webhook_ref01_data_dt0_loaded) && method_exists($webhook_ref01_data_dt0_loaded, 'data_get') ? $webhook_ref01_data_dt0_loaded->data_get() : $webhook_ref01_data_dt0_loaded);
+        $this->assertNotNull($webhook_ref01_data_dt0_load_result);
+        $this->assertTrue(Runner::live_same_id($webhook_ref01_data_dt0_load_result["id"] ?? null, $webhook_ref01_data["id"]));
+
+            return;
+        }
+
         $client = $setup["client"];
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // CREATE
         $webhook_ref01_ent = $client->Webhook(null);
         $webhook_ref01_data = Helpers::to_map(Vs::getprop(
@@ -213,6 +272,9 @@ class WebhookEntityTest extends TestCase
         $this->assertNotNull($webhook_ref01_data);
         $this->assertNotNull($webhook_ref01_data["id"]);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // LIST
         $webhook_ref01_match = [];
 
@@ -224,6 +286,9 @@ class WebhookEntityTest extends TestCase
             ["id" => $webhook_ref01_data["id"]]);
         $this->assertNotEmpty($found_item);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // UPDATE
         $webhook_ref01_data_up0_up = [
             "id" => $webhook_ref01_data["id"],
@@ -236,9 +301,12 @@ class WebhookEntityTest extends TestCase
         $webhook_ref01_resdata_up0_result = $webhook_ref01_ent->update($webhook_ref01_data_up0_up, null);
         $webhook_ref01_resdata_up0 = Helpers::to_map(is_object($webhook_ref01_resdata_up0_result) && method_exists($webhook_ref01_resdata_up0_result, 'data_get') ? $webhook_ref01_resdata_up0_result->data_get() : $webhook_ref01_resdata_up0_result);
         $this->assertNotNull($webhook_ref01_resdata_up0);
-        $this->assertEquals($webhook_ref01_resdata_up0["id"], $webhook_ref01_data_up0_up["id"]);
+        $this->assertTrue(Runner::live_same_id($webhook_ref01_resdata_up0["id"] ?? null, $webhook_ref01_data_up0_up["id"]));
         $this->assertEquals($webhook_ref01_resdata_up0[$webhook_ref01_markdef_up0_name], $webhook_ref01_markdef_up0_value);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // LOAD
         $webhook_ref01_match_dt0 = [
             "id" => $webhook_ref01_data["id"],
@@ -246,14 +314,20 @@ class WebhookEntityTest extends TestCase
         $webhook_ref01_data_dt0_loaded = $webhook_ref01_ent->load($webhook_ref01_match_dt0, null);
         $webhook_ref01_data_dt0_load_result = Helpers::to_map(is_object($webhook_ref01_data_dt0_loaded) && method_exists($webhook_ref01_data_dt0_loaded, 'data_get') ? $webhook_ref01_data_dt0_loaded->data_get() : $webhook_ref01_data_dt0_loaded);
         $this->assertNotNull($webhook_ref01_data_dt0_load_result);
-        $this->assertEquals($webhook_ref01_data_dt0_load_result["id"], $webhook_ref01_data["id"]);
+        $this->assertTrue(Runner::live_same_id($webhook_ref01_data_dt0_load_result["id"] ?? null, $webhook_ref01_data["id"]));
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // REMOVE
         $webhook_ref01_match_rm0 = [
             "id" => $webhook_ref01_data["id"],
         ];
         $webhook_ref01_ent->remove($webhook_ref01_match_rm0, null);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // LIST
         $webhook_ref01_match_rt0 = [];
 

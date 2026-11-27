@@ -1,0 +1,11 @@
+name: luma
+values:
+  - key: base
+    value: https://public-api.luma.com
+    enabled: true
+  - key: apikey
+    value: ""
+    enabled: true
+  - key: query
+    value: ""
+    enabled: true

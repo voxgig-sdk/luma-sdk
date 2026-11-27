@@ -49,7 +49,7 @@ class GuestEntityTest extends TestCase
         $this->assertNotNull($ent);
     }
 
-    // Feature #4: the entity stream(action, ...) method runs the op pipeline
+    // The entity stream(action, ...) method runs the op pipeline
     // and yields result items. With the streaming feature active it yields the
     // feature's incremental output; otherwise it falls back to the materialised
     // list so stream always yields.
@@ -201,8 +201,55 @@ class GuestEntityTest extends TestCase
                 return;
             }
         }
+        if (!empty($setup["live"]) && getenv('VOXGIG_GETONLY_GUARD') === "TRUE") {
+            fwrite(STDOUT, 'LIVE STEP {"id":"guest.create.0","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/events/guests/add"}' . "\n");
+            fwrite(STDOUT, 'LIVE STEP {"id":"guest.update.2","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/events/guests/update-status"}' . "\n");
+        $client = $setup["client"];
+        if (!empty($setup["live"])) {
+            $_liveId = empty($setup["synthetic_only"]) ? ($setup["idmap"]["guest01"] ?? null) : null;
+            Runner::live_pace();
+            Runner::live_existing($setup, self::LIVE_STRICT, "guest",
+                fn() => $client->Guest(null)->list([], null), "id", $_liveId);
+        }
+
+        // Bootstrap entity data from existing test data.
+        $guest_ref01_data_raw = Vs::items(Helpers::to_map(
+            Vs::getpath($setup["data"], "existing.guest")));
+        $guest_ref01_data = null;
+        if (count($guest_ref01_data_raw) > 0) {
+            $guest_ref01_data = Helpers::to_map($guest_ref01_data_raw[0][1]);
+        }
+
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
+        // LIST
+        $guest_ref01_ent = $client->Guest(null);
+        $guest_ref01_match = [];
+
+        $guest_ref01_list_result = $guest_ref01_ent->list($guest_ref01_match, null);
+        $this->assertIsArray($guest_ref01_list_result);
+
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
+        // LOAD
+        $guest_ref01_match_dt0 = [
+            "id" => $guest_ref01_data["id"],
+        ];
+        $guest_ref01_data_dt0_loaded = $guest_ref01_ent->load($guest_ref01_match_dt0, null);
+        $guest_ref01_data_dt0_load_result = Helpers::to_map(is_object($guest_ref01_data_dt0_loaded) && method_exists($guest_ref01_data_dt0_loaded, 'data_get') ? $guest_ref01_data_dt0_loaded->data_get() : $guest_ref01_data_dt0_loaded);
+        $this->assertNotNull($guest_ref01_data_dt0_load_result);
+        $this->assertTrue(Runner::live_same_id($guest_ref01_data_dt0_load_result["id"] ?? null, $guest_ref01_data["id"]));
+
+            return;
+        }
+
         $client = $setup["client"];
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // CREATE
         $guest_ref01_ent = $client->Guest(null);
         $guest_ref01_data = Helpers::to_map(Vs::getprop(
@@ -213,6 +260,9 @@ class GuestEntityTest extends TestCase
         $this->assertNotNull($guest_ref01_data);
         $this->assertNotNull($guest_ref01_data["id"]);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // LIST
         $guest_ref01_match = [];
 
@@ -224,6 +274,9 @@ class GuestEntityTest extends TestCase
             ["id" => $guest_ref01_data["id"]]);
         $this->assertNotEmpty($found_item);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // UPDATE
         $guest_ref01_data_up0_up = [
             "id" => $guest_ref01_data["id"],
@@ -236,9 +289,12 @@ class GuestEntityTest extends TestCase
         $guest_ref01_resdata_up0_result = $guest_ref01_ent->update($guest_ref01_data_up0_up, null);
         $guest_ref01_resdata_up0 = Helpers::to_map(is_object($guest_ref01_resdata_up0_result) && method_exists($guest_ref01_resdata_up0_result, 'data_get') ? $guest_ref01_resdata_up0_result->data_get() : $guest_ref01_resdata_up0_result);
         $this->assertNotNull($guest_ref01_resdata_up0);
-        $this->assertEquals($guest_ref01_resdata_up0["id"], $guest_ref01_data_up0_up["id"]);
+        $this->assertTrue(Runner::live_same_id($guest_ref01_resdata_up0["id"] ?? null, $guest_ref01_data_up0_up["id"]));
         $this->assertEquals($guest_ref01_resdata_up0[$guest_ref01_markdef_up0_name], $guest_ref01_markdef_up0_value);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // LOAD
         $guest_ref01_match_dt0 = [
             "id" => $guest_ref01_data["id"],
@@ -246,7 +302,7 @@ class GuestEntityTest extends TestCase
         $guest_ref01_data_dt0_loaded = $guest_ref01_ent->load($guest_ref01_match_dt0, null);
         $guest_ref01_data_dt0_load_result = Helpers::to_map(is_object($guest_ref01_data_dt0_loaded) && method_exists($guest_ref01_data_dt0_loaded, 'data_get') ? $guest_ref01_data_dt0_loaded->data_get() : $guest_ref01_data_dt0_loaded);
         $this->assertNotNull($guest_ref01_data_dt0_load_result);
-        $this->assertEquals($guest_ref01_data_dt0_load_result["id"], $guest_ref01_data["id"]);
+        $this->assertTrue(Runner::live_same_id($guest_ref01_data_dt0_load_result["id"] ?? null, $guest_ref01_data["id"]));
 
     }
 }

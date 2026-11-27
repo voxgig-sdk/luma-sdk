@@ -1,0 +1,30 @@
+$kind: http-request
+id: "701c14ca-96c6-535c-b4e3-ce7df92657e6"
+description: |-
+  The `create` operation of **calendar_admin**.
+
+  SDK: `client.CalendarAdmin().create({ emails: [] })`
+url: "{{base}}/v1/calendars/admins/add"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "emails": [
+        "example"
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = body
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id")) pm.collectionVariables.set("calendar_admin_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 2000

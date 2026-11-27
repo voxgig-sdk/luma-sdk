@@ -44,8 +44,17 @@ describe("ContactRestoreEntity", function()
         return
       end
     end
+    if setup.live and os.getenv("VOXGIG_GETONLY_GUARD") == "TRUE" then
+      print("LIVE STEP {\"id\":\"contact_restore.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/contacts/restore\"}")
+      pending("Live coverage incomplete: contact_restore.create.0 excluded (GET-only live run: needs POST /v1/calendars/contacts/restore)")
+      return
+    end
+
     local client = setup.client
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- CREATE
     local contact_restore_ref01_ent = client:ContactRestore(nil)
     local contact_restore_ref01_data = helpers.to_map(vs.getprop(

@@ -1,0 +1,12 @@
+$kind: collection
+id: "21402bce-972a-53e4-8d79-61a24bdc924b"
+description: |-
+  The **place** entity. Its requests address one record by `{{place_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `coordinate` | any | yes |  |
+  | `full_address` | string | yes |  |
+  | `name` | string | yes |  |
+  | `place_id` | string | yes |  |
+order: 32000

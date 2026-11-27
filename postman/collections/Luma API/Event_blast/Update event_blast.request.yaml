@@ -1,0 +1,27 @@
+$kind: http-request
+id: "8b8fb6ab-9ab0-5ef5-b577-674ec14aa7ba"
+description: |-
+  The `update` operation of **event_blast**.
+
+  SDK: `client.EventBlast().update({ blast_id: "example", content_md: "example", recipient_groups: [] })`
+url: "{{base}}/v1/events/blasts/update"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "blast_id": "{{event_blast_id}}",
+      "recipient_groups": [
+        {
+          "status": "approved",
+          "event_ticket_type_id": "example"
+        }
+      ],
+      "scheduled_for": "2026-01-01T00:00:00Z",
+      "subject": "example",
+      "content_md": "example"
+    }
+order: 4000

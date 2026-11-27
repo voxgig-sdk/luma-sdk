@@ -1,0 +1,10 @@
+$kind: collection
+id: "8fb07693-dcf0-5590-8eeb-379661f7fb71"
+description: |-
+  The **organization_event_transfer** entity. Its requests address one record by `{{organization_event_transfer_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `calendar_id` | string | yes |  |
+  | `event_id` | string | yes |  |
+order: 31000

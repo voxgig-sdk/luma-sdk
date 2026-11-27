@@ -1,0 +1,37 @@
+$kind: http-request
+id: "67afceb2-ee56-5340-84f8-d4268eb9ced7"
+description: |-
+  The `create` operation of **event_coupon**.
+
+  SDK: `client.EventCoupon().create({ code: "example", discount: "example", event_id: "example" })`
+url: "{{base}}/v1/events/coupons/create"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "code": "example",
+      "remaining_count": 1,
+      "valid_start_at": "2026-01-01T00:00:00Z",
+      "valid_end_at": "2026-01-01T00:00:00Z",
+      "discount": {
+        "discount_type": "example",
+        "percent_off": 1
+      },
+      "event_id": "{{event_id}}",
+      "event_ticket_type_id": "example"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = body
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id")) pm.collectionVariables.set("event_coupon_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 2000

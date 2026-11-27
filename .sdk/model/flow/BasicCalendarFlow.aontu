@@ -11,7 +11,7 @@ main: kit: flow: BasicCalendarFlow:
         ref: "calendar_ref01",
         srcdatavar: "calendar_ref01_data",
         suffix: "_up0",
-        textfield: "calendar_id"
+        textfield: "avatar_url"
       }
 
       o: "update",

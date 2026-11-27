@@ -1,0 +1,22 @@
+$kind: collection
+id: c7127c13-4b85-57f2-bdd4-a9e38bf2a9cb
+description: |-
+  The **event_blast** entity. Its requests address one record by `{{event_blast_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `blast_id` | string | yes |  |
+  | `can_edit` | boolean | yes |  |
+  | `can_reschedule` | boolean | yes |  |
+  | `content_md` | string | yes |  |
+  | `email_open_count` | number | yes |  |
+  | `event_id` | string | yes |  |
+  | `id` | string | yes |  |
+  | `recipient_count` | number | yes |  |
+  | `recipient_groups` | array | yes |  |
+  | `scheduled_for` | string | yes |  |
+  | `sender` | object | yes |  |
+  | `sent_at` | any | yes |  |
+  | `status` | string | yes |  |
+  | `subject` | string | yes |  |
+order: 16000

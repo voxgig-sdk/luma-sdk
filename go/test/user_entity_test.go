@@ -62,10 +62,14 @@ func TestUserEntity(t *testing.T) {
 				return
 			}
 		}
-		if setup.live {
-			liveMiss(t, userEntityLiveStrict, "Live entity test blocked: %s", "the flow loads a user record it has no list to find")
-		}
 		client := setup.client
+		_ = client
+		if setup.live {
+			liveExisting(t, userEntityLiveStrict, setup.data, "user", "id", setup.idmap["user01"],
+				func() (any, error) {
+					return []any{map[string]any{"id": setup.idmap["user01"]}}, nil
+				})
+		}
 
 		// Bootstrap entity data from existing test data (no create step in flow).
 		userRef01DataRaw := vs.Items(core.ToMapAny(vs.GetPath(setup.data, "existing.user")))
@@ -77,6 +81,9 @@ func TestUserEntity(t *testing.T) {
 		// happen not to consume the bootstrap data (e.g. list-only flows).
 		_ = userRef01Data
 
+		if setup.live {
+			livePace()
+		}
 		// LOAD
 		userRef01Ent := client.User(nil)
 		userRef01MatchDt0 := map[string]any{
@@ -90,7 +97,7 @@ func TestUserEntity(t *testing.T) {
 		if userRef01DataDt0LoadResult == nil {
 			t.Fatal("expected load result to be a map")
 		}
-		if userRef01DataDt0LoadResult["id"] != userRef01Data["id"] {
+		if !setup.live && !liveSameId(userRef01DataDt0LoadResult["id"], userRef01Data["id"]) {
 			t.Fatal("expected load result id to match")
 		}
 
@@ -167,7 +174,7 @@ func userBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

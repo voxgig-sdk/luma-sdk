@@ -45,7 +45,7 @@ func TestEventTagEntity(t *testing.T) {
 		}
 	})
 
-	// Feature #4: the entity Stream(action, ...) method runs the op pipeline and
+	// The entity Stream(action, ...) method runs the op pipeline and
 	// returns a channel over result items. With the streaming feature active it
 	// yields the feature's incremental output; otherwise it falls back to the
 	// materialised list so Stream always yields.
@@ -200,8 +200,49 @@ func TestEventTagEntity(t *testing.T) {
 				return
 			}
 		}
+		if setup.live && os.Getenv("VOXGIG_GETONLY_GUARD") == "TRUE" {
+			t.Log("LIVE STEP {\"id\":\"event_tag.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/event-tags/create\"}")
+			t.Log("LIVE STEP {\"id\":\"event_tag.update.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/event-tags/update\"}")
+			t.Log("LIVE STEP {\"id\":\"event_tag.remove.3\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/event-tags/delete\"}")
+			t.Log("LIVE STEP {\"id\":\"event_tag.list.4\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: checks a removal this run does not make\"}")
 		client := setup.client
+		_ = client
 
+		// Bootstrap entity data from existing test data (no create step in flow).
+		eventTagRef01DataRaw := vs.Items(core.ToMapAny(vs.GetPath(setup.data, "existing.event_tag")))
+		var eventTagRef01Data map[string]any
+		if len(eventTagRef01DataRaw) > 0 {
+			eventTagRef01Data = core.ToMapAny(eventTagRef01DataRaw[0][1])
+		}
+		// Discard guards against Go's unused-var check when the flow's steps
+		// happen not to consume the bootstrap data (e.g. list-only flows).
+		_ = eventTagRef01Data
+
+		if setup.live {
+			livePace()
+		}
+		// LIST
+		eventTagRef01Ent := client.EventTag(nil)
+		eventTagRef01Match := map[string]any{}
+
+		eventTagRef01ListResult, err := eventTagRef01Ent.List(eventTagRef01Match, nil)
+		if err != nil {
+			t.Fatalf("list failed: %v", err)
+		}
+		_, eventTagRef01ListOk := eventTagRef01ListResult.([]any)
+		if !eventTagRef01ListOk {
+			t.Fatalf("expected list result to be an array, got %T", eventTagRef01ListResult)
+		}
+
+		return
+		}
+
+		client := setup.client
+		_ = client
+
+		if setup.live {
+			livePace()
+		}
 		// CREATE
 		eventTagRef01Ent := client.EventTag(nil)
 		eventTagRef01Data := core.ToMapAny(vs.GetProp(
@@ -219,6 +260,9 @@ func TestEventTagEntity(t *testing.T) {
 			t.Fatal("expected created entity to have an id")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// LIST
 		eventTagRef01Match := map[string]any{}
 
@@ -236,6 +280,9 @@ func TestEventTagEntity(t *testing.T) {
 			t.Fatal("expected to find created entity in list")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// UPDATE
 		eventTagRef01DataUp0Up := map[string]any{
 			"id": eventTagRef01Data["id"],
@@ -253,13 +300,16 @@ func TestEventTagEntity(t *testing.T) {
 		if eventTagRef01ResdataUp0 == nil {
 			t.Fatal("expected update result to be a map")
 		}
-		if eventTagRef01ResdataUp0["id"] != eventTagRef01DataUp0Up["id"] {
+		if !liveSameId(eventTagRef01ResdataUp0["id"], eventTagRef01DataUp0Up["id"]) {
 			t.Fatal("expected update result id to match")
 		}
 		if eventTagRef01ResdataUp0[eventTagRef01MarkdefUp0Name] != eventTagRef01MarkdefUp0Value {
 			t.Fatalf("expected %s to be updated, got %v", eventTagRef01MarkdefUp0Name, eventTagRef01ResdataUp0[eventTagRef01MarkdefUp0Name])
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// REMOVE
 		eventTagRef01MatchRm0 := map[string]any{
 			"id": eventTagRef01Data["id"],
@@ -269,6 +319,9 @@ func TestEventTagEntity(t *testing.T) {
 			t.Fatalf("remove failed: %v", err)
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// LIST
 		eventTagRef01MatchRt0 := map[string]any{}
 
@@ -359,7 +412,7 @@ func event_tagBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

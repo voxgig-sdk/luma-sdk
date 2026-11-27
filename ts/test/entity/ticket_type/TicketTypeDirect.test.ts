@@ -20,7 +20,7 @@ import {
 } from '../../utility'
 
 
-loadEnvLocal(__dirname + '/../../../.env.local')
+loadEnvLocal(__dirname + '/../../../../.env.local')
 
 
 describe('TicketTypeDirect', async () => {
@@ -47,33 +47,7 @@ describe('TicketTypeDirect', async () => {
 
     const params: any = {}
     const query: any = {}
-    if (setup.live) {
-      const listResult: any = await client.direct({
-        path: 'v1/events/ticket-types/list',
-        method: 'GET',
-        params: {
 
-        },
-      })
-      if (!listResult.ok || listResult.status < 200 || listResult.status >= 300) {
-        return void liveMiss(t, LIVE_STRICT, 'Live list discovery failed: ' + describeLive(listResult))
-      }
-      const listArr = unwrapListData(listResult.data)
-      if (null == listArr) {
-        return void liveMiss(t, LIVE_STRICT, 'Live list discovery returned no list: ' + describeLive(listResult))
-      }
-      if (0 === listArr.length) {
-        return void liveEmpty(t, 'The account has no ticket_type record to load')
-      }
-      const candidateId = listArr[0]?.id ?? listArr[0]?.id
-      if (null == candidateId) {
-        return void liveMiss(t, LIVE_STRICT, 'Live load blocked: discovery returned no usable identity')
-      }
-      params.id = candidateId
-
-    } else {
-
-    }
 
     const result: any = await client.direct({
       path: 'v1/events/ticket-types/get',

@@ -1,0 +1,8 @@
+$kind: collection
+id: "78e13a66-a267-5483-be07-5d56035fc4bb"
+description: |-
+  The **entity_lookup** entity. Its requests address one record by `{{entity_lookup_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+order: 14000

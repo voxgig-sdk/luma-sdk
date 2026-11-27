@@ -1,0 +1,38 @@
+$kind: collection
+id: "675562ad-aaf1-5d4b-b48d-13e9cb8a930e"
+description: |-
+  The **guest** entity. Its requests address one record by `{{guest_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `approval_status` | string | yes |  |
+  | `attribution_params` | any | yes |  |
+  | `check_in_qr_code` | string | yes |  |
+  | `eth_address` | any | yes |  |
+  | `event_id` | string | yes |  |
+  | `event_ticket_orders` | array | yes |  |
+  | `event_tickets` | array | yes |  |
+  | `guest_id` | string | yes |  |
+  | `guests` | array | yes |  |
+  | `id` | string | yes |  |
+  | `invited_at` | any | yes |  |
+  | `is_ticket_key_invalidated` | boolean | yes |  |
+  | `joined_at` | any | yes |  |
+  | `message` | any |  |  |
+  | `phone_number` | string | yes |  |
+  | `registered_at` | any | yes |  |
+  | `registration_answers` | any | yes |  |
+  | `send_email` | boolean |  |  |
+  | `should_refund` | boolean |  |  |
+  | `skipped` | array | yes |  |
+  | `solana_address` | any | yes |  |
+  | `status` | string | yes |  |
+  | `ticket` | any |  |  |
+  | `tickets` | any |  |  |
+  | `user_email` | string | yes |  |
+  | `user_first_name` | string | yes |  |
+  | `user_id` | string | yes |  |
+  | `user_last_name` | string | yes |  |
+  | `user_name` | string | yes |  |
+  | `utm_source` | string | yes |  |
+order: 21000

@@ -1,0 +1,19 @@
+$kind: collection
+id: cdf144a8-387d-5271-b382-763b3147f99f
+description: |-
+  The **event_coupon** entity. Its requests address one record by `{{event_coupon_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `cents_off` | number | yes |  |
+  | `code` | string | yes |  |
+  | `currency` | any | yes |  |
+  | `discount` | any | yes |  |
+  | `event_id` | string | yes |  |
+  | `event_ticket_type_id` | string |  |  |
+  | `id` | string | yes |  |
+  | `percent_off` | number | yes |  |
+  | `remaining_count` | integer | yes |  |
+  | `valid_end_at` | any | yes |  |
+  | `valid_start_at` | any | yes |  |
+order: 18000

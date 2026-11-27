@@ -1,0 +1,4 @@
+$kind: collection
+id: e5f52f1d-12e4-5c21-b0c3-9faf39aef231
+description: "The `BasicCalendarEventRejectionFlow` flow of **calendar_event_rejection**."
+order: 7000

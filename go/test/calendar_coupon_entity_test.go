@@ -45,7 +45,7 @@ func TestCalendarCouponEntity(t *testing.T) {
 		}
 	})
 
-	// Feature #4: the entity Stream(action, ...) method runs the op pipeline and
+	// The entity Stream(action, ...) method runs the op pipeline and
 	// returns a channel over result items. With the streaming feature active it
 	// yields the feature's incremental output; otherwise it falls back to the
 	// materialised list so Stream always yields.
@@ -200,8 +200,47 @@ func TestCalendarCouponEntity(t *testing.T) {
 				return
 			}
 		}
+		if setup.live && os.Getenv("VOXGIG_GETONLY_GUARD") == "TRUE" {
+			t.Log("LIVE STEP {\"id\":\"calendar_coupon.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/coupons/create\"}")
+			t.Log("LIVE STEP {\"id\":\"calendar_coupon.update.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/coupons/update\"}")
 		client := setup.client
+		_ = client
 
+		// Bootstrap entity data from existing test data (no create step in flow).
+		calendarCouponRef01DataRaw := vs.Items(core.ToMapAny(vs.GetPath(setup.data, "existing.calendar_coupon")))
+		var calendarCouponRef01Data map[string]any
+		if len(calendarCouponRef01DataRaw) > 0 {
+			calendarCouponRef01Data = core.ToMapAny(calendarCouponRef01DataRaw[0][1])
+		}
+		// Discard guards against Go's unused-var check when the flow's steps
+		// happen not to consume the bootstrap data (e.g. list-only flows).
+		_ = calendarCouponRef01Data
+
+		if setup.live {
+			livePace()
+		}
+		// LIST
+		calendarCouponRef01Ent := client.CalendarCoupon(nil)
+		calendarCouponRef01Match := map[string]any{}
+
+		calendarCouponRef01ListResult, err := calendarCouponRef01Ent.List(calendarCouponRef01Match, nil)
+		if err != nil {
+			t.Fatalf("list failed: %v", err)
+		}
+		_, calendarCouponRef01ListOk := calendarCouponRef01ListResult.([]any)
+		if !calendarCouponRef01ListOk {
+			t.Fatalf("expected list result to be an array, got %T", calendarCouponRef01ListResult)
+		}
+
+		return
+		}
+
+		client := setup.client
+		_ = client
+
+		if setup.live {
+			livePace()
+		}
 		// CREATE
 		calendarCouponRef01Ent := client.CalendarCoupon(nil)
 		calendarCouponRef01Data := core.ToMapAny(vs.GetProp(
@@ -219,6 +258,9 @@ func TestCalendarCouponEntity(t *testing.T) {
 			t.Fatal("expected created entity to have an id")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// LIST
 		calendarCouponRef01Match := map[string]any{}
 
@@ -236,6 +278,9 @@ func TestCalendarCouponEntity(t *testing.T) {
 			t.Fatal("expected to find created entity in list")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// UPDATE
 		calendarCouponRef01DataUp0Up := map[string]any{
 			"id": calendarCouponRef01Data["id"],
@@ -253,7 +298,7 @@ func TestCalendarCouponEntity(t *testing.T) {
 		if calendarCouponRef01ResdataUp0 == nil {
 			t.Fatal("expected update result to be a map")
 		}
-		if calendarCouponRef01ResdataUp0["id"] != calendarCouponRef01DataUp0Up["id"] {
+		if !liveSameId(calendarCouponRef01ResdataUp0["id"], calendarCouponRef01DataUp0Up["id"]) {
 			t.Fatal("expected update result id to match")
 		}
 		if calendarCouponRef01ResdataUp0[calendarCouponRef01MarkdefUp0Name] != calendarCouponRef01MarkdefUp0Value {
@@ -333,7 +378,7 @@ func calendar_couponBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

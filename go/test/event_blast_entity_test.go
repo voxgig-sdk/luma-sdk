@@ -45,7 +45,7 @@ func TestEventBlastEntity(t *testing.T) {
 		}
 	})
 
-	// Feature #4: the entity Stream(action, ...) method runs the op pipeline and
+	// The entity Stream(action, ...) method runs the op pipeline and
 	// returns a channel over result items. With the streaming feature active it
 	// yields the feature's incremental output; otherwise it falls back to the
 	// materialised list so Stream always yields.
@@ -200,8 +200,79 @@ func TestEventBlastEntity(t *testing.T) {
 				return
 			}
 		}
+		if setup.live && os.Getenv("VOXGIG_GETONLY_GUARD") == "TRUE" {
+			t.Log("LIVE STEP {\"id\":\"event_blast.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/blasts/create\"}")
+			t.Log("LIVE STEP {\"id\":\"event_blast.update.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/blasts/update\"}")
+			t.Log("LIVE STEP {\"id\":\"event_blast.remove.4\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/blasts/delete\"}")
+			t.Log("LIVE STEP {\"id\":\"event_blast.list.5\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: checks a removal this run does not make\"}")
 		client := setup.client
+		_ = client
+		if setup.live {
+			var _liveId any
+			if !setup.syntheticOnly {
+				_liveId = setup.idmap["event_blast01"]
+			}
+			livePace()
+			liveExisting(t, event_blastEntityLiveStrict, setup.data, "event_blast", "id", _liveId,
+				func() (any, error) {
+					return client.EventBlast(nil).List(map[string]any{}, nil)
+				})
+		}
 
+		// Bootstrap entity data from existing test data (no create step in flow).
+		eventBlastRef01DataRaw := vs.Items(core.ToMapAny(vs.GetPath(setup.data, "existing.event_blast")))
+		var eventBlastRef01Data map[string]any
+		if len(eventBlastRef01DataRaw) > 0 {
+			eventBlastRef01Data = core.ToMapAny(eventBlastRef01DataRaw[0][1])
+		}
+		// Discard guards against Go's unused-var check when the flow's steps
+		// happen not to consume the bootstrap data (e.g. list-only flows).
+		_ = eventBlastRef01Data
+
+		if setup.live {
+			livePace()
+		}
+		// LIST
+		eventBlastRef01Ent := client.EventBlast(nil)
+		eventBlastRef01Match := map[string]any{}
+
+		eventBlastRef01ListResult, err := eventBlastRef01Ent.List(eventBlastRef01Match, nil)
+		if err != nil {
+			t.Fatalf("list failed: %v", err)
+		}
+		_, eventBlastRef01ListOk := eventBlastRef01ListResult.([]any)
+		if !eventBlastRef01ListOk {
+			t.Fatalf("expected list result to be an array, got %T", eventBlastRef01ListResult)
+		}
+
+		if setup.live {
+			livePace()
+		}
+		// LOAD
+		eventBlastRef01MatchDt0 := map[string]any{
+			"id": eventBlastRef01Data["id"],
+		}
+		eventBlastRef01DataDt0Loaded, err := eventBlastRef01Ent.Load(eventBlastRef01MatchDt0, nil)
+		if err != nil {
+			t.Fatalf("load failed: %v", err)
+		}
+		eventBlastRef01DataDt0LoadResult := core.ToMapAny(entityData(eventBlastRef01DataDt0Loaded))
+		if eventBlastRef01DataDt0LoadResult == nil {
+			t.Fatal("expected load result to be a map")
+		}
+		if !liveSameId(eventBlastRef01DataDt0LoadResult["id"], eventBlastRef01Data["id"]) {
+			t.Fatal("expected load result id to match")
+		}
+
+		return
+		}
+
+		client := setup.client
+		_ = client
+
+		if setup.live {
+			livePace()
+		}
 		// CREATE
 		eventBlastRef01Ent := client.EventBlast(nil)
 		eventBlastRef01Data := core.ToMapAny(vs.GetProp(
@@ -219,6 +290,9 @@ func TestEventBlastEntity(t *testing.T) {
 			t.Fatal("expected created entity to have an id")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// LIST
 		eventBlastRef01Match := map[string]any{}
 
@@ -236,6 +310,9 @@ func TestEventBlastEntity(t *testing.T) {
 			t.Fatal("expected to find created entity in list")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// UPDATE
 		eventBlastRef01DataUp0Up := map[string]any{
 			"id": eventBlastRef01Data["id"],
@@ -253,13 +330,16 @@ func TestEventBlastEntity(t *testing.T) {
 		if eventBlastRef01ResdataUp0 == nil {
 			t.Fatal("expected update result to be a map")
 		}
-		if eventBlastRef01ResdataUp0["id"] != eventBlastRef01DataUp0Up["id"] {
+		if !liveSameId(eventBlastRef01ResdataUp0["id"], eventBlastRef01DataUp0Up["id"]) {
 			t.Fatal("expected update result id to match")
 		}
 		if eventBlastRef01ResdataUp0[eventBlastRef01MarkdefUp0Name] != eventBlastRef01MarkdefUp0Value {
 			t.Fatalf("expected %s to be updated, got %v", eventBlastRef01MarkdefUp0Name, eventBlastRef01ResdataUp0[eventBlastRef01MarkdefUp0Name])
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// LOAD
 		eventBlastRef01MatchDt0 := map[string]any{
 			"id": eventBlastRef01Data["id"],
@@ -272,10 +352,13 @@ func TestEventBlastEntity(t *testing.T) {
 		if eventBlastRef01DataDt0LoadResult == nil {
 			t.Fatal("expected load result to be a map")
 		}
-		if eventBlastRef01DataDt0LoadResult["id"] != eventBlastRef01Data["id"] {
+		if !liveSameId(eventBlastRef01DataDt0LoadResult["id"], eventBlastRef01Data["id"]) {
 			t.Fatal("expected load result id to match")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// REMOVE
 		eventBlastRef01MatchRm0 := map[string]any{
 			"id": eventBlastRef01Data["id"],
@@ -285,6 +368,9 @@ func TestEventBlastEntity(t *testing.T) {
 			t.Fatalf("remove failed: %v", err)
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// LIST
 		eventBlastRef01MatchRt0 := map[string]any{}
 
@@ -375,7 +461,7 @@ func event_blastBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

@@ -2,10 +2,11 @@
 # on every `npm run generate` in .sdk/; publication details live in the
 # model (.sdk/model/target/<target>.aontu, `publish` section).
 #
-# Every port gets a git release tag <target>/vX.Y.Z. Ports with an ACTIVE
-# registry also publish a package there. Credentials are injected at exec
-# time by the boru key vault (https://github.com/boru-lang/boru) — never
-# stored on disk or passed on the command line.
+# Every port gets a git release tag <target>/vX.Y.Z, except ts, tagged
+# vX.Y.Z. Ports with an ACTIVE registry and a publish recipe also publish
+# a package there. Credentials are injected at exec time by the boru key
+# vault (https://github.com/boru-lang/boru) — never stored on disk or
+# passed on the command line.
 #
 # Publication state (from the model):
 #   go       tag-only
@@ -14,6 +15,7 @@
 #   js       npm (publish pending: deploy publishes the git tag only) https://registry.npmjs.org
 #   lua      luarocks (publish pending: deploy publishes the git tag only) https://luarocks.org
 #   php      packagist (publish pending: deploy publishes the git tag only) https://packagist.org
+#   postman  tag-only
 #   py       pypi (publish pending: deploy publishes the git tag only) https://pypi.org
 #   ts       npm (publish pending: deploy publishes the git tag only) https://registry.npmjs.org
 #
@@ -39,7 +41,7 @@ PYPI_ALIAS ?= pypi
 
 BORU_DRY_RUN_FILLER := BORU-DRY-RUN-FILLER-NOT-A-REAL-SECRET
 
-TARGETS := go go-cli go-mcp js lua php py ts
+TARGETS := go go-cli go-mcp js lua php postman py ts
 
 .PHONY: deploy deploy-dry \
   $(addprefix deploy-,$(TARGETS)) $(addprefix deploy-dry-,$(TARGETS)) \
@@ -55,6 +57,7 @@ deploy:
 	@echo "  deploy-js       npm publish pending (deploy = git tag only)"
 	@echo "  deploy-lua      luarocks publish pending (deploy = git tag only)"
 	@echo "  deploy-php      packagist publish pending (deploy = git tag only)"
+	@echo "  deploy-postman  tag-only"
 	@echo "  deploy-py       pypi publish pending (deploy = git tag only)"
 	@echo "  deploy-ts       npm publish pending (deploy = git tag only)"
 	@echo "Rehearse everything safely first: make deploy-dry"
@@ -129,7 +132,7 @@ tag-push-js:
 	url=$$(git remote get-url origin | sed -E 's#^git@github.com:#https://github.com/#'); \
 	hdr="AUTHORIZATION: basic $$(printf 'x-access-token:%s' "$$token" | base64 | tr -d '\n')"; \
 	git -c http.extraheader="$$hdr" push "$$url" "$$tag"; \
-	echo "pushed $$tag (npm publication pending — tag-only deploy)"
+	echo "pushed $$tag (npm publication is pending — tag-only deploy)"
 
 deploy-lua:
 	@echo "deploy-lua: luarocks publication is pending — publishing the git tag only."
@@ -150,7 +153,7 @@ tag-push-lua:
 	url=$$(git remote get-url origin | sed -E 's#^git@github.com:#https://github.com/#'); \
 	hdr="AUTHORIZATION: basic $$(printf 'x-access-token:%s' "$$token" | base64 | tr -d '\n')"; \
 	git -c http.extraheader="$$hdr" push "$$url" "$$tag"; \
-	echo "pushed $$tag (luarocks publication pending — tag-only deploy)"
+	echo "pushed $$tag (luarocks publication is pending — tag-only deploy)"
 
 deploy-php:
 	@echo "deploy-php: packagist publication is pending — publishing the git tag only."
@@ -171,7 +174,28 @@ tag-push-php:
 	url=$$(git remote get-url origin | sed -E 's#^git@github.com:#https://github.com/#'); \
 	hdr="AUTHORIZATION: basic $$(printf 'x-access-token:%s' "$$token" | base64 | tr -d '\n')"; \
 	git -c http.extraheader="$$hdr" push "$$url" "$$tag"; \
-	echo "pushed $$tag (packagist publication pending — tag-only deploy)"
+	echo "pushed $$tag (packagist publication is pending — tag-only deploy)"
+
+deploy-postman:
+	@echo "deploy-postman: tag-only port — publishing the git tag."
+	boru vault exec --for=github=$(GITHUB_ALIAS) -- $(MAKE) tag-push-postman
+
+deploy-dry-postman:
+	boru vault exec --dry-run --for=github=$(GITHUB_ALIAS) -- $(MAKE) tag-push-postman
+
+tag-push-postman:
+	@set -e; tag="postman/v0.0.1"; \
+	token="$${GITHUB_TOKEN:-$$GH_TOKEN}"; \
+	if [ "$$token" = "$(BORU_DRY_RUN_FILLER)" ]; then \
+	  echo "[dry-run] boru filler token detected: would create (if missing) and push tag $$tag; nothing pushed."; exit 0; fi; \
+	if [ -z "$$token" ]; then echo "tag-push-postman: no GITHUB_TOKEN in env — run via make deploy-postman (boru vault exec)"; exit 1; fi; \
+	if git rev-parse -q --verify "refs/tags/$$tag" >/dev/null; then \
+	  echo "tag $$tag already exists — pushing existing tag"; \
+	else git tag -a "$$tag" -m "Release $$tag"; fi; \
+	url=$$(git remote get-url origin | sed -E 's#^git@github.com:#https://github.com/#'); \
+	hdr="AUTHORIZATION: basic $$(printf 'x-access-token:%s' "$$token" | base64 | tr -d '\n')"; \
+	git -c http.extraheader="$$hdr" push "$$url" "$$tag"; \
+	echo "pushed $$tag (tag-only port)"
 
 deploy-py:
 	@echo "deploy-py: pypi publication is pending — publishing the git tag only."
@@ -192,7 +216,7 @@ tag-push-py:
 	url=$$(git remote get-url origin | sed -E 's#^git@github.com:#https://github.com/#'); \
 	hdr="AUTHORIZATION: basic $$(printf 'x-access-token:%s' "$$token" | base64 | tr -d '\n')"; \
 	git -c http.extraheader="$$hdr" push "$$url" "$$tag"; \
-	echo "pushed $$tag (pypi publication pending — tag-only deploy)"
+	echo "pushed $$tag (pypi publication is pending — tag-only deploy)"
 
 deploy-ts:
 	@echo "deploy-ts: npm publication is pending — publishing the git tag only."
@@ -202,7 +226,7 @@ deploy-dry-ts:
 	boru vault exec --dry-run --for=github=$(GITHUB_ALIAS) -- $(MAKE) tag-push-ts
 
 tag-push-ts:
-	@set -e; tag="ts/v0.0.1"; \
+	@set -e; tag="v0.0.1"; \
 	token="$${GITHUB_TOKEN:-$$GH_TOKEN}"; \
 	if [ "$$token" = "$(BORU_DRY_RUN_FILLER)" ]; then \
 	  echo "[dry-run] boru filler token detected: would create (if missing) and push tag $$tag; nothing pushed."; exit 0; fi; \
@@ -213,4 +237,4 @@ tag-push-ts:
 	url=$$(git remote get-url origin | sed -E 's#^git@github.com:#https://github.com/#'); \
 	hdr="AUTHORIZATION: basic $$(printf 'x-access-token:%s' "$$token" | base64 | tr -d '\n')"; \
 	git -c http.extraheader="$$hdr" push "$$url" "$$tag"; \
-	echo "pushed $$tag (npm publication pending — tag-only deploy)"
+	echo "pushed $$tag (npm publication is pending — tag-only deploy)"

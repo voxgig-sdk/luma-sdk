@@ -1,5 +1,6 @@
-// Luma Js SDK
+// Luma JavaScript SDK
 
+const { ApiKeyEntity } = require('./entity/ApiKeyEntity')
 const { CalendarEntity } = require('./entity/CalendarEntity')
 const { CalendarAdminEntity } = require('./entity/CalendarAdminEntity')
 const { CalendarCouponEntity } = require('./entity/CalendarCouponEntity')
@@ -47,6 +48,7 @@ const { LumaEntityBase } = require('./LumaEntityBase')
 
 
 const { BaseFeature } = require('./feature/base/BaseFeature')
+const sekreto = require('./feature/secrets/sekreto')
 
 
 
@@ -59,7 +61,8 @@ class LumaSDK {
   _utility = new Utility()
   _features
   _rootctx
-  
+  _secrets
+
 
   constructor(options) {
 
@@ -98,8 +101,8 @@ class LumaSDK {
 
     // Add features in the resolved order (makeOptions puts an explicit
     // array order first, else defaults to test-first). Ordering matters:
-    // the `test` feature installs the base mock transport and the transport
-    // features (retry/cache/netsim/proxy/ratelimit) wrap whatever is current,
+    // the `test` feature installs the base mock transport and the features
+    // whose model declares `transport: 'wrap'` wrap whatever is current,
     // so `test` must be added before them to sit at the base of the chain.
     const extend = this._options.extend || []
 
@@ -142,6 +145,10 @@ class LumaSDK {
   }
 
   
+secrets() {
+  return this._secrets && this._secrets.sekreto()
+}
+
 
 
   async prepare(fetchargs) {
@@ -195,7 +202,23 @@ class LumaSDK {
       }
     }
 
+    // A raw request has no point to declare its response type, so it asks
+    // for the JSON it reads: an API that negotiates on Accept otherwise
+    // answers in its own default format. A caller's own accept wins.
+    if (!Object.keys(spec.headers).some((key) => 'accept' === key.toLowerCase())) {
+      spec.headers.accept = 'application/json'
+    }
+
     
+if (null != this._secrets) {
+  try {
+    await this._secrets.resolve()
+  }
+  catch (err) {
+    return err instanceof Error ? err : new Error(String(err))
+  }
+}
+
 
     // Apply SDK auth (apikey, auth prefix, etc.)
     const authResult = prepareAuth(ctx)
@@ -319,8 +342,8 @@ class LumaSDK {
   // HTTP 200 as a top-level `errors` array, so status alone would report a
   // failed query as ok.
   //
-  // NOTE: like `direct`, this bypasses the feature pipeline — no retry,
-  // ratelimit or paging features apply.
+  // NOTE: like `direct`, this bypasses the feature pipeline: no feature
+  // hook runs on this path.
   async graphql(query, variables, ctrl) {
     const options = this._options
 
@@ -357,6 +380,15 @@ class LumaSDK {
     return res
   }
 
+
+
+  // Entity access: `client.ApiKey().list()` / `client.ApiKey().load({ id })`.
+  // The argument is the entity OPTIONS object (passed to the entity
+  // constructor as entopts), not initial entity data.
+  ApiKey(entopts) {
+    const self = this
+    return new ApiKeyEntity(self, entopts)
+  }
 
 
   // Entity access: `client.Calendar().list()` / `client.Calendar().load({ id })`.
@@ -714,7 +746,8 @@ const SDK = LumaSDK
 module.exports = {
   stdutil,
   config,
-  
+  sekreto,
+
 
   BaseFeature,
   LumaEntityBase,

@@ -1,0 +1,14 @@
+$kind: http-request
+id: "0608f246-048e-50e4-8ba8-cf18b5bc0588"
+description: |-
+  The `load` operation of **ticket_type**.
+
+  SDK: `client.TicketType().load({ event_ticket_type_id: "example" })`
+url: "{{base}}/v1/events/ticket-types/get?event_ticket_type_id={{ticket_type_id}}"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  - key: event_ticket_type_id
+    value: "{{ticket_type_id}}"
+order: 2000

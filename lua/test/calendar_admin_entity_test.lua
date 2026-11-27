@@ -46,7 +46,7 @@ describe("CalendarAdminEntity", function()
     assert.is_not_nil(ent)
   end)
 
-  -- Feature #4: the entity stream(action, ...) method runs the op pipeline and
+  -- The entity stream(action, ...) method runs the op pipeline and
   -- returns an iterator over result items. With the streaming feature active it
   -- yields the feature's incremental output; otherwise it falls back to the
   -- materialised list so stream always yields.
@@ -154,8 +154,37 @@ describe("CalendarAdminEntity", function()
         return
       end
     end
+    if setup.live and os.getenv("VOXGIG_GETONLY_GUARD") == "TRUE" then
+      print("LIVE STEP {\"id\":\"calendar_admin.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/admins/add\"}")
     local client = setup.client
 
+    -- Bootstrap entity data from existing test data.
+    local calendar_admin_ref01_data_raw = vs.items(helpers.to_map(
+      vs.getpath(setup.data, "existing.calendar_admin")))
+    local calendar_admin_ref01_data = nil
+    if #calendar_admin_ref01_data_raw > 0 then
+      calendar_admin_ref01_data = helpers.to_map(calendar_admin_ref01_data_raw[1][2])
+    end
+
+    if setup.live then
+      runner.live_pace()
+    end
+    -- LIST
+    local calendar_admin_ref01_ent = client:CalendarAdmin(nil)
+    local calendar_admin_ref01_match = {}
+
+    local calendar_admin_ref01_list_result, err = calendar_admin_ref01_ent:list(calendar_admin_ref01_match, nil)
+    assert.is_nil(err)
+    assert.is_table(calendar_admin_ref01_list_result)
+
+      return
+    end
+
+    local client = setup.client
+
+    if setup.live then
+      runner.live_pace()
+    end
     -- CREATE
     local calendar_admin_ref01_ent = client:CalendarAdmin(nil)
     local calendar_admin_ref01_data = helpers.to_map(vs.getprop(
@@ -167,6 +196,9 @@ describe("CalendarAdminEntity", function()
     assert.is_not_nil(calendar_admin_ref01_data)
     assert.is_not_nil(calendar_admin_ref01_data["id"])
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- LIST
     local calendar_admin_ref01_match = {}
 

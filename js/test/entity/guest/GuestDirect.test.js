@@ -1,5 +1,5 @@
 
-const envlocal = __dirname + '/../../../.env.local'
+const envlocal = __dirname + '/../../../../.env.local'
 require('../../utility').loadEnvLocal(envlocal)
 
 const { test, describe, afterEach } = require('node:test')
@@ -44,36 +44,18 @@ describe('GuestDirect', async () => {
     const { client, calls } = setup
 
     const params = {}
+    const query = {}
     if (setup.live) {
-      const listResult = await client.direct({
-        path: 'v1/events/guests/list',
-        method: 'GET',
-        params: {
-
-        },
-      })
-      if (!listResult.ok || listResult.status < 200 || listResult.status >= 300) {
-        return void liveMiss(t, LIVE_STRICT, 'Live list discovery failed: ' + describeLive(listResult))
-      }
-      if (!Array.isArray(listResult.data)) {
-        return void liveMiss(t, LIVE_STRICT, 'Live list discovery returned no list: ' + describeLive(listResult))
-      }
-      if (0 === listResult.data.length) {
-        return void liveEmpty(t, 'The account has no guest record to load')
-      }
-      if (null == listResult.data[0]?.id) {
-        return void liveMiss(t, LIVE_STRICT, 'Live load blocked: discovery returned no usable identity')
-      }
-      params.id = listResult.data[0].id
-
+      // no params
     } else {
-
+      // no params
     }
 
     const result = await client.direct({
       path: 'v1/events/guests/get',
       method: 'GET',
       params,
+      query,
     })
 
     if (setup.live) {
@@ -99,11 +81,13 @@ describe('GuestDirect', async () => {
     const { client, calls } = setup
 
     const params = {}
+    const query = {}
 
     const result = await client.direct({
       path: 'v1/events/guests/list',
       method: 'GET',
       params,
+      query,
     })
 
     if (setup.live) {

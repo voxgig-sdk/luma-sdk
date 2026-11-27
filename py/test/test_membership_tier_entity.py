@@ -48,7 +48,7 @@ class TestMembershipTierEntity:
         assert ent is not None
 
     def test_should_stream(self):
-        # Feature #4: the entity stream(action, ...) method runs the op
+        # The entity stream(action, ...) method runs the op
         # pipeline and yields result items. With the streaming feature active
         # it yields the feature's incremental output; otherwise it falls back
         # to the materialised list so stream always yields.
@@ -143,6 +143,8 @@ class TestMembershipTierEntity:
         if len(membership_tier_ref01_data_raw) > 0:
             membership_tier_ref01_data = helpers.to_map(membership_tier_ref01_data_raw[0][1])
 
+        if setup["live"]:
+            runner.live_pace()
         # LIST
         membership_tier_ref01_ent = client.MembershipTier(None)
         membership_tier_ref01_match = {}

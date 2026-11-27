@@ -1,0 +1,13 @@
+$kind: collection
+id: "395a549b-aefa-5574-9147-6803ce25b4a7"
+description: |-
+  The **cover_image** entity. Its requests address one record by `{{cover_image_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `colors` | any | yes |  |
+  | `description` | string | yes |  |
+  | `id` | string | yes |  |
+  | `image_url` | string | yes |  |
+  | `tags` | array | yes |  |
+order: 13000

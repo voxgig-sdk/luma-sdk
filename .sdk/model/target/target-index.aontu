@@ -9,3 +9,4 @@
 @"./lua.aontu"
 @"./go-cli.aontu"
 @"./go-mcp.aontu"
+@"./postman.aontu"

@@ -16,12 +16,38 @@ from __future__ import annotations
 from typing import TypedDict, Any
 
 
+class ApiKey(TypedDict):
+    acting_user: Any
+    calendar: Any
+    created_at: str
+    id: str
+    last_used_at: Any
+    masked_key: str
+    name: str | None
+    scope: Any
+
+
+class ApiKeyLoadMatchRequired(TypedDict):
+    id: str
+
+
+class ApiKeyLoadMatch(ApiKeyLoadMatchRequired, total=False):
+    acting_user: Any
+    calendar: Any
+    created_at: str
+    last_used_at: Any
+    masked_key: str
+    name: str | None
+    scope: Any
+
+
 class Calendar(TypedDict):
     avatar_url: str | None
     calendar_id: str
     coordinate: Any
     cover_image_url: str | None
     description: str | None
+    event_defaults: dict
     id: str
     instagram_handle: str | None
     is_personal: bool
@@ -49,6 +75,7 @@ class CalendarLoadMatch(CalendarLoadMatchRequired, total=False):
     coordinate: Any
     cover_image_url: str | None
     description: str | None
+    event_defaults: dict
     instagram_handle: str | None
     is_personal: bool
     launch_status: str
@@ -68,22 +95,17 @@ class CalendarLoadMatch(CalendarLoadMatchRequired, total=False):
 class CalendarUpdateData(TypedDict, total=False):
     avatar_url: str | None
     calendar_id: str
-    coordinate: Any
-    cover_image_url: str | None
     description: str | None
-    id: str
+    event_defaults: dict
     instagram_handle: str | None
-    is_personal: bool
     launch_status: str
     linkedin_handle: str | None
     location: Any
     name: str
     slug: str | None
-    social_image_url: str | None
     tiktok_handle: str | None
     tint_color: Any
     twitter_handle: str | None
-    url: str
     website: str | None
     youtube_handle: str | None
 
@@ -111,14 +133,7 @@ class CalendarAdminListMatch(TypedDict, total=False):
 
 
 class CalendarAdminCreateData(TypedDict):
-    avatar_url: str
-    email: str
     emails: list
-    entries: list
-    first_name: str | None
-    id: str
-    last_name: str | None
-    name: str | None
 
 
 class CalendarCouponRequired(TypedDict):
@@ -143,29 +158,18 @@ class CalendarCouponListMatch(TypedDict, total=False):
 
 
 class CalendarCouponCreateDataRequired(TypedDict):
-    cents_off: float | None
     code: str
-    currency: Any
     discount: Any
-    id: str
-    percent_off: float | None
+
+
+class CalendarCouponCreateData(CalendarCouponCreateDataRequired, total=False):
     remaining_count: int
     valid_end_at: Any
     valid_start_at: Any
 
 
-class CalendarCouponCreateData(CalendarCouponCreateDataRequired, total=False):
-    event_ticket_type_id: str | None
-
-
 class CalendarCouponUpdateData(TypedDict, total=False):
-    cents_off: float | None
     code: str
-    currency: Any
-    discount: Any
-    event_ticket_type_id: str | None
-    id: str
-    percent_off: float | None
     remaining_count: int
     valid_end_at: Any
     valid_start_at: Any
@@ -197,11 +201,18 @@ class CalendarEventListMatch(TypedDict, total=False):
     status: str
 
 
-class CalendarEventCreateData(TypedDict):
-    id: str
-    status: str
-    submitted_by: Any
-    tags: list
+class CalendarEventCreateData(TypedDict, total=False):
+    duration_interval: Any
+    event_api_id: Any
+    event_id: Any
+    geo_address_json: Any
+    host: Any
+    name: Any
+    platform: Any
+    start_at: Any
+    submission_mode: Any
+    timezone: Any
+    url: Any
 
 
 class CalendarEventApproval(TypedDict):
@@ -262,19 +273,7 @@ class ContactListMatch(TypedDict, total=False):
 
 
 class ContactCreateDataRequired(TypedDict):
-    avatar_url: str
     contacts: list
-    created_at: str
-    email: str
-    event_approved_count: float
-    event_checked_in_count: float
-    first_name: str | None
-    id: str
-    last_name: str | None
-    membership: Any
-    name: str | None
-    revenue_usd_cents: float
-    user_id: str
 
 
 class ContactCreateData(ContactCreateDataRequired, total=False):
@@ -339,9 +338,7 @@ class ContactTagListMatch(TypedDict, total=False):
 
 
 class ContactTagCreateDataRequired(TypedDict):
-    id: str
     name: str
-    tag_id: str
 
 
 class ContactTagCreateData(ContactTagCreateDataRequired, total=False):
@@ -350,7 +347,6 @@ class ContactTagCreateData(ContactTagCreateDataRequired, total=False):
 
 class ContactTagUpdateData(TypedDict, total=False):
     color: Any
-    id: str
     name: str
     tag_id: str
 
@@ -377,8 +373,6 @@ class ContactTagAssignment(ContactTagAssignmentRequired, total=False):
 
 
 class ContactTagAssignmentCreateDataRequired(TypedDict):
-    applied_count: float
-    skipped_count: float
     tag: str
 
 
@@ -422,7 +416,6 @@ class EntityLookupLoadMatch(TypedDict):
 
 class EventRequired(TypedDict):
     event_id: str
-    feedback_email: dict
     id: str
     name: str
     start_at: str
@@ -437,10 +430,12 @@ class Event(EventRequired, total=False):
     declined_email_md: str
     description_md: str
     end_at: str
+    feedback_email: dict
     font: Any
     geo_address_json: Any
     location_visibility: str
     max_capacity: float | None
+    meeting_owner_email: str
     meeting_url: str
     name_requirement: str
     pending_approval_email_md: str
@@ -465,9 +460,6 @@ class EventLoadMatch(TypedDict):
 
 
 class EventCreateDataRequired(TypedDict):
-    event_id: str
-    feedback_email: dict
-    id: str
     name: str
     start_at: str
     timezone: str
@@ -481,10 +473,12 @@ class EventCreateData(EventCreateDataRequired, total=False):
     declined_email_md: str
     description_md: str
     end_at: str
+    feedback_email: dict
     font: Any
     geo_address_json: Any
     location_visibility: str
     max_capacity: float | None
+    meeting_owner_email: str
     meeting_url: str
     name_requirement: str
     pending_approval_email_md: str
@@ -494,9 +488,6 @@ class EventCreateData(EventCreateDataRequired, total=False):
     reminders_disabled: bool
     show_guest_list: bool
     slug: str
-    suppress_email: bool
-    suppress_notifications: bool
-    tax_config: Any
     theme: str
     ticket_types: list
     tint_color: str
@@ -516,9 +507,9 @@ class EventUpdateData(TypedDict, total=False):
     feedback_email: dict
     font: Any
     geo_address_json: Any
-    id: str
     location_visibility: str
     max_capacity: float | None
+    meeting_owner_email: str
     meeting_url: str
     name: str
     name_requirement: str
@@ -534,7 +525,6 @@ class EventUpdateData(TypedDict, total=False):
     suppress_notifications: bool
     tax_config: Any
     theme: str
-    ticket_types: list
     timezone: str
     tint_color: str
     visibility: str
@@ -559,6 +549,7 @@ class EventRemoveMatch(EventRemoveMatchRequired, total=False):
     geo_address_json: Any
     location_visibility: str
     max_capacity: float | None
+    meeting_owner_email: str
     meeting_url: str
     name: str
     name_requirement: str
@@ -606,37 +597,22 @@ class EventBlastListMatch(TypedDict):
     event_id: str
 
 
-class EventBlastCreateData(TypedDict):
-    blast_id: str
-    can_edit: bool
-    can_reschedule: bool
+class EventBlastCreateDataRequired(TypedDict):
     content_md: str
-    email_open_count: float
     event_id: str
-    id: str
-    recipient_count: float
+
+
+class EventBlastCreateData(EventBlastCreateDataRequired, total=False):
     recipient_groups: list
     scheduled_for: str
-    sender: dict
-    sent_at: Any
-    status: str
     subject: str | None
 
 
 class EventBlastUpdateData(TypedDict, total=False):
     blast_id: str
-    can_edit: bool
-    can_reschedule: bool
     content_md: str
-    email_open_count: float
-    event_id: str
-    id: str
-    recipient_count: float
     recipient_groups: list
     scheduled_for: str
-    sender: dict
-    sent_at: Any
-    status: str
     subject: str | None
 
 
@@ -668,10 +644,7 @@ class EventCancelRequest(TypedDict):
 
 
 class EventCancelRequestCreateData(TypedDict):
-    cancellation_token: str
     event_id: str
-    guest_count: float
-    is_paid: bool
 
 
 class EventCouponRequired(TypedDict):
@@ -701,31 +674,21 @@ class EventCouponListMatch(EventCouponListMatchRequired, total=False):
 
 
 class EventCouponCreateDataRequired(TypedDict):
-    cents_off: float | None
     code: str
-    currency: Any
     discount: Any
     event_id: str
-    id: str
-    percent_off: float | None
+
+
+class EventCouponCreateData(EventCouponCreateDataRequired, total=False):
+    event_ticket_type_id: str | None
     remaining_count: int
     valid_end_at: Any
     valid_start_at: Any
 
 
-class EventCouponCreateData(EventCouponCreateDataRequired, total=False):
-    event_ticket_type_id: str | None
-
-
 class EventCouponUpdateData(TypedDict, total=False):
-    cents_off: float | None
     code: str
-    currency: Any
-    discount: Any
     event_id: str
-    event_ticket_type_id: str | None
-    id: str
-    percent_off: float | None
     remaining_count: int
     valid_end_at: Any
     valid_start_at: Any
@@ -749,9 +712,7 @@ class EventTagListMatch(TypedDict, total=False):
 
 
 class EventTagCreateDataRequired(TypedDict):
-    id: str
     name: str
-    tag_id: str
 
 
 class EventTagCreateData(EventTagCreateDataRequired, total=False):
@@ -760,7 +721,6 @@ class EventTagCreateData(EventTagCreateDataRequired, total=False):
 
 class EventTagUpdateData(TypedDict, total=False):
     color: Any
-    id: str
     name: str
     tag_id: str
 
@@ -783,9 +743,7 @@ class EventTagAssignment(TypedDict):
 
 
 class EventTagAssignmentCreateData(TypedDict):
-    applied_count: float
     event_ids: list
-    skipped_count: float
     tag: str
 
 
@@ -808,6 +766,7 @@ class GuestRequired(TypedDict):
     guests: list
     id: str
     invited_at: Any
+    is_ticket_key_invalidated: bool
     joined_at: Any
     phone_number: str | None
     registered_at: Any
@@ -849,70 +808,24 @@ class GuestListMatch(GuestListMatchRequired, total=False):
 
 
 class GuestCreateDataRequired(TypedDict):
-    approval_status: str
-    attribution_params: Any
-    check_in_qr_code: str
-    eth_address: Any
     event_id: str
-    event_ticket_orders: list
-    event_tickets: list
-    guest_id: str
     guests: list
-    id: str
-    invited_at: Any
-    joined_at: Any
-    phone_number: str | None
-    registered_at: Any
-    registration_answers: Any
-    skipped: list
-    solana_address: Any
-    status: str
-    user_email: str
-    user_first_name: str | None
-    user_id: str
-    user_last_name: str | None
-    user_name: str | None
-    utm_source: str | None
 
 
 class GuestCreateData(GuestCreateDataRequired, total=False):
-    message: Any
+    approval_status: str
     send_email: bool | None
-    should_refund: bool
     ticket: Any
     tickets: Any
 
 
 class GuestUpdateData(TypedDict, total=False):
-    approval_status: str
-    attribution_params: Any
-    check_in_qr_code: str
-    eth_address: Any
     event_id: str
-    event_ticket_orders: list
-    event_tickets: list
     guest_id: str
-    guests: list
-    id: str
-    invited_at: Any
-    joined_at: Any
     message: Any
-    phone_number: str | None
-    registered_at: Any
-    registration_answers: Any
     send_email: bool | None
     should_refund: bool
-    skipped: list
-    solana_address: Any
     status: str
-    ticket: Any
-    tickets: Any
-    user_email: str
-    user_first_name: str | None
-    user_id: str
-    user_last_name: str | None
-    user_name: str | None
-    utm_source: str | None
 
 
 class GuestInviteRequired(TypedDict):
@@ -928,7 +841,6 @@ class GuestInvite(GuestInviteRequired, total=False):
 class GuestInviteCreateDataRequired(TypedDict):
     event_id: str
     guests: list
-    skipped: list
 
 
 class GuestInviteCreateData(GuestInviteCreateDataRequired, total=False):
@@ -951,7 +863,6 @@ class GuestTicket(GuestTicketRequired, total=False):
 class GuestTicketUpdateData(TypedDict, total=False):
     event_id: str
     guest_id: str
-    refunds: list
     send_email: bool | None
     should_refund: bool | None
     ticket_ids_to_remove: list
@@ -985,7 +896,6 @@ class HostUpdateData(TypedDict, total=False):
     email: str
     event_id: str
     is_visible: bool
-    name: str
 
 
 class HostRemoveMatch(TypedDict, total=False):
@@ -1005,12 +915,7 @@ class ImageUpload(ImageUploadRequired, total=False):
     content_type: Any
 
 
-class ImageUploadCreateDataRequired(TypedDict):
-    file_url: str
-    upload_url: str
-
-
-class ImageUploadCreateData(ImageUploadCreateDataRequired, total=False):
+class ImageUploadCreateData(TypedDict, total=False):
     content_type: Any
 
 
@@ -1029,10 +934,7 @@ class Member(MemberRequired, total=False):
 
 class MemberCreateDataRequired(TypedDict):
     email: str
-    membership_id: str
     membership_tier_id: str
-    status: str
-    user_id: str
 
 
 class MemberCreateData(MemberCreateDataRequired, total=False):
@@ -1041,11 +943,6 @@ class MemberCreateData(MemberCreateDataRequired, total=False):
 
 
 class MemberUpdateData(TypedDict, total=False):
-    email: str
-    membership_id: str
-    membership_tier_id: str
-    registration_answers: list
-    skip_payment: bool
     status: str
     user_id: str
 
@@ -1112,24 +1009,21 @@ class OrganizationCalendarListMatch(TypedDict, total=False):
     pagination_limit: float
 
 
-class OrganizationCalendarCreateData(TypedDict):
+class OrganizationCalendarCreateDataRequired(TypedDict):
+    name: str
+
+
+class OrganizationCalendarCreateData(OrganizationCalendarCreateDataRequired, total=False):
     avatar_url: str | None
-    coordinate: Any
-    cover_image_url: str | None
     description: str | None
-    id: str
     instagram_handle: str | None
-    is_personal: bool
     launch_status: str
     linkedin_handle: str | None
     location: Any
-    name: str
     slug: str | None
-    social_image_url: str | None
     tiktok_handle: str | None
     tint_color: Any
     twitter_handle: str | None
-    url: str
     website: str | None
     youtube_handle: str | None
 
@@ -1142,6 +1036,7 @@ class OrganizationEventRequired(TypedDict):
     coordinate: Any
     cover_url: str
     created_at: str
+    created_by_api_key_id: str | None
     display_price: Any
     duration_interval: str
     end_at: str
@@ -1163,8 +1058,8 @@ class OrganizationEventRequired(TypedDict):
     start_at: str
     timezone: str
     url: str
-    user_api_id: str
-    user_id: str
+    user_api_id: str | None
+    user_id: str | None
     visibility: str
     waitlist_status: str
     zoom_meeting_url: str | None
@@ -1218,8 +1113,10 @@ class TicketType(TicketTypeRequired, total=False):
     is_flexible: bool
     is_hidden: bool
     max_capacity: float | None
+    max_per_guest: float | None
     min_cents: Any
     require_approval: bool
+    tint_color: Any
     valid_end_at: Any
     valid_start_at: Any
 
@@ -1238,8 +1135,6 @@ class TicketTypeListMatch(TicketTypeListMatchRequired, total=False):
 
 class TicketTypeCreateDataRequired(TypedDict):
     event_id: str
-    event_ticket_type_id: str
-    id: str
     name: str
     type: str
 
@@ -1251,8 +1146,10 @@ class TicketTypeCreateData(TicketTypeCreateDataRequired, total=False):
     is_flexible: bool
     is_hidden: bool
     max_capacity: float | None
+    max_per_guest: float | None
     min_cents: Any
     require_approval: bool
+    tint_color: Any
     valid_end_at: Any
     valid_start_at: Any
 
@@ -1261,15 +1158,15 @@ class TicketTypeUpdateData(TypedDict, total=False):
     cents: Any
     currency: str | None
     description: str
-    event_id: str
     event_ticket_type_id: str
-    id: str
     is_flexible: bool
     is_hidden: bool
     max_capacity: float | None
+    max_per_guest: float | None
     min_cents: Any
     name: str
     require_approval: bool
+    tint_color: Any
     type: str
     valid_end_at: Any
     valid_start_at: Any
@@ -1288,9 +1185,11 @@ class TicketTypeRemoveMatch(TicketTypeRemoveMatchRequired, total=False):
     is_flexible: bool
     is_hidden: bool
     max_capacity: float | None
+    max_per_guest: float | None
     min_cents: Any
     name: str
     require_approval: bool
+    tint_color: Any
     type: str
     valid_end_at: Any
     valid_start_at: Any
@@ -1336,21 +1235,14 @@ class WebhookListMatch(TypedDict, total=False):
 
 
 class WebhookCreateData(TypedDict):
-    created_at: str
     event_types: list
-    id: str
-    secret: str
-    status: str
     url: str
 
 
 class WebhookUpdateData(TypedDict, total=False):
-    created_at: str
     event_types: list
     id: str
-    secret: str
     status: str
-    url: str
 
 
 class WebhookRemoveMatchRequired(TypedDict):

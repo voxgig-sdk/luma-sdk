@@ -1,0 +1,10 @@
+$kind: collection
+id: "9242b4f2-3d0f-53c1-9b2b-c11c9820fab9"
+description: |-
+  The **contact_block** entity. Its requests address one record by `{{contact_block_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `contact_id` | string |  |  |
+  | `email` | string |  |  |
+order: 9000

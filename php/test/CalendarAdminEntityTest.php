@@ -49,7 +49,7 @@ class CalendarAdminEntityTest extends TestCase
         $this->assertNotNull($ent);
     }
 
-    // Feature #4: the entity stream(action, ...) method runs the op pipeline
+    // The entity stream(action, ...) method runs the op pipeline
     // and yields result items. With the streaming feature active it yields the
     // feature's incremental output; otherwise it falls back to the materialised
     // list so stream always yields.
@@ -189,6 +189,16 @@ class CalendarAdminEntityTest extends TestCase
         $this->assertSame('validate_failed', $err->sdk_code ?? null);
     }
 
+    public function test_validate_bare_list(): void
+    {
+        $cfg = LumaConfig::shared_config();
+        if (!isset($cfg["feature"]["validate"])) {
+            $this->markTestSkipped('feature not present in this SDK: validate');
+        }
+        $client = LumaSDK::test(null, ["feature" => ["validate" => ["active" => true]]]);
+        $this->assertIsArray($client->CalendarAdmin(null)->list(null, null));
+    }
+
     public function test_basic_flow(): void
     {
         $setup = calendar_admin_basic_setup(null);
@@ -201,8 +211,36 @@ class CalendarAdminEntityTest extends TestCase
                 return;
             }
         }
+        if (!empty($setup["live"]) && getenv('VOXGIG_GETONLY_GUARD') === "TRUE") {
+            fwrite(STDOUT, 'LIVE STEP {"id":"calendar_admin.create.0","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/calendars/admins/add"}' . "\n");
         $client = $setup["client"];
 
+        // Bootstrap entity data from existing test data.
+        $calendar_admin_ref01_data_raw = Vs::items(Helpers::to_map(
+            Vs::getpath($setup["data"], "existing.calendar_admin")));
+        $calendar_admin_ref01_data = null;
+        if (count($calendar_admin_ref01_data_raw) > 0) {
+            $calendar_admin_ref01_data = Helpers::to_map($calendar_admin_ref01_data_raw[0][1]);
+        }
+
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
+        // LIST
+        $calendar_admin_ref01_ent = $client->CalendarAdmin(null);
+        $calendar_admin_ref01_match = [];
+
+        $calendar_admin_ref01_list_result = $calendar_admin_ref01_ent->list($calendar_admin_ref01_match, null);
+        $this->assertIsArray($calendar_admin_ref01_list_result);
+
+            return;
+        }
+
+        $client = $setup["client"];
+
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // CREATE
         $calendar_admin_ref01_ent = $client->CalendarAdmin(null);
         $calendar_admin_ref01_data = Helpers::to_map(Vs::getprop(
@@ -213,6 +251,9 @@ class CalendarAdminEntityTest extends TestCase
         $this->assertNotNull($calendar_admin_ref01_data);
         $this->assertNotNull($calendar_admin_ref01_data["id"]);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // LIST
         $calendar_admin_ref01_match = [];
 

@@ -1,0 +1,13 @@
+$kind: collection
+id: "785c171c-e59c-5904-ba14-6e2e369de6c8"
+description: |-
+  The **host** entity. Its requests address one record by `{{host_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `access_level` | any |  |  |
+  | `email` | string | yes |  |
+  | `event_id` | string | yes |  |
+  | `is_visible` | boolean |  |  |
+  | `name` | string |  |  |
+order: 24000

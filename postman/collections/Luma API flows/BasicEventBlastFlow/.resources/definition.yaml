@@ -1,0 +1,4 @@
+$kind: collection
+id: "3c32784c-cc16-5ff5-b3f1-1de88d9285df"
+description: "The `BasicEventBlastFlow` flow of **event_blast**."
+order: 16000

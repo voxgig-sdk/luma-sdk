@@ -4,7 +4,7 @@
 
 The Lua SDK for the Luma API — an entity-oriented client using Lua conventions.
 
-It exposes the API as capitalised, semantic **Entities** — e.g. `client:Calendar()` — each with the same small set of operations (`list`, `load`, `create`, `update`, `remove`) instead of raw URL paths and query strings. You call meaning, not endpoints, which keeps the cognitive load low.
+It exposes the API as capitalised, semantic **Entities** — e.g. `client:ApiKey()` — each with operations from one small set (`list`, `load`, `create`, `update`, `remove`) instead of raw URL paths and query strings. You call meaning, not endpoints, which keeps the cognitive load low.
 
 > Other languages, the CLI, and MCP server live alongside this one — see
 > the [top-level README](../README.md).
@@ -22,8 +22,7 @@ export LUA_PATH="path/to/lua/?.lua;path/to/lua/?/init.lua;;"
 
 ## Tutorial: your first API call
 
-This tutorial walks through creating a client, listing entities, and
-loading a specific record. The client sends the API key in the `x-luma-api-key` header.
+This tutorial walks through creating a client and loading a specific record. The client sends the API key in the `x-luma-api-key` header.
 
 ### 1. Create a client
 
@@ -35,23 +34,15 @@ local client = sdk.new({
 })
 ```
 
-### 3. Load a calendar
+### 2. Load an apikey
 
 `load` returns the entity; `data_get()` reads its record.
 
 ```lua
-local calendar, err = client:Calendar():load({ id = "example_id" })
+local apikey, err = client:ApiKey():load({ id = "example_id" })
 if err then error(err) end
-local rec = calendar:data_get()
+local rec = apikey:data_get()
 print(rec["id"])
-```
-
-### 4. Create, update, and remove
-
-```lua
--- Update
-client:Calendar():update({ id = "example_id", avatar_url = "example_avatar_url", calendar_id = "example_calendar_id" })
-
 ```
 
 
@@ -102,7 +93,7 @@ end
 ```lua
 local fetchdef, err = client:prepare({
   path = "/api/resource/{id}",
-  method = "DELETE",
+  method = "GET",
   params = { id = "example" },
 })
 if err then error(err) end
@@ -122,6 +113,18 @@ local client = sdk.test()
 local result, err = client:CalendarAdmin():list()
 -- result is an array of entities, one per mock record; err is set on failure
 ```
+
+### Verify the server over HTTPS
+
+An `https://` request goes through LuaSocket and LuaSec, and the SDK checks
+the server itself before any of the request is sent: its certificate against
+the system's trust store, and its name against the host (an address against
+the certificate's addresses). Nothing turns that off. `SSL_CERT_FILE` or
+`SSL_CERT_DIR` names the trust store, as for OpenSSL; with neither set and no
+system store found, an `https://` request fails rather than going unverified.
+`LUMA_CA_BUNDLE` names a PEM file of roots added to the store,
+for a local service with its own certificate authority or a self-signed
+certificate. A different policy is a custom fetch function, described next.
 
 ### Use a custom fetch function
 
@@ -156,6 +159,10 @@ LUMA_TEST_LIVE=TRUE
 LUMA_APIKEY=<your-key>
 ```
 
+Each entity's tests also read `LUMA_TEST_<ENTITY>_ENTID`, with the
+entity's name in capitals: a JSON object of the ids of existing records, for
+the tests that do not create their own.
+
 Then run:
 
 ```bash
@@ -180,9 +187,10 @@ Creates a new SDK client.
 | `base` | `string` | Base URL of the API server. |
 | `prefix` | `string` | URL path prefix prepended to all requests. |
 | `suffix` | `string` | URL path suffix appended to all requests. |
+| `headers` | `table` | Headers sent with every request. |
 | `feature` | `table` | Feature activation flags. |
-| `extend` | `table` | Additional Feature instances to load. |
-| `system` | `table` | System overrides (e.g. custom `fetch` function). |
+| `extend` | `table` | Additional feature instances to load. |
+| `system` | `table` | System overrides, such as a custom fetch function. |
 
 ### test
 
@@ -200,6 +208,7 @@ Creates a test-mode client with mock transport. Both arguments may be `nil`.
 | `get_utility` | `() -> Utility` | Copy of the SDK utility object. |
 | `prepare` | `(fetchargs) -> table, err` | Build an HTTP request definition without sending. |
 | `direct` | `(fetchargs) -> table, err` | Build and send an HTTP request. |
+| `ApiKey` | `(data) -> ApiKeyEntity` | Create an ApiKey entity instance. |
 | `Calendar` | `(data) -> CalendarEntity` | Create a Calendar entity instance. |
 | `CalendarAdmin` | `(data) -> CalendarAdminEntity` | Create a CalendarAdmin entity instance. |
 | `CalendarCoupon` | `(data) -> CalendarCouponEntity` | Create a CalendarCoupon entity instance. |
@@ -237,7 +246,7 @@ Creates a test-mode client with mock transport. Both arguments may be `nil`.
 
 ### Entity interface
 
-All entities share the same interface.
+Each entity has only the operations its model declares; see its section below.
 
 | Method | Signature | Description |
 | --- | --- | --- |
@@ -265,14 +274,31 @@ itself — there is no wrapper:
 
 Check `err` first (it is non-`nil` on failure), then use `value`:
 
-    local calendar, err = client:Calendar():load({ id = "example_id" })
+    local api_key, err = client:ApiKey():load({ id = "example_id" })
     if err then error(err) end
-    -- calendar is the loaded entity
+    -- api_key is the loaded entity
 
 Only `direct()` returns a response envelope — a `table` with `ok`,
 `status`, `headers`, and `data` keys.
 
 ### Entities
+
+#### ApiKey
+
+| Field | Description |
+| --- | --- |
+| `acting_user` | The user this key’s requests act as: the calendar owner, for a personal calendar’s key. |
+| `calendar` | The calendar this request acts on: the key’s calendar, or for an organization key the calendar in the `x-luma-calendar-id` header. |
+| `created_at` | ISO 8601 Datetime. |
+| `id` | API key ID, this usually starts with apik- |
+| `last_used_at` | When the key was last used, updated at most every 15 minutes. |
+| `masked_key` | The key with all but its prefix (like `luma_sk_`) and last characters hidden. |
+| `name` |  |
+| `scope` | What the key can access: a single calendar, or every calendar in an organization. |
+
+Operations: load.
+
+API path: `/v1/api-keys/get-self`
 
 #### Calendar
 
@@ -283,6 +309,7 @@ Only `direct()` returns a response envelope — a `table` with `ok`,
 | `coordinate` | Latitude and longitude of the calendar's primary location (e.g. |
 | `cover_image_url` |  |
 | `description` | Short description of the calendar. |
+| `event_defaults` | Settings new events on this calendar start with. |
 | `id` |  |
 | `instagram_handle` | Instagram handle or profile URL (e.g. |
 | `is_personal` |  |
@@ -299,7 +326,7 @@ Only `direct()` returns a response envelope — a `table` with `ok`,
 | `website` | Website URL. |
 | `youtube_handle` | YouTube handle or channel URL (e.g. |
 
-Operations: Load, Update.
+Operations: load, update.
 
 API path: `/v1/calendars/get`
 
@@ -316,9 +343,9 @@ API path: `/v1/calendars/get`
 | `last_name` |  |
 | `name` |  |
 
-Operations: Create, List.
+Operations: list, create.
 
-API path: `/v1/calendars/admins/add`
+API path: `/v1/calendars/admins/list`
 
 #### CalendarCoupon
 
@@ -331,13 +358,13 @@ API path: `/v1/calendars/admins/add`
 | `event_ticket_type_id` | The ticket type this coupon is restricted to, if any. |
 | `id` |  |
 | `percent_off` |  |
-| `remaining_count` | Number of times the coupon can be used. |
+| `remaining_count` | Number of times the coupon can be used, up to 100000. |
 | `valid_end_at` |  |
 | `valid_start_at` |  |
 
-Operations: Create, List, Update.
+Operations: list, create, update.
 
-API path: `/v1/calendars/coupons/create`
+API path: `/v1/calendars/coupons/list`
 
 #### CalendarEvent
 
@@ -348,9 +375,9 @@ API path: `/v1/calendars/coupons/create`
 | `submitted_by` | The user who submitted or added this event to the calendar. |
 | `tags` |  |
 
-Operations: Create, List, Load.
+Operations: list, load, create.
 
-API path: `/v1/calendars/events/add`
+API path: `/v1/calendars/events/list`
 
 #### CalendarEventApproval
 
@@ -358,7 +385,7 @@ API path: `/v1/calendars/events/add`
 | --- | --- |
 | `calendar_event_id` | Calendar event ID (starts with `calev-`). |
 
-Operations: Create.
+Operations: create.
 
 API path: `/v1/calendars/events/approve`
 
@@ -370,7 +397,7 @@ API path: `/v1/calendars/events/approve`
 | `message` | Optional message to email the submitter explaining the rejection. |
 | `notify_submitter` | Email the submitter that their event wasn’t included. |
 
-Operations: Create.
+Operations: create.
 
 API path: `/v1/calendars/events/reject`
 
@@ -393,9 +420,9 @@ API path: `/v1/calendars/events/reject`
 | `tags` | Tag IDs or tag names to apply to the contacts. |
 | `user_id` |  |
 
-Operations: Create, List, Remove.
+Operations: list, create, remove.
 
-API path: `/v1/calendars/contacts/import`
+API path: `/v1/calendars/contacts/list`
 
 #### ContactBlock
 
@@ -404,7 +431,7 @@ API path: `/v1/calendars/contacts/import`
 | `contact_id` | Contact ID (the `id` from contacts/list, usually starts with usr-). |
 | `email` | Email of the contact. |
 
-Operations: Create.
+Operations: create.
 
 API path: `/v1/calendars/contacts/block`
 
@@ -415,7 +442,7 @@ API path: `/v1/calendars/contacts/block`
 | `contact_id` | Contact ID (the `id` from contacts/list, usually starts with usr-). |
 | `email` | Email of the contact. |
 
-Operations: Create.
+Operations: create.
 
 API path: `/v1/calendars/contacts/restore`
 
@@ -428,9 +455,9 @@ API path: `/v1/calendars/contacts/restore`
 | `name` |  |
 | `tag_id` | Tag ID, this usually starts with tag- |
 
-Operations: Create, List, Remove, Update.
+Operations: list, create, update, remove.
 
-API path: `/v1/calendars/contact-tags/create`
+API path: `/v1/calendars/contact-tags/list`
 
 #### ContactTagAssignment
 
@@ -442,7 +469,7 @@ API path: `/v1/calendars/contact-tags/create`
 | `tag` | Tag ID (e.g., 'tag-123') or tag name |
 | `user_ids` | Array of user IDs to apply the tag to |
 
-Operations: Create, Remove.
+Operations: create, remove.
 
 API path: `/v1/calendars/contact-tags/apply`
 
@@ -456,16 +483,14 @@ API path: `/v1/calendars/contact-tags/apply`
 | `image_url` | Pass this as `cover_url` when creating or updating an event. |
 | `tags` |  |
 
-Operations: List.
+Operations: list.
 
 API path: `/v1/images/search`
 
 #### EntityLookup
 
-| Field | Description |
-| --- | --- |
 
-Operations: Load.
+Operations: load.
 
 API path: `/v1/entities/lookup`
 
@@ -476,7 +501,7 @@ API path: `/v1/entities/lookup`
 | `can_register_for_multiple_tickets` | Whether a guest can register for multiple tickets in one registration (Group Registration). |
 | `confirmation_email_md` | Your message in the confirmation email, sent when a registration is confirmed, including when you approve a guest. |
 | `cover_url` | Specify an image that has been uploaded to the Luma CDN. |
-| `create_meeting` | Create a new Zoom meeting or Google Meet with the Zoom or Google account the user has connected to Luma, and use its join link as the event's `meeting_url`. |
+| `create_meeting` | Create a new Zoom meeting or Google Meet with a connected Zoom or Google account and use its join link as the event's `meeting_url`. |
 | `declined_email_md` | Your message in the email sent when you decline a guest's registration. |
 | `description_md` | Format your text with Markdown. |
 | `end_at` | ISO 8601 Datetime. |
@@ -487,6 +512,7 @@ API path: `/v1/entities/lookup`
 | `id` |  |
 | `location_visibility` | Set to `guests-only` to hide the precise location from people who haven't been approved — they'll see only the city and approximate area. |
 | `max_capacity` | Once an event hits the max capacity, the event will be marked as sold out and registration will automatically be closed. |
+| `meeting_owner_email` | Whose connected Zoom or Google account creates the meeting for `create_meeting`. |
 | `meeting_url` | Join link for online events (Zoom, Google Meet, etc.). |
 | `name` |  |
 | `name_requirement` | How to collect guest names: `full-name` uses a single field; `first-last` uses separate first and last name fields. |
@@ -508,9 +534,9 @@ API path: `/v1/entities/lookup`
 | `visibility` |  |
 | `waitlist_status` | `enabled` if the event has a waitlist. |
 
-Operations: Create, Load, Remove, Update.
+Operations: load, create, update, remove.
 
-API path: `/v1/events/create`
+API path: `/v1/events/get`
 
 #### EventBlast
 
@@ -531,9 +557,9 @@ API path: `/v1/events/create`
 | `status` | `scheduled` until the send finishes, then `sent`. |
 | `subject` | Email subject line. |
 
-Operations: Create, List, Load, Remove, Update.
+Operations: list, load, create, update, remove.
 
-API path: `/v1/events/blasts/create`
+API path: `/v1/events/blasts/list`
 
 #### EventCancelRequest
 
@@ -544,7 +570,7 @@ API path: `/v1/events/blasts/create`
 | `guest_count` | The number of approved guests for this event. |
 | `is_paid` | Whether the event has paid guests. |
 
-Operations: Create.
+Operations: create.
 
 API path: `/v1/events/cancel/request`
 
@@ -560,13 +586,13 @@ API path: `/v1/events/cancel/request`
 | `event_ticket_type_id` | The ticket type this coupon is restricted to, if any. |
 | `id` |  |
 | `percent_off` |  |
-| `remaining_count` | Number of times the coupon can be used. |
+| `remaining_count` | Number of times the coupon can be used, up to 100000. |
 | `valid_end_at` |  |
 | `valid_start_at` |  |
 
-Operations: Create, List, Update.
+Operations: list, create, update.
 
-API path: `/v1/events/coupons/create`
+API path: `/v1/events/coupons/list`
 
 #### EventTag
 
@@ -577,9 +603,9 @@ API path: `/v1/events/coupons/create`
 | `name` |  |
 | `tag_id` | Tag ID, this usually starts with tag- |
 
-Operations: Create, List, Remove, Update.
+Operations: list, create, update, remove.
 
-API path: `/v1/calendars/event-tags/create`
+API path: `/v1/calendars/event-tags/list`
 
 #### EventTagAssignment
 
@@ -590,7 +616,7 @@ API path: `/v1/calendars/event-tags/create`
 | `skipped_count` | Number of events skipped because they are not on this calendar |
 | `tag` | Tag ID (e.g., 'tag-123') or tag name |
 
-Operations: Create, Remove.
+Operations: create, remove.
 
 API path: `/v1/calendars/event-tags/apply`
 
@@ -609,6 +635,7 @@ API path: `/v1/calendars/event-tags/apply`
 | `guests` |  |
 | `id` |  |
 | `invited_at` | When the guest was invited to the event. |
+| `is_ticket_key_invalidated` | True when `id` is a ticket key whose ticket has been removed, transferred or refunded. |
 | `joined_at` | When the guest first clicked the virtual join link (luma.com/join/...). |
 | `message` | Optional. |
 | `phone_number` |  |
@@ -626,11 +653,11 @@ API path: `/v1/calendars/event-tags/apply`
 | `user_id` |  |
 | `user_last_name` |  |
 | `user_name` |  |
-| `utm_source` | The UTM source parameter captured when the guest registered (from the `?utm_source=` query parameter). |
+| `utm_source` | Use `attribution_params.utm_source` instead. |
 
-Operations: Create, List, Load, Update.
+Operations: list, load, create, update.
 
-API path: `/v1/events/guests/add`
+API path: `/v1/events/guests/list`
 
 #### GuestInvite
 
@@ -641,7 +668,7 @@ API path: `/v1/events/guests/add`
 | `message` | Personalize the message that will be included in the invite. |
 | `skipped` | Guests that won't be added because they unsubscribed from your calendar, were removed or blocked by a calendar admin, or there is a block between you and them. |
 
-Operations: Create.
+Operations: create.
 
 API path: `/v1/events/guests/send-invites`
 
@@ -657,7 +684,7 @@ API path: `/v1/events/guests/send-invites`
 | `ticket_ids_to_remove` | Existing ticket IDs to invalidate. |
 | `tickets_to_add` | Complimentary tickets to grant. |
 
-Operations: Update.
+Operations: update.
 
 API path: `/v1/events/guests/update-tickets`
 
@@ -671,7 +698,7 @@ API path: `/v1/events/guests/update-tickets`
 | `is_visible` | Whether the host is shown on the event page. |
 | `name` | Name of the host you are adding. |
 
-Operations: Create, Remove, Update.
+Operations: create, update, remove.
 
 API path: `/v1/events/hosts/add`
 
@@ -683,7 +710,7 @@ API path: `/v1/events/hosts/add`
 | `file_url` |  |
 | `upload_url` | You'll upload your image here using a PUT request. |
 
-Operations: Create.
+Operations: create.
 
 API path: `/v1/images/create-upload-url`
 
@@ -699,7 +726,7 @@ API path: `/v1/images/create-upload-url`
 | `status` |  |
 | `user_id` | User ID (e.g., 'usr-xxx') or email address |
 
-Operations: Create, Update.
+Operations: create, update.
 
 API path: `/v1/memberships/members/add`
 
@@ -715,7 +742,7 @@ API path: `/v1/memberships/members/add`
 | `registration_questions` | Questions members answer when joining this tier. |
 | `tint_color` | A hex color like '#bb2dc7'. |
 
-Operations: List.
+Operations: list.
 
 API path: `/v1/memberships/tiers/list`
 
@@ -731,7 +758,7 @@ API path: `/v1/memberships/tiers/list`
 | `last_name` |  |
 | `name` |  |
 
-Operations: List.
+Operations: list.
 
 API path: `/v1/organizations/admins/list`
 
@@ -759,9 +786,9 @@ API path: `/v1/organizations/admins/list`
 | `website` | Website URL. |
 | `youtube_handle` | YouTube handle or channel URL (e.g. |
 
-Operations: Create, List.
+Operations: list, create.
 
-API path: `/v2/organizations/calendars/create`
+API path: `/v1/organizations/calendars/list`
 
 #### OrganizationEvent
 
@@ -774,6 +801,7 @@ API path: `/v2/organizations/calendars/create`
 | `coordinate` | Latitude and longitude of the event location. |
 | `cover_url` |  |
 | `created_at` | ISO 8601 Datetime. |
+| `created_by_api_key_id` | The API key that created the event. |
 | `display_price` | The starting ticket price shown on the event card. |
 | `duration_interval` | ISO 8601 Duration. |
 | `end_at` | ISO 8601 Datetime. |
@@ -797,12 +825,12 @@ API path: `/v2/organizations/calendars/create`
 | `timezone` | IANA Timezone, e.g. |
 | `url` |  |
 | `user_api_id` | Use `user_id` instead. |
-| `user_id` |  |
+| `user_id` | The user who created the event. |
 | `visibility` |  |
 | `waitlist_status` | `enabled` if the event has a waitlist. |
 | `zoom_meeting_url` | Use `meeting_url` instead. |
 
-Operations: List.
+Operations: list.
 
 API path: `/v1/organizations/events/list`
 
@@ -813,7 +841,7 @@ API path: `/v1/organizations/events/list`
 | `calendar_id` | Destination calendar ID, this usually starts with cal-. |
 | `event_id` | Event ID, this usually starts with evt- |
 
-Operations: Create.
+Operations: create.
 
 API path: `/v1/organizations/events/transfer-calendar`
 
@@ -826,7 +854,7 @@ API path: `/v1/organizations/events/transfer-calendar`
 | `name` |  |
 | `place_id` | Google Maps Place ID. |
 
-Operations: List.
+Operations: list.
 
 API path: `/v1/places/search`
 
@@ -843,16 +871,18 @@ API path: `/v1/places/search`
 | `is_flexible` | Pay-what-you-want pricing: guests choose an amount of at least `min_cents`. |
 | `is_hidden` |  |
 | `max_capacity` |  |
+| `max_per_guest` | Luma Pro calendars only. |
 | `min_cents` | Minimum amount for pay-what-you-want pricing, in the currency's minor unit. |
 | `name` |  |
 | `require_approval` |  |
+| `tint_color` | Color for this ticket type, as a 3 or 6-digit hex code like `#bb2dc7`. |
 | `type` |  |
 | `valid_end_at` |  |
 | `valid_start_at` |  |
 
-Operations: Create, List, Load, Remove, Update.
+Operations: list, load, create, update, remove.
 
-API path: `/v1/events/ticket-types/create`
+API path: `/v1/events/ticket-types/list`
 
 #### User
 
@@ -865,7 +895,7 @@ API path: `/v1/events/ticket-types/create`
 | `last_name` |  |
 | `name` |  |
 
-Operations: Load.
+Operations: load.
 
 API path: `/v1/users/get-self`
 
@@ -880,13 +910,43 @@ API path: `/v1/users/get-self`
 | `status` |  |
 | `url` |  |
 
-Operations: Create, List, Load, Remove, Update.
+Operations: list, load, create, update, remove.
 
-API path: `/v2/webhooks/create`
+API path: `/v1/webhooks/list`
 
 
 
 ## Entities
+
+
+### ApiKey
+
+Create an instance: `local api_key = client:ApiKey(nil)`
+
+#### Operations
+
+| Method | Description |
+| --- | --- |
+| `load(match)` | Load a single entity by match criteria. |
+
+#### Fields
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `acting_user` | `any` | The user this key’s requests act as: the calendar owner, for a personal calendar’s key. |
+| `calendar` | `any` | The calendar this request acts on: the key’s calendar, or for an organization key the calendar in the `x-luma-calendar-id` header. |
+| `created_at` | `string` | ISO 8601 Datetime. |
+| `id` | `string` | API key ID, this usually starts with apik- |
+| `last_used_at` | `any` | When the key was last used, updated at most every 15 minutes. |
+| `masked_key` | `string` | The key with all but its prefix (like `luma_sk_`) and last characters hidden. |
+| `name` | `string\|nil` |  |
+| `scope` | `any` | What the key can access: a single calendar, or every calendar in an organization. |
+
+#### Example: Load
+
+```lua
+local api_key, err = client:ApiKey():load({ id = "api_key_id" })
+```
 
 
 ### Calendar
@@ -904,26 +964,27 @@ Create an instance: `local calendar = client:Calendar(nil)`
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `avatar_url` | `string|nil` | Specify an image that has been uploaded to the Luma CDN. |
+| `avatar_url` | `string\|nil` | Specify an image that has been uploaded to the Luma CDN. |
 | `calendar_id` | `string` | Calendar ID, this usually starts with cal-. |
 | `coordinate` | `any` | Latitude and longitude of the calendar's primary location (e.g. |
-| `cover_image_url` | `string|nil` |  |
-| `description` | `string|nil` | Short description of the calendar. |
+| `cover_image_url` | `string\|nil` |  |
+| `description` | `string\|nil` | Short description of the calendar. |
+| `event_defaults` | `table` | Settings new events on this calendar start with. |
 | `id` | `string` |  |
-| `instagram_handle` | `string|nil` | Instagram handle or profile URL (e.g. |
+| `instagram_handle` | `string\|nil` | Instagram handle or profile URL (e.g. |
 | `is_personal` | `boolean` |  |
 | `launch_status` | `string` | Calendar status: launched means Active; coming-soon shows a placeholder page; archived stops new follows and visitor event submissions. |
-| `linkedin_handle` | `string|nil` | LinkedIn path, e.g. |
+| `linkedin_handle` | `string\|nil` | LinkedIn path, e.g. |
 | `location` | `any` | City the calendar is based in (e.g. |
 | `name` | `string` | Name of the calendar. |
-| `slug` | `string|nil` | URL slug for the calendar page (e.g. |
-| `social_image_url` | `string|nil` |  |
-| `tiktok_handle` | `string|nil` | TikTok handle or profile URL (e.g. |
+| `slug` | `string\|nil` | URL slug for the calendar page (e.g. |
+| `social_image_url` | `string\|nil` |  |
+| `tiktok_handle` | `string\|nil` | TikTok handle or profile URL (e.g. |
 | `tint_color` | `any` | Tint color for the calendar in hex format (e.g. |
-| `twitter_handle` | `string|nil` | X (Twitter) handle or profile URL (e.g. |
+| `twitter_handle` | `string\|nil` | X (Twitter) handle or profile URL (e.g. |
 | `url` | `string` |  |
-| `website` | `string|nil` | Website URL. |
-| `youtube_handle` | `string|nil` | YouTube handle or channel URL (e.g. |
+| `website` | `string\|nil` | Website URL. |
+| `youtube_handle` | `string\|nil` | YouTube handle or channel URL (e.g. |
 
 #### Example: Load
 
@@ -940,8 +1001,8 @@ Create an instance: `local calendar_admin = client:CalendarAdmin(nil)`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
+| `create(data)` | Create a new entity with the given data. |
 
 #### Fields
 
@@ -951,10 +1012,10 @@ Create an instance: `local calendar_admin = client:CalendarAdmin(nil)`
 | `email` | `string` |  |
 | `emails` | `table` | Emails of the people to make admins. |
 | `entries` | `table` | All of the calendar's admins after the add. |
-| `first_name` | `string|nil` |  |
+| `first_name` | `string\|nil` |  |
 | `id` | `string` |  |
-| `last_name` | `string|nil` |  |
-| `name` | `string|nil` |  |
+| `last_name` | `string\|nil` |  |
+| `name` | `string\|nil` |  |
 
 #### Example: List
 
@@ -966,14 +1027,7 @@ local calendar_admins, err = client:CalendarAdmin():list()
 
 ```lua
 local calendar_admin, err = client:CalendarAdmin():create({
-  avatar_url = "example_avatar_url", -- string
-  email = "example_email", -- string
   emails = {}, -- table
-  entries = {}, -- table
-  first_name = "example_first_name", -- string|nil
-  id = "example_id", -- string
-  last_name = "example_last_name", -- string|nil
-  name = "example_name", -- string|nil
 })
 ```
 
@@ -986,22 +1040,22 @@ Create an instance: `local calendar_coupon = client:CalendarCoupon(nil)`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
+| `create(data)` | Create a new entity with the given data. |
 | `update(data)` | Update an existing entity. |
 
 #### Fields
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `cents_off` | `number|nil` |  |
+| `cents_off` | `number\|nil` |  |
 | `code` | `string` | This code is case insensitive. |
 | `currency` | `any` |  |
 | `discount` | `any` |  |
-| `event_ticket_type_id` | `string|nil` | The ticket type this coupon is restricted to, if any. |
+| `event_ticket_type_id` | `string\|nil` | The ticket type this coupon is restricted to, if any. |
 | `id` | `string` |  |
-| `percent_off` | `number|nil` |  |
-| `remaining_count` | `number` | Number of times the coupon can be used. |
+| `percent_off` | `number\|nil` |  |
+| `remaining_count` | `number` | Number of times the coupon can be used, up to 100000. |
 | `valid_end_at` | `any` |  |
 | `valid_start_at` | `any` |  |
 
@@ -1015,15 +1069,8 @@ local calendar_coupons, err = client:CalendarCoupon():list()
 
 ```lua
 local calendar_coupon, err = client:CalendarCoupon():create({
-  cents_off = 1, -- number|nil
   code = "example_code", -- string
-  currency = "example_currency", -- any
   discount = "example_discount", -- any
-  id = "example_id", -- string
-  percent_off = 1, -- number|nil
-  remaining_count = 1, -- number
-  valid_end_at = "example_valid_end_at", -- any
-  valid_start_at = "example_valid_start_at", -- any
 })
 ```
 
@@ -1036,9 +1083,9 @@ Create an instance: `local calendar_event = client:CalendarEvent(nil)`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
 | `load(match)` | Load a single entity by match criteria. |
+| `create(data)` | Create a new entity with the given data. |
 
 #### Fields
 
@@ -1065,10 +1112,6 @@ local calendar_events, err = client:CalendarEvent():list()
 
 ```lua
 local calendar_event, err = client:CalendarEvent():create({
-  id = "example_id", -- string
-  status = "example_status", -- string
-  submitted_by = "example_submitted_by", -- any
-  tags = {}, -- table
 })
 ```
 
@@ -1133,8 +1176,8 @@ Create an instance: `local contact = client:Contact(nil)`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
+| `create(data)` | Create a new entity with the given data. |
 | `remove(match)` | Remove the matching entity. |
 
 #### Fields
@@ -1147,11 +1190,11 @@ Create an instance: `local contact = client:Contact(nil)`
 | `email` | `string` |  |
 | `event_approved_count` | `number` |  |
 | `event_checked_in_count` | `number` |  |
-| `first_name` | `string|nil` |  |
+| `first_name` | `string\|nil` |  |
 | `id` | `string` |  |
-| `last_name` | `string|nil` |  |
+| `last_name` | `string\|nil` |  |
 | `membership` | `any` |  |
-| `name` | `string|nil` |  |
+| `name` | `string\|nil` |  |
 | `revenue_usd_cents` | `number` |  |
 | `tags` | `any` | Tag IDs or tag names to apply to the contacts. |
 | `user_id` | `string` |  |
@@ -1166,19 +1209,7 @@ local contacts, err = client:Contact():list()
 
 ```lua
 local contact, err = client:Contact():create({
-  avatar_url = "example_avatar_url", -- string
   contacts = {}, -- table
-  created_at = "example_created_at", -- string
-  email = "example_email", -- string
-  event_approved_count = 1, -- number
-  event_checked_in_count = 1, -- number
-  first_name = "example_first_name", -- string|nil
-  id = "example_id", -- string
-  last_name = "example_last_name", -- string|nil
-  membership = "example_membership", -- any
-  name = "example_name", -- string|nil
-  revenue_usd_cents = 1, -- number
-  user_id = "example_user_id", -- string
 })
 ```
 
@@ -1241,10 +1272,10 @@ Create an instance: `local contact_tag = client:ContactTag(nil)`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
-| `remove(match)` | Remove the matching entity. |
+| `create(data)` | Create a new entity with the given data. |
 | `update(data)` | Update an existing entity. |
+| `remove(match)` | Remove the matching entity. |
 
 #### Fields
 
@@ -1265,9 +1296,7 @@ local contact_tags, err = client:ContactTag():list()
 
 ```lua
 local contact_tag, err = client:ContactTag():create({
-  id = "example_id", -- string
   name = "example_name", -- string
-  tag_id = "example_tag_id", -- string
 })
 ```
 
@@ -1297,8 +1326,6 @@ Create an instance: `local contact_tag_assignment = client:ContactTagAssignment(
 
 ```lua
 local contact_tag_assignment, err = client:ContactTagAssignment():create({
-  applied_count = 1, -- number
-  skipped_count = 1, -- number
   tag = "example_tag", -- string
 })
 ```
@@ -1319,7 +1346,7 @@ Create an instance: `local cover_image = client:CoverImage(nil)`
 | Field | Type | Description |
 | --- | --- | --- |
 | `colors` | `any` | Dominant colors of the image as hex strings. |
-| `description` | `string|nil` |  |
+| `description` | `string\|nil` |  |
 | `id` | `string` |  |
 | `image_url` | `string` | Pass this as `cover_url` when creating or updating an event. |
 | `tags` | `table` |  |
@@ -1356,10 +1383,10 @@ Create an instance: `local event = client:Event(nil)`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `load(match)` | Load a single entity by match criteria. |
-| `remove(match)` | Remove the matching entity. |
+| `create(data)` | Create a new entity with the given data. |
 | `update(data)` | Update an existing entity. |
+| `remove(match)` | Remove the matching entity. |
 
 #### Fields
 
@@ -1368,7 +1395,7 @@ Create an instance: `local event = client:Event(nil)`
 | `can_register_for_multiple_tickets` | `boolean` | Whether a guest can register for multiple tickets in one registration (Group Registration). |
 | `confirmation_email_md` | `string` | Your message in the confirmation email, sent when a registration is confirmed, including when you approve a guest. |
 | `cover_url` | `string` | Specify an image that has been uploaded to the Luma CDN. |
-| `create_meeting` | `string` | Create a new Zoom meeting or Google Meet with the Zoom or Google account the user has connected to Luma, and use its join link as the event's `meeting_url`. |
+| `create_meeting` | `string` | Create a new Zoom meeting or Google Meet with a connected Zoom or Google account and use its join link as the event's `meeting_url`. |
 | `declined_email_md` | `string` | Your message in the email sent when you decline a guest's registration. |
 | `description_md` | `string` | Format your text with Markdown. |
 | `end_at` | `string` | ISO 8601 Datetime. |
@@ -1378,7 +1405,8 @@ Create an instance: `local event = client:Event(nil)`
 | `geo_address_json` | `any` | In-person location. |
 | `id` | `string` |  |
 | `location_visibility` | `string` | Set to `guests-only` to hide the precise location from people who haven't been approved — they'll see only the city and approximate area. |
-| `max_capacity` | `number|nil` | Once an event hits the max capacity, the event will be marked as sold out and registration will automatically be closed. |
+| `max_capacity` | `number\|nil` | Once an event hits the max capacity, the event will be marked as sold out and registration will automatically be closed. |
+| `meeting_owner_email` | `string` | Whose connected Zoom or Google account creates the meeting for `create_meeting`. |
 | `meeting_url` | `string` | Join link for online events (Zoom, Google Meet, etc.). |
 | `name` | `string` |  |
 | `name_requirement` | `string` | How to collect guest names: `full-name` uses a single field; `first-last` uses separate first and last name fields. |
@@ -1410,9 +1438,6 @@ local event, err = client:Event():load({ event_id = "event_id" })
 
 ```lua
 local event, err = client:Event():create({
-  event_id = "example_event_id", -- string
-  feedback_email = {}, -- table
-  id = "example_id", -- string
   name = "example_name", -- string
   start_at = "example_start_at", -- string
   timezone = "example_timezone", -- string
@@ -1428,11 +1453,11 @@ Create an instance: `local event_blast = client:EventBlast(nil)`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
 | `load(match)` | Load a single entity by match criteria. |
-| `remove(match)` | Remove the matching entity. |
+| `create(data)` | Create a new entity with the given data. |
 | `update(data)` | Update an existing entity. |
+| `remove(match)` | Remove the matching entity. |
 
 #### Fields
 
@@ -1451,7 +1476,7 @@ Create an instance: `local event_blast = client:EventBlast(nil)`
 | `sender` | `table` |  |
 | `sent_at` | `any` |  |
 | `status` | `string` | `scheduled` until the send finishes, then `sent`. |
-| `subject` | `string|nil` | Email subject line. |
+| `subject` | `string\|nil` | Email subject line. |
 
 #### Example: Load
 
@@ -1469,20 +1494,8 @@ local event_blasts, err = client:EventBlast():list({ event_id = "example" })
 
 ```lua
 local event_blast, err = client:EventBlast():create({
-  blast_id = "example_blast_id", -- string
-  can_edit = true, -- boolean
-  can_reschedule = true, -- boolean
   content_md = "example_content_md", -- string
-  email_open_count = 1, -- number
   event_id = "example_event_id", -- string
-  id = "example_id", -- string
-  recipient_count = 1, -- number
-  recipient_groups = {}, -- table
-  scheduled_for = "example_scheduled_for", -- string
-  sender = {}, -- table
-  sent_at = "example_sent_at", -- any
-  status = "example_status", -- string
-  subject = "example_subject", -- string|nil
 })
 ```
 
@@ -1510,10 +1523,7 @@ Create an instance: `local event_cancel_request = client:EventCancelRequest(nil)
 
 ```lua
 local event_cancel_request, err = client:EventCancelRequest():create({
-  cancellation_token = "example_cancellation_token", -- string
   event_id = "example_event_id", -- string
-  guest_count = 1, -- number
-  is_paid = true, -- boolean
 })
 ```
 
@@ -1526,23 +1536,23 @@ Create an instance: `local event_coupon = client:EventCoupon(nil)`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
+| `create(data)` | Create a new entity with the given data. |
 | `update(data)` | Update an existing entity. |
 
 #### Fields
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `cents_off` | `number|nil` |  |
+| `cents_off` | `number\|nil` |  |
 | `code` | `string` | This code is case insensitive. |
 | `currency` | `any` |  |
 | `discount` | `any` |  |
 | `event_id` | `string` | Event ID, this usually starts with evt- |
-| `event_ticket_type_id` | `string|nil` | The ticket type this coupon is restricted to, if any. |
+| `event_ticket_type_id` | `string\|nil` | The ticket type this coupon is restricted to, if any. |
 | `id` | `string` |  |
-| `percent_off` | `number|nil` |  |
-| `remaining_count` | `number` | Number of times the coupon can be used. |
+| `percent_off` | `number\|nil` |  |
+| `remaining_count` | `number` | Number of times the coupon can be used, up to 100000. |
 | `valid_end_at` | `any` |  |
 | `valid_start_at` | `any` |  |
 
@@ -1556,16 +1566,9 @@ local event_coupons, err = client:EventCoupon():list({ event_id = "example" })
 
 ```lua
 local event_coupon, err = client:EventCoupon():create({
-  cents_off = 1, -- number|nil
   code = "example_code", -- string
-  currency = "example_currency", -- any
   discount = "example_discount", -- any
   event_id = "example_event_id", -- string
-  id = "example_id", -- string
-  percent_off = 1, -- number|nil
-  remaining_count = 1, -- number
-  valid_end_at = "example_valid_end_at", -- any
-  valid_start_at = "example_valid_start_at", -- any
 })
 ```
 
@@ -1578,10 +1581,10 @@ Create an instance: `local event_tag = client:EventTag(nil)`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
-| `remove(match)` | Remove the matching entity. |
+| `create(data)` | Create a new entity with the given data. |
 | `update(data)` | Update an existing entity. |
+| `remove(match)` | Remove the matching entity. |
 
 #### Fields
 
@@ -1602,9 +1605,7 @@ local event_tags, err = client:EventTag():list()
 
 ```lua
 local event_tag, err = client:EventTag():create({
-  id = "example_id", -- string
   name = "example_name", -- string
-  tag_id = "example_tag_id", -- string
 })
 ```
 
@@ -1633,9 +1634,7 @@ Create an instance: `local event_tag_assignment = client:EventTagAssignment(nil)
 
 ```lua
 local event_tag_assignment, err = client:EventTagAssignment():create({
-  applied_count = 1, -- number
   event_ids = {}, -- table
-  skipped_count = 1, -- number
   tag = "example_tag", -- string
 })
 ```
@@ -1649,9 +1648,9 @@ Create an instance: `local guest = client:Guest(nil)`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
 | `load(match)` | Load a single entity by match criteria. |
+| `create(data)` | Create a new entity with the given data. |
 | `update(data)` | Update an existing entity. |
 
 #### Fields
@@ -1669,12 +1668,13 @@ Create an instance: `local guest = client:Guest(nil)`
 | `guests` | `table` |  |
 | `id` | `string` |  |
 | `invited_at` | `any` | When the guest was invited to the event. |
+| `is_ticket_key_invalidated` | `boolean` | True when `id` is a ticket key whose ticket has been removed, transferred or refunded. |
 | `joined_at` | `any` | When the guest first clicked the virtual join link (luma.com/join/...). |
 | `message` | `any` | Optional. |
-| `phone_number` | `string|nil` |  |
+| `phone_number` | `string\|nil` |  |
 | `registered_at` | `any` | When the guest registered for the event. |
 | `registration_answers` | `any` |  |
-| `send_email` | `boolean|nil` | Optional. |
+| `send_email` | `boolean\|nil` | Optional. |
 | `should_refund` | `boolean` | If you are moving a guest who has paid to `declined`, `waitlist`, or `pending_approval`, should we refund their payment? |
 | `skipped` | `table` | Guests that won't be added because they unsubscribed from your calendar, were removed or blocked by a calendar admin, or there is a block between you and them. |
 | `solana_address` | `any` |  |
@@ -1682,11 +1682,11 @@ Create an instance: `local guest = client:Guest(nil)`
 | `ticket` | `any` | Optional. |
 | `tickets` | `any` | Optional. |
 | `user_email` | `string` |  |
-| `user_first_name` | `string|nil` |  |
+| `user_first_name` | `string\|nil` |  |
 | `user_id` | `string` |  |
-| `user_last_name` | `string|nil` |  |
-| `user_name` | `string|nil` |  |
-| `utm_source` | `string|nil` | The UTM source parameter captured when the guest registered (from the `?utm_source=` query parameter). |
+| `user_last_name` | `string\|nil` |  |
+| `user_name` | `string\|nil` |  |
+| `utm_source` | `string\|nil` | Use `attribution_params.utm_source` instead. |
 
 #### Example: Load
 
@@ -1704,30 +1704,8 @@ local guests, err = client:Guest():list({ event_id = "example" })
 
 ```lua
 local guest, err = client:Guest():create({
-  approval_status = "example_approval_status", -- string
-  attribution_params = "example_attribution_params", -- any
-  check_in_qr_code = "example_check_in_qr_code", -- string
-  eth_address = "example_eth_address", -- any
   event_id = "example_event_id", -- string
-  event_ticket_orders = {}, -- table
-  event_tickets = {}, -- table
-  guest_id = "example_guest_id", -- string
   guests = {}, -- table
-  id = "example_id", -- string
-  invited_at = "example_invited_at", -- any
-  joined_at = "example_joined_at", -- any
-  phone_number = "example_phone_number", -- string|nil
-  registered_at = "example_registered_at", -- any
-  registration_answers = "example_registration_answers", -- any
-  skipped = {}, -- table
-  solana_address = "example_solana_address", -- any
-  status = "example_status", -- string
-  user_email = "example_user_email", -- string
-  user_first_name = "example_user_first_name", -- string|nil
-  user_id = "example_user_id", -- string
-  user_last_name = "example_user_last_name", -- string|nil
-  user_name = "example_user_name", -- string|nil
-  utm_source = "example_utm_source", -- string|nil
 })
 ```
 
@@ -1757,7 +1735,6 @@ Create an instance: `local guest_invite = client:GuestInvite(nil)`
 local guest_invite, err = client:GuestInvite():create({
   event_id = "example_event_id", -- string
   guests = {}, -- table
-  skipped = {}, -- table
 })
 ```
 
@@ -1779,8 +1756,8 @@ Create an instance: `local guest_ticket = client:GuestTicket(nil)`
 | `event_id` | `string` | Event ID, this usually starts with evt- |
 | `guest_id` | `string` | Guest identifier — the guest ID (gst-), a ticket key, a guest key (g-), or the user's email. |
 | `refunds` | `table` | Refunds issued for the removed tickets, one per ticket order. |
-| `send_email` | `boolean|nil` | Optional. |
-| `should_refund` | `boolean|nil` | Optional. |
+| `send_email` | `boolean\|nil` | Optional. |
+| `should_refund` | `boolean\|nil` | Optional. |
 | `ticket_ids_to_remove` | `table` | Existing ticket IDs to invalidate. |
 | `tickets_to_add` | `table` | Complimentary tickets to grant. |
 
@@ -1794,8 +1771,8 @@ Create an instance: `local host = client:Host(nil)`
 | Method | Description |
 | --- | --- |
 | `create(data)` | Create a new entity with the given data. |
-| `remove(match)` | Remove the matching entity. |
 | `update(data)` | Update an existing entity. |
+| `remove(match)` | Remove the matching entity. |
 
 #### Fields
 
@@ -1839,8 +1816,6 @@ Create an instance: `local image_upload = client:ImageUpload(nil)`
 
 ```lua
 local image_upload, err = client:ImageUpload():create({
-  file_url = "example_file_url", -- string
-  upload_url = "example_upload_url", -- string
 })
 ```
 
@@ -1873,10 +1848,7 @@ Create an instance: `local member = client:Member(nil)`
 ```lua
 local member, err = client:Member():create({
   email = "example_email", -- string
-  membership_id = "example_membership_id", -- string
   membership_tier_id = "example_membership_tier_id", -- string
-  status = "example_status", -- string
-  user_id = "example_user_id", -- string
 })
 ```
 
@@ -1896,7 +1868,7 @@ Create an instance: `local membership_tier = client:MembershipTier(nil)`
 | Field | Type | Description |
 | --- | --- | --- |
 | `access_info` | `any` |  |
-| `description` | `string|nil` |  |
+| `description` | `string\|nil` |  |
 | `id` | `string` |  |
 | `is_hidden` | `boolean` | Hidden tiers aren't shown on the calendar page and can't be joined by visitors, but members can still be added via the API. |
 | `name` | `string` |  |
@@ -1927,10 +1899,10 @@ Create an instance: `local organization_admin = client:OrganizationAdmin(nil)`
 | `api_id` | `string` | Use `id` instead. |
 | `avatar_url` | `string` |  |
 | `email` | `string` |  |
-| `first_name` | `string|nil` |  |
+| `first_name` | `string\|nil` |  |
 | `id` | `string` |  |
-| `last_name` | `string|nil` |  |
-| `name` | `string|nil` |  |
+| `last_name` | `string\|nil` |  |
+| `name` | `string\|nil` |  |
 
 #### Example: List
 
@@ -1947,32 +1919,32 @@ Create an instance: `local organization_calendar = client:OrganizationCalendar(n
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
+| `create(data)` | Create a new entity with the given data. |
 
 #### Fields
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `avatar_url` | `string|nil` | Specify an image that has been uploaded to the Luma CDN. |
+| `avatar_url` | `string\|nil` | Specify an image that has been uploaded to the Luma CDN. |
 | `coordinate` | `any` | Latitude and longitude of the calendar's primary location (e.g. |
-| `cover_image_url` | `string|nil` |  |
-| `description` | `string|nil` | Short description of the calendar. |
+| `cover_image_url` | `string\|nil` |  |
+| `description` | `string\|nil` | Short description of the calendar. |
 | `id` | `string` |  |
-| `instagram_handle` | `string|nil` | Instagram handle or profile URL (e.g. |
+| `instagram_handle` | `string\|nil` | Instagram handle or profile URL (e.g. |
 | `is_personal` | `boolean` |  |
 | `launch_status` | `string` | Calendar status: launched means Active; coming-soon shows a placeholder page; archived stops new follows and visitor event submissions. |
-| `linkedin_handle` | `string|nil` | LinkedIn path, e.g. |
+| `linkedin_handle` | `string\|nil` | LinkedIn path, e.g. |
 | `location` | `any` | City the calendar is based in (e.g. |
 | `name` | `string` | Name of the calendar. |
-| `slug` | `string|nil` | URL slug for the calendar page (e.g. |
-| `social_image_url` | `string|nil` |  |
-| `tiktok_handle` | `string|nil` | TikTok handle or profile URL (e.g. |
+| `slug` | `string\|nil` | URL slug for the calendar page (e.g. |
+| `social_image_url` | `string\|nil` |  |
+| `tiktok_handle` | `string\|nil` | TikTok handle or profile URL (e.g. |
 | `tint_color` | `any` | Tint color for the calendar in hex format (e.g. |
-| `twitter_handle` | `string|nil` | X (Twitter) handle or profile URL (e.g. |
+| `twitter_handle` | `string\|nil` | X (Twitter) handle or profile URL (e.g. |
 | `url` | `string` |  |
-| `website` | `string|nil` | Website URL. |
-| `youtube_handle` | `string|nil` | YouTube handle or channel URL (e.g. |
+| `website` | `string\|nil` | Website URL. |
+| `youtube_handle` | `string\|nil` | YouTube handle or channel URL (e.g. |
 
 #### Example: List
 
@@ -1984,25 +1956,7 @@ local organization_calendars, err = client:OrganizationCalendar():list()
 
 ```lua
 local organization_calendar, err = client:OrganizationCalendar():create({
-  avatar_url = "example_avatar_url", -- string|nil
-  coordinate = "example_coordinate", -- any
-  cover_image_url = "example_cover_image_url", -- string|nil
-  description = "example_description", -- string|nil
-  id = "example_id", -- string
-  instagram_handle = "example_instagram_handle", -- string|nil
-  is_personal = true, -- boolean
-  launch_status = "example_launch_status", -- string
-  linkedin_handle = "example_linkedin_handle", -- string|nil
-  location = "example_location", -- any
   name = "example_name", -- string
-  slug = "example_slug", -- string|nil
-  social_image_url = "example_social_image_url", -- string|nil
-  tiktok_handle = "example_tiktok_handle", -- string|nil
-  tint_color = "example_tint_color", -- any
-  twitter_handle = "example_twitter_handle", -- string|nil
-  url = "example_url", -- string
-  website = "example_website", -- string|nil
-  youtube_handle = "example_youtube_handle", -- string|nil
 })
 ```
 
@@ -2028,33 +1982,34 @@ Create an instance: `local organization_event = client:OrganizationEvent(nil)`
 | `coordinate` | `any` | Latitude and longitude of the event location. |
 | `cover_url` | `string` |  |
 | `created_at` | `string` | ISO 8601 Datetime. |
+| `created_by_api_key_id` | `string\|nil` | The API key that created the event. |
 | `display_price` | `any` | The starting ticket price shown on the event card. |
 | `duration_interval` | `string` | ISO 8601 Duration. |
 | `end_at` | `string` | ISO 8601 Datetime. |
 | `feedback_email` | `table` | Settings for the post-event feedback email sent to guests. |
 | `geo_address_json` | `any` |  |
-| `geo_latitude` | `string|nil` | Use `coordinate.latitude` instead. |
-| `geo_longitude` | `string|nil` | Use `coordinate.longitude` instead. |
+| `geo_latitude` | `string\|nil` | Use `coordinate.latitude` instead. |
+| `geo_longitude` | `string\|nil` | Use `coordinate.longitude` instead. |
 | `id` | `string` |  |
 | `location_type` | `string` | `offline` for in-person events. |
 | `location_visibility` | `string` | Whether the event's address is shown to everyone or only to approved guests. |
 | `managing_calendars` | `table` | Calendars with manage access to this event, with the event's status on each. |
-| `max_capacity` | `number|nil` | The maximum number of approved tickets allowed across all ticket types, as configured by the host. |
-| `meeting_url` | `string|nil` |  |
+| `max_capacity` | `number\|nil` | The maximum number of approved tickets allowed across all ticket types, as configured by the host. |
+| `meeting_url` | `string\|nil` |  |
 | `name` | `string` |  |
 | `platform` | `string` |  |
 | `registration_open` | `boolean` | Whether the host is accepting registrations. |
 | `registration_questions` | `table` |  |
 | `require_approval` | `boolean` | `true` if registering requires host approval — i.e. |
-| `spots_remaining` | `number|nil` | Spots left before the event hits its max capacity. |
+| `spots_remaining` | `number\|nil` | Spots left before the event hits its max capacity. |
 | `start_at` | `string` | ISO 8601 Datetime. |
 | `timezone` | `string` | IANA Timezone, e.g. |
 | `url` | `string` |  |
-| `user_api_id` | `string` | Use `user_id` instead. |
-| `user_id` | `string` |  |
+| `user_api_id` | `string\|nil` | Use `user_id` instead. |
+| `user_id` | `string\|nil` | The user who created the event. |
 | `visibility` | `string` |  |
 | `waitlist_status` | `string` | `enabled` if the event has a waitlist. |
-| `zoom_meeting_url` | `string|nil` | Use `meeting_url` instead. |
+| `zoom_meeting_url` | `string\|nil` | Use `meeting_url` instead. |
 
 #### Example: List
 
@@ -2105,8 +2060,8 @@ Create an instance: `local place = client:Place(nil)`
 | Field | Type | Description |
 | --- | --- | --- |
 | `coordinate` | `any` |  |
-| `full_address` | `string|nil` |  |
-| `name` | `string|nil` |  |
+| `full_address` | `string\|nil` |  |
+| `name` | `string\|nil` |  |
 | `place_id` | `string` | Google Maps Place ID. |
 
 #### Example: List
@@ -2124,28 +2079,30 @@ Create an instance: `local ticket_type = client:TicketType(nil)`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
 | `load(match)` | Load a single entity by match criteria. |
-| `remove(match)` | Remove the matching entity. |
+| `create(data)` | Create a new entity with the given data. |
 | `update(data)` | Update an existing entity. |
+| `remove(match)` | Remove the matching entity. |
 
 #### Fields
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `cents` | `any` | Price in the currency's minor unit (e.g. |
-| `currency` | `string|nil` | ISO 4217 currency code like `usd`. |
+| `currency` | `string\|nil` | ISO 4217 currency code like `usd`. |
 | `description` | `string` |  |
 | `event_id` | `string` | Event ID, this usually starts with evt- |
 | `event_ticket_type_id` | `string` | Ticket type ID, this usually starts with ttype- |
 | `id` | `string` |  |
 | `is_flexible` | `boolean` | Pay-what-you-want pricing: guests choose an amount of at least `min_cents`. |
 | `is_hidden` | `boolean` |  |
-| `max_capacity` | `number|nil` |  |
+| `max_capacity` | `number\|nil` |  |
+| `max_per_guest` | `number\|nil` | Luma Pro calendars only. |
 | `min_cents` | `any` | Minimum amount for pay-what-you-want pricing, in the currency's minor unit. |
 | `name` | `string` |  |
 | `require_approval` | `boolean` |  |
+| `tint_color` | `any` | Color for this ticket type, as a 3 or 6-digit hex code like `#bb2dc7`. |
 | `type` | `string` |  |
 | `valid_end_at` | `any` |  |
 | `valid_start_at` | `any` |  |
@@ -2167,8 +2124,6 @@ local ticket_types, err = client:TicketType():list({ event_id = "example" })
 ```lua
 local ticket_type, err = client:TicketType():create({
   event_id = "example_event_id", -- string
-  event_ticket_type_id = "example_event_ticket_type_id", -- string
-  id = "example_id", -- string
   name = "example_name", -- string
   type = "example_type", -- string
 })
@@ -2191,10 +2146,10 @@ Create an instance: `local user = client:User(nil)`
 | --- | --- | --- |
 | `avatar_url` | `string` |  |
 | `email` | `string` |  |
-| `first_name` | `string|nil` |  |
+| `first_name` | `string\|nil` |  |
 | `id` | `string` |  |
-| `last_name` | `string|nil` |  |
-| `name` | `string|nil` |  |
+| `last_name` | `string\|nil` |  |
+| `name` | `string\|nil` |  |
 
 #### Example: Load
 
@@ -2211,11 +2166,11 @@ Create an instance: `local webhook = client:Webhook(nil)`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
 | `load(match)` | Load a single entity by match criteria. |
-| `remove(match)` | Remove the matching entity. |
+| `create(data)` | Create a new entity with the given data. |
 | `update(data)` | Update an existing entity. |
+| `remove(match)` | Remove the matching entity. |
 
 #### Fields
 
@@ -2244,23 +2199,18 @@ local webhooks, err = client:Webhook():list()
 
 ```lua
 local webhook, err = client:Webhook():create({
-  created_at = "example_created_at", -- string
   event_types = {}, -- table
-  id = "example_id", -- string
-  secret = "example_secret", -- string
-  status = "example_status", -- string
   url = "example_url", -- string
 })
 ```
 
 ## Features
 
-This SDK ships 8 optional features. Each is **inactive until you
-switch it on**, so an SDK you have not configured behaves exactly as if none of
-them existed — no retries, no cache, no logging, no measurable overhead.
+This SDK ships 9 optional features.
+Each is **inactive until you switch it on**, so an SDK you have not
+configured behaves exactly as if none of them existed, with no measurable overhead.
 
-Activate a feature by name in the client options, alongside the options shown
-above:
+Activate a feature by name in the `feature` client option:
 
 | Feature | What it does |
 |---|---|
@@ -2270,10 +2220,11 @@ above:
 | [`paging`](#paging) | Paging |
 | [`ratelimit`](#ratelimit) | Rate limiting |
 | [`retry`](#retry) | Retry |
+| [`secrets`](#secrets) | Secrets |
 | [`test`](#test) | Test transport |
 | [`timeout`](#timeout) | Timeout |
 
-> **Order matters for `ratelimit`, `retry`, `timeout`.** These wrap the
+> **Order matters for `ratelimit`, `retry`, `secrets`, `timeout`.** These wrap the
 > transport, so each one wraps whatever is already installed: the order you
 > activate them in IS the nesting order. Activating them as an ordered list
 > rather than a map is what fixes that order.
@@ -2364,6 +2315,24 @@ Set `feature.retry.active` to enable it, then override any of the options above.
 transport features decides what it sees. A feature activated later wraps one
 activated earlier.
 
+### secrets
+
+Secrets.
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `cache` | `true` |
+| `exchange` | `{active: false, method: 'POST', path: 'auth/token', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, statuses: [401]}` |
+| `name` | `'apikey'` |
+| `providers` | `[]` |
+
+Set `feature.secrets.active` to enable it, then override any of the options above.
+
+`secrets` wraps the transport, so its position among the other
+transport features decides what it sees. A feature activated later wraps one
+activated earlier.
+
 ### test
 
 Test transport.
@@ -2431,16 +2400,12 @@ feature hook before executing:
 PrePoint → PreSpec → PreRequest → PreResponse → PreResult → PreDone
 ```
 
-- **PrePoint**: Resolves which API endpoint to call based on the
-  operation name and entity configuration.
-- **PreSpec**: Builds the HTTP spec — URL, method, headers, body —
-  from the resolved point and the caller's parameters.
-- **PreRequest**: Sends the HTTP request. Features can intercept here
-  to replace the transport (as TestFeature does with mocks).
+- **PrePoint**: Resolves which API endpoint to call based on the operation name and entity configuration.
+- **PreSpec**: Builds the HTTP spec — URL, method, headers, body — from the resolved point and the caller's parameters.
+- **PreRequest**: Sends the HTTP request. Features can intercept here to replace the transport.
 - **PreResponse**: Parses the raw HTTP response.
 - **PreResult**: Extracts the business data from the parsed response.
-- **PreDone**: Final stage before returning to the caller. Entity
-  state (match, data) is updated here.
+- **PreDone**: Final stage before returning to the caller. Entity state (match, data) is updated here.
 
 If any stage errors, the pipeline short-circuits and the error surfaces
 to the caller — see [Error handling](#error-handling) for how that looks
@@ -2460,6 +2425,7 @@ The SDK ships with built-in features:
 - **PagingFeature**: Paging
 - **RatelimitFeature**: Rate limiting
 - **RetryFeature**: Retry
+- **SecretsFeature**: Secrets
 - **TestFeature**: Test transport
 - **TimeoutFeature**: Timeout
 
@@ -2470,8 +2436,10 @@ were added, so later features can override earlier ones.
 
 The Lua SDK uses plain Lua tables throughout rather than typed
 objects. This mirrors the dynamic nature of the API and keeps the
-SDK flexible — no code generation is needed when the API schema
-changes.
+SDK flexible: code that works with the tables needs no regeneration
+when the API schema changes. The typed models in
+`luma_types.lua` follow the schema only when the SDK is
+regenerated.
 
 Use `helpers.to_map()` to safely validate that a value is a table.
 
@@ -2485,7 +2453,7 @@ lua/
 ├── features.lua             -- Feature factory
 ├── core/                    -- Core types and context
 ├── entity/                  -- Entity implementations
-├── feature/                 -- Built-in features (Base, Test, Log)
+├── feature/                 -- Feature implementations
 ├── utility/                 -- Utility functions and struct library
 └── test/                    -- Test suites
 ```
@@ -2513,7 +2481,8 @@ but no stored state.
 ### Direct vs entity access
 
 The entity interface handles URL construction, parameter placement,
-and response parsing automatically. Use it for standard CRUD operations.
+and response parsing automatically. Use it for the operations each
+entity declares.
 
 `direct()` gives full control over the HTTP request. Use it for
 non-standard endpoints, bulk operations, or any path not modelled as

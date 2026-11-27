@@ -7,8 +7,8 @@ Complete API reference for the Luma JavaScript SDK.
 
 ### Constructor
 
-```ts
-new LumaSDK(options?: object)
+```js
+new LumaSDK(options)
 ```
 
 Create a new SDK client instance.
@@ -19,12 +19,13 @@ Create a new SDK client instance.
 | --- | --- | --- |
 | `options` | `object` | SDK configuration options. |
 | `options.apikey` | `string` | API key for authentication. |
-| `options.base` | `string` | Base URL for API requests. |
-| `options.prefix` | `string` | URL prefix appended after base. |
-| `options.suffix` | `string` | URL suffix appended after path. |
-| `options.headers` | `object` | Custom headers for all requests. |
-| `options.feature` | `object` | Feature configuration. |
-| `options.system` | `object` | System overrides (e.g. custom fetch). |
+| `options.base` | `string` | Base URL of the API server. |
+| `options.prefix` | `string` | URL path prefix prepended to all requests. |
+| `options.suffix` | `string` | URL path suffix appended to all requests. |
+| `options.headers` | `object` | Headers sent with every request. |
+| `options.feature` | `object` | Feature activation flags. |
+| `options.extend` | `Feature[]` | Additional feature instances to load. |
+| `options.system` | `object` | System overrides, such as a custom fetch function. |
 
 
 ### Static Methods
@@ -33,7 +34,7 @@ Create a new SDK client instance.
 
 Create a test client with mock features active.
 
-```ts
+```js
 const client = LumaSDK.test()
 ```
 
@@ -48,6 +49,18 @@ const client = LumaSDK.test()
 
 
 ### Instance Methods
+
+#### `ApiKey(data?: object)`
+
+Create a new `ApiKey` entity instance.
+
+**Parameters:**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `data` | `object` | Initial entity data. |
+
+**Returns:** `ApiKeyEntity` instance.
 
 #### `Calendar(data?: object)`
 
@@ -514,9 +527,66 @@ as `callopts.signal`, and ends when it aborts.
 
 ---
 
+## ApiKeyEntity
+
+```js
+const api_key = client.ApiKey()
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `acting_user` | `*` | Yes | The user this key’s requests act as: the calendar owner, for a personal calendar’s key. |
+| `calendar` | `*` | Yes | The calendar this request acts on: the key’s calendar, or for an organization key the calendar in the `x-luma-calendar-id` header. |
+| `created_at` | `string` | Yes | ISO 8601 Datetime. |
+| `id` | `string` | Yes | API key ID, this usually starts with apik- |
+| `last_used_at` | `*` | Yes | When the key was last used, updated at most every 15 minutes. |
+| `masked_key` | `string` | Yes | The key with all but its prefix (like `luma_sk_`) and last characters hidden. |
+| `name` | `string\|null` | Yes |  |
+| `scope` | `*` | Yes | What the key can access: a single calendar, or every calendar in an organization. |
+
+### Operations
+
+#### `load(match: object, ctrl?: object)`
+
+Load a single entity matching the given criteria. Resolves to the entity, whose record `data()` reads.
+
+```js
+const result = await client.ApiKey().load({ id: 'api_key_id' })
+```
+
+### Common Methods
+
+#### `data(data?: object)`
+
+Get or set the entity data. When called with data, sets the entity's
+internal data and returns the current data. When called without
+arguments, returns a copy of the current data.
+
+#### `match(match?: object)`
+
+Get or set the entity match criteria. Works the same as `data()`.
+
+#### `make()`
+
+Create a new `ApiKeyEntity` instance with the same client and
+options.
+
+#### `client()`
+
+Return the parent `LumaSDK` instance.
+
+#### `entopts()`
+
+Return a copy of the entity options.
+
+
+---
+
 ## CalendarEntity
 
-```ts
+```js
 const calendar = client.Calendar()
 ```
 
@@ -524,26 +594,27 @@ const calendar = client.Calendar()
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `avatar_url` | `string|null` | Yes | Specify an image that has been uploaded to the Luma CDN. |
+| `avatar_url` | `string\|null` | Yes | Specify an image that has been uploaded to the Luma CDN. |
 | `calendar_id` | `string` | Yes | Calendar ID, this usually starts with cal-. |
 | `coordinate` | `*` | Yes | Latitude and longitude of the calendar's primary location (e.g. |
-| `cover_image_url` | `string|null` | Yes |  |
-| `description` | `string|null` | Yes | Short description of the calendar. |
+| `cover_image_url` | `string\|null` | Yes |  |
+| `description` | `string\|null` | Yes | Short description of the calendar. |
+| `event_defaults` | `Object` | Yes | Settings new events on this calendar start with. |
 | `id` | `string` | Yes |  |
-| `instagram_handle` | `string|null` | Yes | Instagram handle or profile URL (e.g. |
+| `instagram_handle` | `string\|null` | Yes | Instagram handle or profile URL (e.g. |
 | `is_personal` | `boolean` | Yes |  |
 | `launch_status` | `string` | Yes | Calendar status: launched means Active; coming-soon shows a placeholder page; archived stops new follows and visitor event submissions. |
-| `linkedin_handle` | `string|null` | Yes | LinkedIn path, e.g. |
+| `linkedin_handle` | `string\|null` | Yes | LinkedIn path, e.g. |
 | `location` | `*` | Yes | City the calendar is based in (e.g. |
 | `name` | `string` | Yes | Name of the calendar. |
-| `slug` | `string|null` | Yes | URL slug for the calendar page (e.g. |
-| `social_image_url` | `string|null` | Yes |  |
-| `tiktok_handle` | `string|null` | Yes | TikTok handle or profile URL (e.g. |
+| `slug` | `string\|null` | Yes | URL slug for the calendar page (e.g. |
+| `social_image_url` | `string\|null` | Yes |  |
+| `tiktok_handle` | `string\|null` | Yes | TikTok handle or profile URL (e.g. |
 | `tint_color` | `*` | Yes | Tint color for the calendar in hex format (e.g. |
-| `twitter_handle` | `string|null` | Yes | X (Twitter) handle or profile URL (e.g. |
+| `twitter_handle` | `string\|null` | Yes | X (Twitter) handle or profile URL (e.g. |
 | `url` | `string` | Yes |  |
-| `website` | `string|null` | Yes | Website URL. |
-| `youtube_handle` | `string|null` | Yes | YouTube handle or channel URL (e.g. |
+| `website` | `string\|null` | Yes | Website URL. |
+| `youtube_handle` | `string\|null` | Yes | YouTube handle or channel URL (e.g. |
 
 ### Field Usage by Operation
 
@@ -554,6 +625,7 @@ const calendar = client.Calendar()
 | `coordinate` | - | - |
 | `cover_image_url` | - | - |
 | `description` | - | Yes |
+| `event_defaults` | - | Yes |
 | `id` | - | - |
 | `instagram_handle` | - | Yes |
 | `is_personal` | - | - |
@@ -576,17 +648,16 @@ const calendar = client.Calendar()
 
 Load a single entity matching the given criteria. Resolves to the entity, whose record `data()` reads.
 
-```ts
+```js
 const result = await client.Calendar().load({ id: 'calendar_id' })
 ```
 
 #### `update(data: object, ctrl?: object)`
 
-Update an existing entity. The data must include the entity `id`. Resolves to the updated entity.
+Update an existing entity. Resolves to the updated entity.
 
-```ts
+```js
 const result = await client.Calendar().update({
-  id: 'calendar_id',
   // Fields to update
 })
 ```
@@ -621,7 +692,7 @@ Return a copy of the entity options.
 
 ## CalendarAdminEntity
 
-```ts
+```js
 const calendar_admin = client.CalendarAdmin()
 ```
 
@@ -633,36 +704,29 @@ const calendar_admin = client.CalendarAdmin()
 | `email` | `string` | Yes |  |
 | `emails` | `Array` | Yes | Emails of the people to make admins. |
 | `entries` | `Array` | Yes | All of the calendar's admins after the add. |
-| `first_name` | `string|null` | Yes |  |
+| `first_name` | `string\|null` | Yes |  |
 | `id` | `string` | Yes |  |
-| `last_name` | `string|null` | Yes |  |
-| `name` | `string|null` | Yes |  |
+| `last_name` | `string\|null` | Yes |  |
+| `name` | `string\|null` | Yes |  |
 
 ### Operations
-
-#### `create(data: object, ctrl?: object)`
-
-Create a new entity with the given data. Resolves to the created entity.
-
-```ts
-const result = await client.CalendarAdmin().create({
-  avatar_url: 'example_avatar_url',
-  email: 'example_email',
-  emails: [],
-  entries: [],
-  first_name: 'example_first_name',
-  id: 'example_id',
-  last_name: 'example_last_name',
-  name: 'example_name',
-})
-```
 
 #### `list(match: object, ctrl?: object)`
 
 List entities matching the given criteria. Resolves to an array of entities, one per record.
 
-```ts
+```js
 const results = await client.CalendarAdmin().list()
+```
+
+#### `create(data: object, ctrl?: object)`
+
+Create a new entity with the given data. Resolves to the created entity.
+
+```js
+const result = await client.CalendarAdmin().create({
+  emails: [],
+})
 ```
 
 ### Common Methods
@@ -695,7 +759,7 @@ Return a copy of the entity options.
 
 ## CalendarCouponEntity
 
-```ts
+```js
 const calendar_coupon = client.CalendarCoupon()
 ```
 
@@ -703,14 +767,14 @@ const calendar_coupon = client.CalendarCoupon()
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `cents_off` | `number|null` | Yes |  |
+| `cents_off` | `number\|null` | Yes |  |
 | `code` | `string` | Yes | This code is case insensitive. |
 | `currency` | `*` | Yes |  |
 | `discount` | `*` | Yes |  |
-| `event_ticket_type_id` | `string|null` | No | The ticket type this coupon is restricted to, if any. |
+| `event_ticket_type_id` | `string\|null` | No | The ticket type this coupon is restricted to, if any. |
 | `id` | `string` | Yes |  |
-| `percent_off` | `number|null` | Yes |  |
-| `remaining_count` | `number` | Yes | Number of times the coupon can be used. |
+| `percent_off` | `number\|null` | Yes |  |
+| `remaining_count` | `number` | Yes | Number of times the coupon can be used, up to 100000. |
 | `valid_end_at` | `*` | Yes |  |
 | `valid_start_at` | `*` | Yes |  |
 
@@ -731,37 +795,30 @@ const calendar_coupon = client.CalendarCoupon()
 
 ### Operations
 
-#### `create(data: object, ctrl?: object)`
-
-Create a new entity with the given data. Resolves to the created entity.
-
-```ts
-const result = await client.CalendarCoupon().create({
-  cents_off: 1,
-  code: 'example_code',
-  currency: 'example_currency',
-  discount: 'example_discount',
-  id: 'example_id',
-  percent_off: 1,
-  remaining_count: 1,
-  valid_end_at: 'example_valid_end_at',
-  valid_start_at: 'example_valid_start_at',
-})
-```
-
 #### `list(match: object, ctrl?: object)`
 
 List entities matching the given criteria. Resolves to an array of entities, one per record.
 
-```ts
+```js
 const results = await client.CalendarCoupon().list()
+```
+
+#### `create(data: object, ctrl?: object)`
+
+Create a new entity with the given data. Resolves to the created entity.
+
+```js
+const result = await client.CalendarCoupon().create({
+  code: 'example_code',
+  discount: 'example_discount',
+})
 ```
 
 #### `update(data: object, ctrl?: object)`
 
-Update an existing entity. The data must include the entity `id`. Resolves to the updated entity.
+Update an existing entity. Resolves to the updated entity.
 
-```ts
+```js
 const result = await client.CalendarCoupon().update({
   // Fields to update
 })
@@ -797,7 +854,7 @@ Return a copy of the entity options.
 
 ## CalendarEventEntity
 
-```ts
+```js
 const calendar_event = client.CalendarEvent()
 ```
 
@@ -812,24 +869,11 @@ const calendar_event = client.CalendarEvent()
 
 ### Operations
 
-#### `create(data: object, ctrl?: object)`
-
-Create a new entity with the given data. Resolves to the created entity.
-
-```ts
-const result = await client.CalendarEvent().create({
-  id: 'example_id',
-  status: 'example_status',
-  submitted_by: 'example_submitted_by',
-  tags: [],
-})
-```
-
 #### `list(match: object, ctrl?: object)`
 
 List entities matching the given criteria. Resolves to an array of entities, one per record.
 
-```ts
+```js
 const results = await client.CalendarEvent().list()
 ```
 
@@ -837,8 +881,17 @@ const results = await client.CalendarEvent().list()
 
 Load a single entity matching the given criteria. Resolves to the entity, whose record `data()` reads.
 
-```ts
+```js
 const result = await client.CalendarEvent().load()
+```
+
+#### `create(data: object, ctrl?: object)`
+
+Create a new entity with the given data. Resolves to the created entity.
+
+```js
+const result = await client.CalendarEvent().create({
+})
 ```
 
 ### Common Methods
@@ -871,7 +924,7 @@ Return a copy of the entity options.
 
 ## CalendarEventApprovalEntity
 
-```ts
+```js
 const calendar_event_approval = client.CalendarEventApproval()
 ```
 
@@ -887,7 +940,7 @@ const calendar_event_approval = client.CalendarEventApproval()
 
 Create a new entity with the given data. Resolves to the created entity.
 
-```ts
+```js
 const result = await client.CalendarEventApproval().create({
   calendar_event_id: 'example_calendar_event_id',
 })
@@ -923,7 +976,7 @@ Return a copy of the entity options.
 
 ## CalendarEventRejectionEntity
 
-```ts
+```js
 const calendar_event_rejection = client.CalendarEventRejection()
 ```
 
@@ -941,7 +994,7 @@ const calendar_event_rejection = client.CalendarEventRejection()
 
 Create a new entity with the given data. Resolves to the created entity.
 
-```ts
+```js
 const result = await client.CalendarEventRejection().create({
   calendar_event_id: 'example_calendar_event_id',
 })
@@ -977,7 +1030,7 @@ Return a copy of the entity options.
 
 ## ContactEntity
 
-```ts
+```js
 const contact = client.Contact()
 ```
 
@@ -991,11 +1044,11 @@ const contact = client.Contact()
 | `email` | `string` | Yes |  |
 | `event_approved_count` | `number` | Yes |  |
 | `event_checked_in_count` | `number` | Yes |  |
-| `first_name` | `string|null` | Yes |  |
+| `first_name` | `string\|null` | Yes |  |
 | `id` | `string` | Yes |  |
-| `last_name` | `string|null` | Yes |  |
+| `last_name` | `string\|null` | Yes |  |
 | `membership` | `*` | Yes |  |
-| `name` | `string|null` | Yes |  |
+| `name` | `string\|null` | Yes |  |
 | `revenue_usd_cents` | `number` | Yes |  |
 | `tags` | `*` | No | Tag IDs or tag names to apply to the contacts. |
 | `user_id` | `string` | Yes |  |
@@ -1021,42 +1074,30 @@ const contact = client.Contact()
 
 ### Operations
 
-#### `create(data: object, ctrl?: object)`
-
-Create a new entity with the given data. Resolves to the created entity.
-
-```ts
-const result = await client.Contact().create({
-  avatar_url: 'example_avatar_url',
-  contacts: [],
-  created_at: 'example_created_at',
-  email: 'example_email',
-  event_approved_count: 1,
-  event_checked_in_count: 1,
-  first_name: 'example_first_name',
-  id: 'example_id',
-  last_name: 'example_last_name',
-  membership: 'example_membership',
-  name: 'example_name',
-  revenue_usd_cents: 1,
-  user_id: 'example_user_id',
-})
-```
-
 #### `list(match: object, ctrl?: object)`
 
 List entities matching the given criteria. Resolves to an array of entities, one per record.
 
-```ts
+```js
 const results = await client.Contact().list()
+```
+
+#### `create(data: object, ctrl?: object)`
+
+Create a new entity with the given data. Resolves to the created entity.
+
+```js
+const result = await client.Contact().create({
+  contacts: [],
+})
 ```
 
 #### `remove(match: object, ctrl?: object)`
 
 Remove the entity matching the given criteria. Resolves to the entity, marked as deleted.
 
-```ts
-const result = await client.Contact().remove({ id: 'id' })
+```js
+const result = await client.Contact().remove({ id: 'contact_id' })
 ```
 
 ### Common Methods
@@ -1089,7 +1130,7 @@ Return a copy of the entity options.
 
 ## ContactBlockEntity
 
-```ts
+```js
 const contact_block = client.ContactBlock()
 ```
 
@@ -1106,7 +1147,7 @@ const contact_block = client.ContactBlock()
 
 Create a new entity with the given data. Resolves to the created entity.
 
-```ts
+```js
 const result = await client.ContactBlock().create({
 })
 ```
@@ -1141,7 +1182,7 @@ Return a copy of the entity options.
 
 ## ContactRestoreEntity
 
-```ts
+```js
 const contact_restore = client.ContactRestore()
 ```
 
@@ -1158,7 +1199,7 @@ const contact_restore = client.ContactRestore()
 
 Create a new entity with the given data. Resolves to the created entity.
 
-```ts
+```js
 const result = await client.ContactRestore().create({
 })
 ```
@@ -1193,7 +1234,7 @@ Return a copy of the entity options.
 
 ## ContactTagEntity
 
-```ts
+```js
 const contact_tag = client.ContactTag()
 ```
 
@@ -1217,42 +1258,40 @@ const contact_tag = client.ContactTag()
 
 ### Operations
 
-#### `create(data: object, ctrl?: object)`
-
-Create a new entity with the given data. Resolves to the created entity.
-
-```ts
-const result = await client.ContactTag().create({
-  id: 'example_id',
-  name: 'example_name',
-  tag_id: 'example_tag_id',
-})
-```
-
 #### `list(match: object, ctrl?: object)`
 
 List entities matching the given criteria. Resolves to an array of entities, one per record.
 
-```ts
+```js
 const results = await client.ContactTag().list()
+```
+
+#### `create(data: object, ctrl?: object)`
+
+Create a new entity with the given data. Resolves to the created entity.
+
+```js
+const result = await client.ContactTag().create({
+  name: 'example_name',
+})
+```
+
+#### `update(data: object, ctrl?: object)`
+
+Update an existing entity. Resolves to the updated entity.
+
+```js
+const result = await client.ContactTag().update({
+  // Fields to update
+})
 ```
 
 #### `remove(match: object, ctrl?: object)`
 
 Remove the entity matching the given criteria. Resolves to the entity, marked as deleted.
 
-```ts
-const result = await client.ContactTag().remove({ id: 'id' })
-```
-
-#### `update(data: object, ctrl?: object)`
-
-Update an existing entity. The data must include the entity `id`. Resolves to the updated entity.
-
-```ts
-const result = await client.ContactTag().update({
-  // Fields to update
-})
+```js
+const result = await client.ContactTag().remove({ id: 'contact_tag_id' })
 ```
 
 ### Common Methods
@@ -1285,7 +1324,7 @@ Return a copy of the entity options.
 
 ## ContactTagAssignmentEntity
 
-```ts
+```js
 const contact_tag_assignment = client.ContactTagAssignment()
 ```
 
@@ -1305,10 +1344,8 @@ const contact_tag_assignment = client.ContactTagAssignment()
 
 Create a new entity with the given data. Resolves to the created entity.
 
-```ts
+```js
 const result = await client.ContactTagAssignment().create({
-  applied_count: 1,
-  skipped_count: 1,
   tag: 'example_tag',
 })
 ```
@@ -1317,7 +1354,7 @@ const result = await client.ContactTagAssignment().create({
 
 Remove the entity matching the given criteria. Resolves to the entity, marked as deleted.
 
-```ts
+```js
 const result = await client.ContactTagAssignment().remove()
 ```
 
@@ -1351,7 +1388,7 @@ Return a copy of the entity options.
 
 ## CoverImageEntity
 
-```ts
+```js
 const cover_image = client.CoverImage()
 ```
 
@@ -1360,7 +1397,7 @@ const cover_image = client.CoverImage()
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `colors` | `*` | Yes | Dominant colors of the image as hex strings. |
-| `description` | `string|null` | Yes |  |
+| `description` | `string\|null` | Yes |  |
 | `id` | `string` | Yes |  |
 | `image_url` | `string` | Yes | Pass this as `cover_url` when creating or updating an event. |
 | `tags` | `Array` | Yes |  |
@@ -1371,7 +1408,7 @@ const cover_image = client.CoverImage()
 
 List entities matching the given criteria. Resolves to an array of entities, one per record.
 
-```ts
+```js
 const results = await client.CoverImage().list({ query: "example" })
 ```
 
@@ -1405,7 +1442,7 @@ Return a copy of the entity options.
 
 ## EntityLookupEntity
 
-```ts
+```js
 const entity_lookup = client.EntityLookup()
 ```
 
@@ -1415,7 +1452,7 @@ const entity_lookup = client.EntityLookup()
 
 Load a single entity matching the given criteria. Resolves to the entity, whose record `data()` reads.
 
-```ts
+```js
 const result = await client.EntityLookup().load({ slug: 'slug' })
 ```
 
@@ -1449,7 +1486,7 @@ Return a copy of the entity options.
 
 ## EventEntity
 
-```ts
+```js
 const event = client.Event()
 ```
 
@@ -1460,17 +1497,18 @@ const event = client.Event()
 | `can_register_for_multiple_tickets` | `boolean` | No | Whether a guest can register for multiple tickets in one registration (Group Registration). |
 | `confirmation_email_md` | `string` | No | Your message in the confirmation email, sent when a registration is confirmed, including when you approve a guest. |
 | `cover_url` | `string` | No | Specify an image that has been uploaded to the Luma CDN. |
-| `create_meeting` | `string` | No | Create a new Zoom meeting or Google Meet with the Zoom or Google account the user has connected to Luma, and use its join link as the event's `meeting_url`. |
+| `create_meeting` | `string` | No | Create a new Zoom meeting or Google Meet with a connected Zoom or Google account and use its join link as the event's `meeting_url`. |
 | `declined_email_md` | `string` | No | Your message in the email sent when you decline a guest's registration. |
 | `description_md` | `string` | No | Format your text with Markdown. |
 | `end_at` | `string` | No | ISO 8601 Datetime. |
 | `event_id` | `string` | Yes | Event ID, this usually starts with evt- |
-| `feedback_email` | `Object` | Yes | Settings for the post-event feedback email sent to guests. |
+| `feedback_email` | `Object` | No | Settings for the post-event feedback email sent to guests. |
 | `font` | `*` | No | Font for the event name and headings on the event page. |
 | `geo_address_json` | `*` | No | In-person location. |
 | `id` | `string` | Yes |  |
 | `location_visibility` | `string` | No | Set to `guests-only` to hide the precise location from people who haven't been approved — they'll see only the city and approximate area. |
-| `max_capacity` | `number|null` | No | Once an event hits the max capacity, the event will be marked as sold out and registration will automatically be closed. |
+| `max_capacity` | `number\|null` | No | Once an event hits the max capacity, the event will be marked as sold out and registration will automatically be closed. |
+| `meeting_owner_email` | `string` | No | Whose connected Zoom or Google account creates the meeting for `create_meeting`. |
 | `meeting_url` | `string` | No | Join link for online events (Zoom, Google Meet, etc.). |
 | `name` | `string` | Yes |  |
 | `name_requirement` | `string` | No | How to collect guest names: `full-name` uses a single field; `first-last` uses separate first and last name fields. |
@@ -1510,6 +1548,7 @@ const event = client.Event()
 | `id` | - | - | - | - |
 | `location_visibility` | - | - | - | - |
 | `max_capacity` | - | - | - | - |
+| `meeting_owner_email` | - | - | - | - |
 | `meeting_url` | - | - | - | - |
 | `name` | - | - | Yes | - |
 | `name_requirement` | - | - | - | - |
@@ -1533,45 +1572,42 @@ const event = client.Event()
 
 ### Operations
 
+#### `load(match: object, ctrl?: object)`
+
+Load a single entity matching the given criteria. Resolves to the entity, whose record `data()` reads.
+
+```js
+const result = await client.Event().load({ event_id: 'event_id' })
+```
+
 #### `create(data: object, ctrl?: object)`
 
 Create a new entity with the given data. Resolves to the created entity.
 
-```ts
+```js
 const result = await client.Event().create({
-  event_id: 'example_event_id',
-  feedback_email: {},
-  id: 'example_id',
   name: 'example_name',
   start_at: 'example_start_at',
   timezone: 'example_timezone',
 })
 ```
 
-#### `load(match: object, ctrl?: object)`
+#### `update(data: object, ctrl?: object)`
 
-Load a single entity matching the given criteria. Resolves to the entity, whose record `data()` reads.
+Update an existing entity. Resolves to the updated entity.
 
-```ts
-const result = await client.Event().load({ event_id: 'event_id' })
+```js
+const result = await client.Event().update({
+  // Fields to update
+})
 ```
 
 #### `remove(match: object, ctrl?: object)`
 
 Remove the entity matching the given criteria. Resolves to the entity, marked as deleted.
 
-```ts
+```js
 const result = await client.Event().remove({ id: 'id' })
-```
-
-#### `update(data: object, ctrl?: object)`
-
-Update an existing entity. The data must include the entity `id`. Resolves to the updated entity.
-
-```ts
-const result = await client.Event().update({
-  // Fields to update
-})
 ```
 
 ### Common Methods
@@ -1604,7 +1640,7 @@ Return a copy of the entity options.
 
 ## EventBlastEntity
 
-```ts
+```js
 const event_blast = client.EventBlast()
 ```
 
@@ -1625,7 +1661,7 @@ const event_blast = client.EventBlast()
 | `sender` | `Object` | Yes |  |
 | `sent_at` | `*` | Yes |  |
 | `status` | `string` | Yes | `scheduled` until the send finishes, then `sent`. |
-| `subject` | `string|null` | Yes | Email subject line. |
+| `subject` | `string\|null` | Yes | Email subject line. |
 
 ### Field Usage by Operation
 
@@ -1648,34 +1684,11 @@ const event_blast = client.EventBlast()
 
 ### Operations
 
-#### `create(data: object, ctrl?: object)`
-
-Create a new entity with the given data. Resolves to the created entity.
-
-```ts
-const result = await client.EventBlast().create({
-  blast_id: 'example_blast_id',
-  can_edit: true,
-  can_reschedule: true,
-  content_md: 'example_content_md',
-  email_open_count: 1,
-  event_id: 'example_event_id',
-  id: 'example_id',
-  recipient_count: 1,
-  recipient_groups: [],
-  scheduled_for: 'example_scheduled_for',
-  sender: {},
-  sent_at: 'example_sent_at',
-  status: 'example_status',
-  subject: 'example_subject',
-})
-```
-
 #### `list(match: object, ctrl?: object)`
 
 List entities matching the given criteria. Resolves to an array of entities, one per record.
 
-```ts
+```js
 const results = await client.EventBlast().list({ event_id: "example" })
 ```
 
@@ -1683,26 +1696,37 @@ const results = await client.EventBlast().list({ event_id: "example" })
 
 Load a single entity matching the given criteria. Resolves to the entity, whose record `data()` reads.
 
-```ts
+```js
 const result = await client.EventBlast().load({ blast_id: 'blast_id' })
+```
+
+#### `create(data: object, ctrl?: object)`
+
+Create a new entity with the given data. Resolves to the created entity.
+
+```js
+const result = await client.EventBlast().create({
+  content_md: 'example_content_md',
+  event_id: 'example_event_id',
+})
+```
+
+#### `update(data: object, ctrl?: object)`
+
+Update an existing entity. Resolves to the updated entity.
+
+```js
+const result = await client.EventBlast().update({
+  // Fields to update
+})
 ```
 
 #### `remove(match: object, ctrl?: object)`
 
 Remove the entity matching the given criteria. Resolves to the entity, marked as deleted.
 
-```ts
+```js
 const result = await client.EventBlast().remove({ id: 'id' })
-```
-
-#### `update(data: object, ctrl?: object)`
-
-Update an existing entity. The data must include the entity `id`. Resolves to the updated entity.
-
-```ts
-const result = await client.EventBlast().update({
-  // Fields to update
-})
 ```
 
 ### Common Methods
@@ -1735,7 +1759,7 @@ Return a copy of the entity options.
 
 ## EventCancelRequestEntity
 
-```ts
+```js
 const event_cancel_request = client.EventCancelRequest()
 ```
 
@@ -1754,12 +1778,9 @@ const event_cancel_request = client.EventCancelRequest()
 
 Create a new entity with the given data. Resolves to the created entity.
 
-```ts
+```js
 const result = await client.EventCancelRequest().create({
-  cancellation_token: 'example_cancellation_token',
   event_id: 'example_event_id',
-  guest_count: 1,
-  is_paid: true,
 })
 ```
 
@@ -1793,7 +1814,7 @@ Return a copy of the entity options.
 
 ## EventCouponEntity
 
-```ts
+```js
 const event_coupon = client.EventCoupon()
 ```
 
@@ -1801,15 +1822,15 @@ const event_coupon = client.EventCoupon()
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `cents_off` | `number|null` | Yes |  |
+| `cents_off` | `number\|null` | Yes |  |
 | `code` | `string` | Yes | This code is case insensitive. |
 | `currency` | `*` | Yes |  |
 | `discount` | `*` | Yes |  |
 | `event_id` | `string` | Yes | Event ID, this usually starts with evt- |
-| `event_ticket_type_id` | `string|null` | No | The ticket type this coupon is restricted to, if any. |
+| `event_ticket_type_id` | `string\|null` | No | The ticket type this coupon is restricted to, if any. |
 | `id` | `string` | Yes |  |
-| `percent_off` | `number|null` | Yes |  |
-| `remaining_count` | `number` | Yes | Number of times the coupon can be used. |
+| `percent_off` | `number\|null` | Yes |  |
+| `remaining_count` | `number` | Yes | Number of times the coupon can be used, up to 100000. |
 | `valid_end_at` | `*` | Yes |  |
 | `valid_start_at` | `*` | Yes |  |
 
@@ -1831,38 +1852,31 @@ const event_coupon = client.EventCoupon()
 
 ### Operations
 
-#### `create(data: object, ctrl?: object)`
-
-Create a new entity with the given data. Resolves to the created entity.
-
-```ts
-const result = await client.EventCoupon().create({
-  cents_off: 1,
-  code: 'example_code',
-  currency: 'example_currency',
-  discount: 'example_discount',
-  event_id: 'example_event_id',
-  id: 'example_id',
-  percent_off: 1,
-  remaining_count: 1,
-  valid_end_at: 'example_valid_end_at',
-  valid_start_at: 'example_valid_start_at',
-})
-```
-
 #### `list(match: object, ctrl?: object)`
 
 List entities matching the given criteria. Resolves to an array of entities, one per record.
 
-```ts
+```js
 const results = await client.EventCoupon().list({ event_id: "example" })
+```
+
+#### `create(data: object, ctrl?: object)`
+
+Create a new entity with the given data. Resolves to the created entity.
+
+```js
+const result = await client.EventCoupon().create({
+  code: 'example_code',
+  discount: 'example_discount',
+  event_id: 'example_event_id',
+})
 ```
 
 #### `update(data: object, ctrl?: object)`
 
-Update an existing entity. The data must include the entity `id`. Resolves to the updated entity.
+Update an existing entity. Resolves to the updated entity.
 
-```ts
+```js
 const result = await client.EventCoupon().update({
   // Fields to update
 })
@@ -1898,7 +1912,7 @@ Return a copy of the entity options.
 
 ## EventTagEntity
 
-```ts
+```js
 const event_tag = client.EventTag()
 ```
 
@@ -1922,42 +1936,40 @@ const event_tag = client.EventTag()
 
 ### Operations
 
-#### `create(data: object, ctrl?: object)`
-
-Create a new entity with the given data. Resolves to the created entity.
-
-```ts
-const result = await client.EventTag().create({
-  id: 'example_id',
-  name: 'example_name',
-  tag_id: 'example_tag_id',
-})
-```
-
 #### `list(match: object, ctrl?: object)`
 
 List entities matching the given criteria. Resolves to an array of entities, one per record.
 
-```ts
+```js
 const results = await client.EventTag().list()
+```
+
+#### `create(data: object, ctrl?: object)`
+
+Create a new entity with the given data. Resolves to the created entity.
+
+```js
+const result = await client.EventTag().create({
+  name: 'example_name',
+})
+```
+
+#### `update(data: object, ctrl?: object)`
+
+Update an existing entity. Resolves to the updated entity.
+
+```js
+const result = await client.EventTag().update({
+  // Fields to update
+})
 ```
 
 #### `remove(match: object, ctrl?: object)`
 
 Remove the entity matching the given criteria. Resolves to the entity, marked as deleted.
 
-```ts
-const result = await client.EventTag().remove({ id: 'id' })
-```
-
-#### `update(data: object, ctrl?: object)`
-
-Update an existing entity. The data must include the entity `id`. Resolves to the updated entity.
-
-```ts
-const result = await client.EventTag().update({
-  // Fields to update
-})
+```js
+const result = await client.EventTag().remove({ id: 'event_tag_id' })
 ```
 
 ### Common Methods
@@ -1990,7 +2002,7 @@ Return a copy of the entity options.
 
 ## EventTagAssignmentEntity
 
-```ts
+```js
 const event_tag_assignment = client.EventTagAssignment()
 ```
 
@@ -2009,11 +2021,9 @@ const event_tag_assignment = client.EventTagAssignment()
 
 Create a new entity with the given data. Resolves to the created entity.
 
-```ts
+```js
 const result = await client.EventTagAssignment().create({
-  applied_count: 1,
   event_ids: [],
-  skipped_count: 1,
   tag: 'example_tag',
 })
 ```
@@ -2022,7 +2032,7 @@ const result = await client.EventTagAssignment().create({
 
 Remove the entity matching the given criteria. Resolves to the entity, marked as deleted.
 
-```ts
+```js
 const result = await client.EventTagAssignment().remove()
 ```
 
@@ -2056,7 +2066,7 @@ Return a copy of the entity options.
 
 ## GuestEntity
 
-```ts
+```js
 const guest = client.Guest()
 ```
 
@@ -2075,12 +2085,13 @@ const guest = client.Guest()
 | `guests` | `Array` | Yes |  |
 | `id` | `string` | Yes |  |
 | `invited_at` | `*` | Yes | When the guest was invited to the event. |
+| `is_ticket_key_invalidated` | `boolean` | Yes | True when `id` is a ticket key whose ticket has been removed, transferred or refunded. |
 | `joined_at` | `*` | Yes | When the guest first clicked the virtual join link (luma.com/join/...). |
 | `message` | `*` | No | Optional. |
-| `phone_number` | `string|null` | Yes |  |
+| `phone_number` | `string\|null` | Yes |  |
 | `registered_at` | `*` | Yes | When the guest registered for the event. |
 | `registration_answers` | `*` | Yes |  |
-| `send_email` | `boolean|null` | No | Optional. |
+| `send_email` | `boolean\|null` | No | Optional. |
 | `should_refund` | `boolean` | No | If you are moving a guest who has paid to `declined`, `waitlist`, or `pending_approval`, should we refund their payment? |
 | `skipped` | `Array` | Yes | Guests that won't be added because they unsubscribed from your calendar, were removed or blocked by a calendar admin, or there is a block between you and them. |
 | `solana_address` | `*` | Yes |  |
@@ -2088,11 +2099,11 @@ const guest = client.Guest()
 | `ticket` | `*` | No | Optional. |
 | `tickets` | `*` | No | Optional. |
 | `user_email` | `string` | Yes |  |
-| `user_first_name` | `string|null` | Yes |  |
+| `user_first_name` | `string\|null` | Yes |  |
 | `user_id` | `string` | Yes |  |
-| `user_last_name` | `string|null` | Yes |  |
-| `user_name` | `string|null` | Yes |  |
-| `utm_source` | `string|null` | Yes | The UTM source parameter captured when the guest registered (from the `?utm_source=` query parameter). |
+| `user_last_name` | `string\|null` | Yes |  |
+| `user_name` | `string\|null` | Yes |  |
+| `utm_source` | `string\|null` | Yes | Use `attribution_params.utm_source` instead. |
 
 ### Field Usage by Operation
 
@@ -2109,6 +2120,7 @@ const guest = client.Guest()
 | `guests` | - | - | - | - |
 | `id` | - | - | - | - |
 | `invited_at` | - | - | - | - |
+| `is_ticket_key_invalidated` | - | - | - | - |
 | `joined_at` | - | - | - | - |
 | `message` | - | - | - | - |
 | `phone_number` | - | - | - | - |
@@ -2130,44 +2142,11 @@ const guest = client.Guest()
 
 ### Operations
 
-#### `create(data: object, ctrl?: object)`
-
-Create a new entity with the given data. Resolves to the created entity.
-
-```ts
-const result = await client.Guest().create({
-  approval_status: 'example_approval_status',
-  attribution_params: 'example_attribution_params',
-  check_in_qr_code: 'example_check_in_qr_code',
-  eth_address: 'example_eth_address',
-  event_id: 'example_event_id',
-  event_ticket_orders: [],
-  event_tickets: [],
-  guest_id: 'example_guest_id',
-  guests: [],
-  id: 'example_id',
-  invited_at: 'example_invited_at',
-  joined_at: 'example_joined_at',
-  phone_number: 'example_phone_number',
-  registered_at: 'example_registered_at',
-  registration_answers: 'example_registration_answers',
-  skipped: [],
-  solana_address: 'example_solana_address',
-  status: 'example_status',
-  user_email: 'example_user_email',
-  user_first_name: 'example_user_first_name',
-  user_id: 'example_user_id',
-  user_last_name: 'example_user_last_name',
-  user_name: 'example_user_name',
-  utm_source: 'example_utm_source',
-})
-```
-
 #### `list(match: object, ctrl?: object)`
 
 List entities matching the given criteria. Resolves to an array of entities, one per record.
 
-```ts
+```js
 const results = await client.Guest().list({ event_id: "example" })
 ```
 
@@ -2175,17 +2154,27 @@ const results = await client.Guest().list({ event_id: "example" })
 
 Load a single entity matching the given criteria. Resolves to the entity, whose record `data()` reads.
 
-```ts
+```js
 const result = await client.Guest().load({ id: 'guest_id', event_id: 'event_id' })
+```
+
+#### `create(data: object, ctrl?: object)`
+
+Create a new entity with the given data. Resolves to the created entity.
+
+```js
+const result = await client.Guest().create({
+  event_id: 'example_event_id',
+  guests: [],
+})
 ```
 
 #### `update(data: object, ctrl?: object)`
 
-Update an existing entity. The data must include the entity `id`. Resolves to the updated entity.
+Update an existing entity. Resolves to the updated entity.
 
-```ts
+```js
 const result = await client.Guest().update({
-  id: 'guest_id',
   // Fields to update
 })
 ```
@@ -2220,7 +2209,7 @@ Return a copy of the entity options.
 
 ## GuestInviteEntity
 
-```ts
+```js
 const guest_invite = client.GuestInvite()
 ```
 
@@ -2239,11 +2228,10 @@ const guest_invite = client.GuestInvite()
 
 Create a new entity with the given data. Resolves to the created entity.
 
-```ts
+```js
 const result = await client.GuestInvite().create({
   event_id: 'example_event_id',
   guests: [],
-  skipped: [],
 })
 ```
 
@@ -2277,7 +2265,7 @@ Return a copy of the entity options.
 
 ## GuestTicketEntity
 
-```ts
+```js
 const guest_ticket = client.GuestTicket()
 ```
 
@@ -2288,8 +2276,8 @@ const guest_ticket = client.GuestTicket()
 | `event_id` | `string` | Yes | Event ID, this usually starts with evt- |
 | `guest_id` | `string` | Yes | Guest identifier — the guest ID (gst-), a ticket key, a guest key (g-), or the user's email. |
 | `refunds` | `Array` | Yes | Refunds issued for the removed tickets, one per ticket order. |
-| `send_email` | `boolean|null` | No | Optional. |
-| `should_refund` | `boolean|null` | No | Optional. |
+| `send_email` | `boolean\|null` | No | Optional. |
+| `should_refund` | `boolean\|null` | No | Optional. |
 | `ticket_ids_to_remove` | `Array` | No | Existing ticket IDs to invalidate. |
 | `tickets_to_add` | `Array` | No | Complimentary tickets to grant. |
 
@@ -2297,9 +2285,9 @@ const guest_ticket = client.GuestTicket()
 
 #### `update(data: object, ctrl?: object)`
 
-Update an existing entity. The data must include the entity `id`. Resolves to the updated entity.
+Update an existing entity. Resolves to the updated entity.
 
-```ts
+```js
 const result = await client.GuestTicket().update({
   // Fields to update
 })
@@ -2335,7 +2323,7 @@ Return a copy of the entity options.
 
 ## HostEntity
 
-```ts
+```js
 const host = client.Host()
 ```
 
@@ -2355,10 +2343,20 @@ const host = client.Host()
 
 Create a new entity with the given data. Resolves to the created entity.
 
-```ts
+```js
 const result = await client.Host().create({
   email: 'example_email',
   event_id: 'example_event_id',
+})
+```
+
+#### `update(data: object, ctrl?: object)`
+
+Update an existing entity. Resolves to the updated entity.
+
+```js
+const result = await client.Host().update({
+  // Fields to update
 })
 ```
 
@@ -2366,18 +2364,8 @@ const result = await client.Host().create({
 
 Remove the entity matching the given criteria. Resolves to the entity, marked as deleted.
 
-```ts
+```js
 const result = await client.Host().remove()
-```
-
-#### `update(data: object, ctrl?: object)`
-
-Update an existing entity. The data must include the entity `id`. Resolves to the updated entity.
-
-```ts
-const result = await client.Host().update({
-  // Fields to update
-})
 ```
 
 ### Common Methods
@@ -2410,7 +2398,7 @@ Return a copy of the entity options.
 
 ## ImageUploadEntity
 
-```ts
+```js
 const image_upload = client.ImageUpload()
 ```
 
@@ -2428,10 +2416,8 @@ const image_upload = client.ImageUpload()
 
 Create a new entity with the given data. Resolves to the created entity.
 
-```ts
+```js
 const result = await client.ImageUpload().create({
-  file_url: 'example_file_url',
-  upload_url: 'example_upload_url',
 })
 ```
 
@@ -2465,7 +2451,7 @@ Return a copy of the entity options.
 
 ## MemberEntity
 
-```ts
+```js
 const member = client.Member()
 ```
 
@@ -2487,21 +2473,18 @@ const member = client.Member()
 
 Create a new entity with the given data. Resolves to the created entity.
 
-```ts
+```js
 const result = await client.Member().create({
   email: 'example_email',
-  membership_id: 'example_membership_id',
   membership_tier_id: 'example_membership_tier_id',
-  status: 'example_status',
-  user_id: 'example_user_id',
 })
 ```
 
 #### `update(data: object, ctrl?: object)`
 
-Update an existing entity. The data must include the entity `id`. Resolves to the updated entity.
+Update an existing entity. Resolves to the updated entity.
 
-```ts
+```js
 const result = await client.Member().update({
   // Fields to update
 })
@@ -2537,7 +2520,7 @@ Return a copy of the entity options.
 
 ## MembershipTierEntity
 
-```ts
+```js
 const membership_tier = client.MembershipTier()
 ```
 
@@ -2546,7 +2529,7 @@ const membership_tier = client.MembershipTier()
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `access_info` | `*` | Yes |  |
-| `description` | `string|null` | Yes |  |
+| `description` | `string\|null` | Yes |  |
 | `id` | `string` | Yes |  |
 | `is_hidden` | `boolean` | Yes | Hidden tiers aren't shown on the calendar page and can't be joined by visitors, but members can still be added via the API. |
 | `name` | `string` | Yes |  |
@@ -2559,7 +2542,7 @@ const membership_tier = client.MembershipTier()
 
 List entities matching the given criteria. Resolves to an array of entities, one per record.
 
-```ts
+```js
 const results = await client.MembershipTier().list()
 ```
 
@@ -2593,7 +2576,7 @@ Return a copy of the entity options.
 
 ## OrganizationAdminEntity
 
-```ts
+```js
 const organization_admin = client.OrganizationAdmin()
 ```
 
@@ -2604,10 +2587,10 @@ const organization_admin = client.OrganizationAdmin()
 | `api_id` | `string` | Yes | Use `id` instead. |
 | `avatar_url` | `string` | Yes |  |
 | `email` | `string` | Yes |  |
-| `first_name` | `string|null` | Yes |  |
+| `first_name` | `string\|null` | Yes |  |
 | `id` | `string` | Yes |  |
-| `last_name` | `string|null` | Yes |  |
-| `name` | `string|null` | Yes |  |
+| `last_name` | `string\|null` | Yes |  |
+| `name` | `string\|null` | Yes |  |
 
 ### Operations
 
@@ -2615,7 +2598,7 @@ const organization_admin = client.OrganizationAdmin()
 
 List entities matching the given criteria. Resolves to an array of entities, one per record.
 
-```ts
+```js
 const results = await client.OrganizationAdmin().list()
 ```
 
@@ -2649,7 +2632,7 @@ Return a copy of the entity options.
 
 ## OrganizationCalendarEntity
 
-```ts
+```js
 const organization_calendar = client.OrganizationCalendar()
 ```
 
@@ -2657,25 +2640,25 @@ const organization_calendar = client.OrganizationCalendar()
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `avatar_url` | `string|null` | Yes | Specify an image that has been uploaded to the Luma CDN. |
+| `avatar_url` | `string\|null` | Yes | Specify an image that has been uploaded to the Luma CDN. |
 | `coordinate` | `*` | Yes | Latitude and longitude of the calendar's primary location (e.g. |
-| `cover_image_url` | `string|null` | Yes |  |
-| `description` | `string|null` | Yes | Short description of the calendar. |
+| `cover_image_url` | `string\|null` | Yes |  |
+| `description` | `string\|null` | Yes | Short description of the calendar. |
 | `id` | `string` | Yes |  |
-| `instagram_handle` | `string|null` | Yes | Instagram handle or profile URL (e.g. |
+| `instagram_handle` | `string\|null` | Yes | Instagram handle or profile URL (e.g. |
 | `is_personal` | `boolean` | Yes |  |
 | `launch_status` | `string` | Yes | Calendar status: launched means Active; coming-soon shows a placeholder page; archived stops new follows and visitor event submissions. |
-| `linkedin_handle` | `string|null` | Yes | LinkedIn path, e.g. |
+| `linkedin_handle` | `string\|null` | Yes | LinkedIn path, e.g. |
 | `location` | `*` | Yes | City the calendar is based in (e.g. |
 | `name` | `string` | Yes | Name of the calendar. |
-| `slug` | `string|null` | Yes | URL slug for the calendar page (e.g. |
-| `social_image_url` | `string|null` | Yes |  |
-| `tiktok_handle` | `string|null` | Yes | TikTok handle or profile URL (e.g. |
+| `slug` | `string\|null` | Yes | URL slug for the calendar page (e.g. |
+| `social_image_url` | `string\|null` | Yes |  |
+| `tiktok_handle` | `string\|null` | Yes | TikTok handle or profile URL (e.g. |
 | `tint_color` | `*` | Yes | Tint color for the calendar in hex format (e.g. |
-| `twitter_handle` | `string|null` | Yes | X (Twitter) handle or profile URL (e.g. |
+| `twitter_handle` | `string\|null` | Yes | X (Twitter) handle or profile URL (e.g. |
 | `url` | `string` | Yes |  |
-| `website` | `string|null` | Yes | Website URL. |
-| `youtube_handle` | `string|null` | Yes | YouTube handle or channel URL (e.g. |
+| `website` | `string\|null` | Yes | Website URL. |
+| `youtube_handle` | `string\|null` | Yes | YouTube handle or channel URL (e.g. |
 
 ### Field Usage by Operation
 
@@ -2703,40 +2686,22 @@ const organization_calendar = client.OrganizationCalendar()
 
 ### Operations
 
-#### `create(data: object, ctrl?: object)`
-
-Create a new entity with the given data. Resolves to the created entity.
-
-```ts
-const result = await client.OrganizationCalendar().create({
-  avatar_url: 'example_avatar_url',
-  coordinate: 'example_coordinate',
-  cover_image_url: 'example_cover_image_url',
-  description: 'example_description',
-  id: 'example_id',
-  instagram_handle: 'example_instagram_handle',
-  is_personal: true,
-  launch_status: 'example_launch_status',
-  linkedin_handle: 'example_linkedin_handle',
-  location: 'example_location',
-  name: 'example_name',
-  slug: 'example_slug',
-  social_image_url: 'example_social_image_url',
-  tiktok_handle: 'example_tiktok_handle',
-  tint_color: 'example_tint_color',
-  twitter_handle: 'example_twitter_handle',
-  url: 'example_url',
-  website: 'example_website',
-  youtube_handle: 'example_youtube_handle',
-})
-```
-
 #### `list(match: object, ctrl?: object)`
 
 List entities matching the given criteria. Resolves to an array of entities, one per record.
 
-```ts
+```js
 const results = await client.OrganizationCalendar().list()
+```
+
+#### `create(data: object, ctrl?: object)`
+
+Create a new entity with the given data. Resolves to the created entity.
+
+```js
+const result = await client.OrganizationCalendar().create({
+  name: 'example_name',
+})
 ```
 
 ### Common Methods
@@ -2769,7 +2734,7 @@ Return a copy of the entity options.
 
 ## OrganizationEventEntity
 
-```ts
+```js
 const organization_event = client.OrganizationEvent()
 ```
 
@@ -2784,33 +2749,34 @@ const organization_event = client.OrganizationEvent()
 | `coordinate` | `*` | Yes | Latitude and longitude of the event location. |
 | `cover_url` | `string` | Yes |  |
 | `created_at` | `string` | Yes | ISO 8601 Datetime. |
+| `created_by_api_key_id` | `string\|null` | Yes | The API key that created the event. |
 | `display_price` | `*` | Yes | The starting ticket price shown on the event card. |
 | `duration_interval` | `string` | Yes | ISO 8601 Duration. |
 | `end_at` | `string` | Yes | ISO 8601 Datetime. |
 | `feedback_email` | `Object` | Yes | Settings for the post-event feedback email sent to guests. |
 | `geo_address_json` | `*` | Yes |  |
-| `geo_latitude` | `string|null` | Yes | Use `coordinate.latitude` instead. |
-| `geo_longitude` | `string|null` | Yes | Use `coordinate.longitude` instead. |
+| `geo_latitude` | `string\|null` | Yes | Use `coordinate.latitude` instead. |
+| `geo_longitude` | `string\|null` | Yes | Use `coordinate.longitude` instead. |
 | `id` | `string` | Yes |  |
 | `location_type` | `string` | Yes | `offline` for in-person events. |
 | `location_visibility` | `string` | Yes | Whether the event's address is shown to everyone or only to approved guests. |
 | `managing_calendars` | `Array` | Yes | Calendars with manage access to this event, with the event's status on each. |
-| `max_capacity` | `number|null` | Yes | The maximum number of approved tickets allowed across all ticket types, as configured by the host. |
-| `meeting_url` | `string|null` | Yes |  |
+| `max_capacity` | `number\|null` | Yes | The maximum number of approved tickets allowed across all ticket types, as configured by the host. |
+| `meeting_url` | `string\|null` | Yes |  |
 | `name` | `string` | Yes |  |
 | `platform` | `string` | Yes |  |
 | `registration_open` | `boolean` | Yes | Whether the host is accepting registrations. |
 | `registration_questions` | `Array` | No |  |
 | `require_approval` | `boolean` | Yes | `true` if registering requires host approval — i.e. |
-| `spots_remaining` | `number|null` | Yes | Spots left before the event hits its max capacity. |
+| `spots_remaining` | `number\|null` | Yes | Spots left before the event hits its max capacity. |
 | `start_at` | `string` | Yes | ISO 8601 Datetime. |
 | `timezone` | `string` | Yes | IANA Timezone, e.g. |
 | `url` | `string` | Yes |  |
-| `user_api_id` | `string` | Yes | Use `user_id` instead. |
-| `user_id` | `string` | Yes |  |
+| `user_api_id` | `string\|null` | Yes | Use `user_id` instead. |
+| `user_id` | `string\|null` | Yes | The user who created the event. |
 | `visibility` | `string` | Yes |  |
 | `waitlist_status` | `string` | Yes | `enabled` if the event has a waitlist. |
-| `zoom_meeting_url` | `string|null` | Yes | Use `meeting_url` instead. |
+| `zoom_meeting_url` | `string\|null` | Yes | Use `meeting_url` instead. |
 
 ### Operations
 
@@ -2818,7 +2784,7 @@ const organization_event = client.OrganizationEvent()
 
 List entities matching the given criteria. Resolves to an array of entities, one per record.
 
-```ts
+```js
 const results = await client.OrganizationEvent().list()
 ```
 
@@ -2852,7 +2818,7 @@ Return a copy of the entity options.
 
 ## OrganizationEventTransferEntity
 
-```ts
+```js
 const organization_event_transfer = client.OrganizationEventTransfer()
 ```
 
@@ -2869,7 +2835,7 @@ const organization_event_transfer = client.OrganizationEventTransfer()
 
 Create a new entity with the given data. Resolves to the created entity.
 
-```ts
+```js
 const result = await client.OrganizationEventTransfer().create({
   calendar_id: 'example_calendar_id',
   event_id: 'example_event_id',
@@ -2906,7 +2872,7 @@ Return a copy of the entity options.
 
 ## PlaceEntity
 
-```ts
+```js
 const place = client.Place()
 ```
 
@@ -2915,8 +2881,8 @@ const place = client.Place()
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `coordinate` | `*` | Yes |  |
-| `full_address` | `string|null` | Yes |  |
-| `name` | `string|null` | Yes |  |
+| `full_address` | `string\|null` | Yes |  |
+| `name` | `string\|null` | Yes |  |
 | `place_id` | `string` | Yes | Google Maps Place ID. |
 
 ### Operations
@@ -2925,7 +2891,7 @@ const place = client.Place()
 
 List entities matching the given criteria. Resolves to an array of entities, one per record.
 
-```ts
+```js
 const results = await client.Place().list({ query: "example" })
 ```
 
@@ -2959,7 +2925,7 @@ Return a copy of the entity options.
 
 ## TicketTypeEntity
 
-```ts
+```js
 const ticket_type = client.TicketType()
 ```
 
@@ -2968,17 +2934,19 @@ const ticket_type = client.TicketType()
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `cents` | `*` | No | Price in the currency's minor unit (e.g. |
-| `currency` | `string|null` | No | ISO 4217 currency code like `usd`. |
+| `currency` | `string\|null` | No | ISO 4217 currency code like `usd`. |
 | `description` | `string` | No |  |
 | `event_id` | `string` | Yes | Event ID, this usually starts with evt- |
 | `event_ticket_type_id` | `string` | Yes | Ticket type ID, this usually starts with ttype- |
 | `id` | `string` | Yes |  |
 | `is_flexible` | `boolean` | No | Pay-what-you-want pricing: guests choose an amount of at least `min_cents`. |
 | `is_hidden` | `boolean` | No |  |
-| `max_capacity` | `number|null` | No |  |
+| `max_capacity` | `number\|null` | No |  |
+| `max_per_guest` | `number\|null` | No | Luma Pro calendars only. |
 | `min_cents` | `*` | No | Minimum amount for pay-what-you-want pricing, in the currency's minor unit. |
 | `name` | `string` | Yes |  |
 | `require_approval` | `boolean` | No |  |
+| `tint_color` | `*` | No | Color for this ticket type, as a 3 or 6-digit hex code like `#bb2dc7`. |
 | `type` | `string` | Yes |  |
 | `valid_end_at` | `*` | No |  |
 | `valid_start_at` | `*` | No |  |
@@ -2996,34 +2964,22 @@ const ticket_type = client.TicketType()
 | `is_flexible` | - | - | - | - | - |
 | `is_hidden` | - | - | - | - | - |
 | `max_capacity` | - | - | - | - | - |
+| `max_per_guest` | - | - | - | - | - |
 | `min_cents` | - | - | - | - | - |
 | `name` | - | - | - | Yes | - |
 | `require_approval` | - | - | - | - | - |
+| `tint_color` | - | - | - | - | - |
 | `type` | - | - | - | Yes | - |
 | `valid_end_at` | - | - | - | - | - |
 | `valid_start_at` | - | - | - | - | - |
 
 ### Operations
 
-#### `create(data: object, ctrl?: object)`
-
-Create a new entity with the given data. Resolves to the created entity.
-
-```ts
-const result = await client.TicketType().create({
-  event_id: 'example_event_id',
-  event_ticket_type_id: 'example_event_ticket_type_id',
-  id: 'example_id',
-  name: 'example_name',
-  type: 'example_type',
-})
-```
-
 #### `list(match: object, ctrl?: object)`
 
 List entities matching the given criteria. Resolves to an array of entities, one per record.
 
-```ts
+```js
 const results = await client.TicketType().list({ event_id: "example" })
 ```
 
@@ -3031,26 +2987,38 @@ const results = await client.TicketType().list({ event_id: "example" })
 
 Load a single entity matching the given criteria. Resolves to the entity, whose record `data()` reads.
 
-```ts
+```js
 const result = await client.TicketType().load({ event_ticket_type_id: 'event_ticket_type_id' })
+```
+
+#### `create(data: object, ctrl?: object)`
+
+Create a new entity with the given data. Resolves to the created entity.
+
+```js
+const result = await client.TicketType().create({
+  event_id: 'example_event_id',
+  name: 'example_name',
+  type: 'example_type',
+})
+```
+
+#### `update(data: object, ctrl?: object)`
+
+Update an existing entity. Resolves to the updated entity.
+
+```js
+const result = await client.TicketType().update({
+  // Fields to update
+})
 ```
 
 #### `remove(match: object, ctrl?: object)`
 
 Remove the entity matching the given criteria. Resolves to the entity, marked as deleted.
 
-```ts
+```js
 const result = await client.TicketType().remove({ id: 'id' })
-```
-
-#### `update(data: object, ctrl?: object)`
-
-Update an existing entity. The data must include the entity `id`. Resolves to the updated entity.
-
-```ts
-const result = await client.TicketType().update({
-  // Fields to update
-})
 ```
 
 ### Common Methods
@@ -3083,7 +3051,7 @@ Return a copy of the entity options.
 
 ## UserEntity
 
-```ts
+```js
 const user = client.User()
 ```
 
@@ -3093,10 +3061,10 @@ const user = client.User()
 | --- | --- | --- | --- |
 | `avatar_url` | `string` | Yes |  |
 | `email` | `string` | Yes |  |
-| `first_name` | `string|null` | Yes |  |
+| `first_name` | `string\|null` | Yes |  |
 | `id` | `string` | Yes |  |
-| `last_name` | `string|null` | Yes |  |
-| `name` | `string|null` | Yes |  |
+| `last_name` | `string\|null` | Yes |  |
+| `name` | `string\|null` | Yes |  |
 
 ### Operations
 
@@ -3104,7 +3072,7 @@ const user = client.User()
 
 Load a single entity matching the given criteria. Resolves to the entity, whose record `data()` reads.
 
-```ts
+```js
 const result = await client.User().load({ id: 'user_id' })
 ```
 
@@ -3138,7 +3106,7 @@ Return a copy of the entity options.
 
 ## WebhookEntity
 
-```ts
+```js
 const webhook = client.Webhook()
 ```
 
@@ -3166,26 +3134,11 @@ const webhook = client.Webhook()
 
 ### Operations
 
-#### `create(data: object, ctrl?: object)`
-
-Create a new entity with the given data. Resolves to the created entity.
-
-```ts
-const result = await client.Webhook().create({
-  created_at: 'example_created_at',
-  event_types: [],
-  id: 'example_id',
-  secret: 'example_secret',
-  status: 'example_status',
-  url: 'example_url',
-})
-```
-
 #### `list(match: object, ctrl?: object)`
 
 List entities matching the given criteria. Resolves to an array of entities, one per record.
 
-```ts
+```js
 const results = await client.Webhook().list()
 ```
 
@@ -3193,27 +3146,38 @@ const results = await client.Webhook().list()
 
 Load a single entity matching the given criteria. Resolves to the entity, whose record `data()` reads.
 
-```ts
+```js
 const result = await client.Webhook().load({ id: 'webhook_id' })
+```
+
+#### `create(data: object, ctrl?: object)`
+
+Create a new entity with the given data. Resolves to the created entity.
+
+```js
+const result = await client.Webhook().create({
+  event_types: [],
+  url: 'example_url',
+})
+```
+
+#### `update(data: object, ctrl?: object)`
+
+Update an existing entity. Resolves to the updated entity.
+
+```js
+const result = await client.Webhook().update({
+  id: 'webhook_id',
+  // Fields to update
+})
 ```
 
 #### `remove(match: object, ctrl?: object)`
 
 Remove the entity matching the given criteria. Resolves to the entity, marked as deleted.
 
-```ts
+```js
 const result = await client.Webhook().remove({ id: 'webhook_id' })
-```
-
-#### `update(data: object, ctrl?: object)`
-
-Update an existing entity. The data must include the entity `id`. Resolves to the updated entity.
-
-```ts
-const result = await client.Webhook().update({
-  id: 'webhook_id',
-  // Fields to update
-})
 ```
 
 ### Common Methods
@@ -3254,13 +3218,14 @@ Return a copy of the entity options.
 | `paging` | 0.0.1 | Paging |
 | `ratelimit` | 0.0.1 | Rate limiting |
 | `retry` | 0.0.1 | Retry |
+| `secrets` | 0.1.0 | Secrets |
 | `test` | 0.0.1 | Test transport |
 | `timeout` | 0.0.1 | Timeout |
 
 
 Features are activated via the `feature` option:
 
-```ts
+```js
 const client = new LumaSDK({
   feature: {
     debug: { active: true },
@@ -3269,6 +3234,7 @@ const client = new LumaSDK({
     paging: { active: true },
     ratelimit: { active: true },
     retry: { active: true },
+    secrets: { active: true },
     test: { active: true },
     timeout: { active: true },
   }
@@ -3279,24 +3245,24 @@ const client = new LumaSDK({
 ### Configuring features
 
 Each feature is inactive until switched on, and an SDK with no feature
-configured does no feature work at all. Every option below keeps its default
-unless you name it.
+configured does no feature work at all.
+Every option below keeps its default unless you name it.
 
-The array form of \`feature\` is significant: several features wrap the
+The array form of `feature` is significant: several features wrap the
 transport, and the order you list them in is the order they nest.
 
 #### Ordering
 
-`ratelimit`, `retry`, `timeout` wrap the transport. Each
+`ratelimit`, `retry`, `secrets`, `timeout` wrap the transport. Each
 wraps whatever is already installed, so **activation order is nesting order**:
 a feature activated later sits OUTSIDE one activated earlier, and sees the call
 first.
 
 That decides behaviour, not just sequence: a feature that short-circuits the
-call, such as a cache serving a hit, stops every feature nested inside it from
+call stops every feature nested inside it from
 ever seeing that call.
 
-`debug`, `idempotency`, `metrics`, `paging`, `test` attach to pipeline hooks
+`debug`, `idempotency`, `metrics`, `paging` attach to pipeline hooks
 rather than the transport, so their order does not affect what they observe.
 
 #### `debug`
@@ -3489,6 +3455,32 @@ its default unless you name it.
   sees. See [Ordering](#ordering) above.
 - Inactive by default: leaving it out costs nothing at runtime.
 
+#### `secrets`
+
+Secrets.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `cache` | `true` |
+| `exchange` | `{active: false, method: 'POST', path: 'auth/token', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, statuses: [401]}` |
+| `name` | `'apikey'` |
+| `providers` | `[]` |
+
+**Usage**
+
+Set `feature.secrets.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Wraps the transport: its place in the activation order decides what it
+  sees. See [Ordering](#ordering) above.
+- Also attaches to pipeline hooks.
+- Inactive by default: leaving it out costs nothing at runtime.
+
 #### `test`
 
 Test transport.
@@ -3514,10 +3506,9 @@ its default unless you name it.
 
 **Considerations**
 
-- Attaches to pipeline hooks, not the transport, so activation order does
-  not change what it observes.
 - Installs the BASE transport that the wrapping features wrap, so it must be
   activated before them.
+- Also attaches to pipeline hooks.
 - Inactive by default: leaving it out costs nothing at runtime.
 
 #### `timeout`

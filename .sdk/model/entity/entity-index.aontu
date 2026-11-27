@@ -1,5 +1,6 @@
 # Entity Models
 
+@"./api_key.aontu"
 @"./calendar.aontu"
 @"./calendar_admin.aontu"
 @"./calendar_coupon.aontu"

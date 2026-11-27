@@ -1,0 +1,43 @@
+$kind: collection
+id: bdc19afc-403b-5fd4-bd0a-28524e2fee4b
+description: |-
+  The **event** entity. Its requests address one record by `{{event_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `can_register_for_multiple_tickets` | boolean |  |  |
+  | `confirmation_email_md` | string |  |  |
+  | `cover_url` | string |  |  |
+  | `create_meeting` | string |  |  |
+  | `declined_email_md` | string |  |  |
+  | `description_md` | string |  |  |
+  | `end_at` | string |  |  |
+  | `event_id` | string | yes |  |
+  | `feedback_email` | object |  |  |
+  | `font` | any |  |  |
+  | `geo_address_json` | any |  |  |
+  | `id` | string | yes |  |
+  | `location_visibility` | string |  |  |
+  | `max_capacity` | number |  |  |
+  | `meeting_owner_email` | string |  |  |
+  | `meeting_url` | string |  |  |
+  | `name` | string | yes |  |
+  | `name_requirement` | string |  |  |
+  | `pending_approval_email_md` | string |  |  |
+  | `phone_number_requirement` | any |  |  |
+  | `registration_open` | boolean |  |  |
+  | `registration_questions` | array |  |  |
+  | `reminders_disabled` | boolean |  |  |
+  | `show_guest_list` | boolean |  |  |
+  | `slug` | string |  |  |
+  | `start_at` | string | yes |  |
+  | `suppress_email` | boolean |  |  |
+  | `suppress_notifications` | boolean |  |  |
+  | `tax_config` | any |  |  |
+  | `theme` | string |  |  |
+  | `ticket_types` | array |  |  |
+  | `timezone` | string | yes |  |
+  | `tint_color` | string |  |  |
+  | `visibility` | string |  |  |
+  | `waitlist_status` | string |  |  |
+order: 15000

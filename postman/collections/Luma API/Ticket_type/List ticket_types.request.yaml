@@ -1,0 +1,27 @@
+$kind: http-request
+id: a5c44cb7-b4d8-5214-8813-c0500da29d2c
+description: |-
+  The `list` operation of **ticket_type**.
+
+  SDK: `client.TicketType().list({ event_id: "example" })`
+url: "{{base}}/v1/events/ticket-types/list?event_id={{event_id}}"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  - key: event_id
+    value: "{{event_id}}"
+  - key: include_hidden
+    value: ""
+    disabled: true
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = (body?.["entries"] || [])[0]
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "event_ticket_type_id") && !pm.collectionVariables.get("ticket_type_id")) pm.collectionVariables.set("ticket_type_id", String(at(rec, "event_ticket_type_id")))
+      }
+    language: text/javascript
+order: 1000

@@ -1,0 +1,107 @@
+$kind: http-request
+id: "777e7f84-1560-534e-8d5d-5fa4d888906b"
+description: |-
+  The `update` operation of **event**.
+
+  SDK: `client.Event().update({ can_register_for_multiple_tickets: true, confirmation_email_md: "example", cover_url: "example" })`
+url: "{{base}}/v1/events/update"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "event_id": "{{event_ref01}}",
+      "suppress_email": true,
+      "suppress_notifications": true,
+      "tax_config": {
+        "tax_percent": 1,
+        "tax_name": "example"
+      },
+      "confirmation_email_md": "Mark01-event_ref01",
+      "pending_approval_email_md": "example",
+      "declined_email_md": "example",
+      "can_register_for_multiple_tickets": true,
+      "cover_url": "example",
+      "create_meeting": "zoom",
+      "meeting_owner_email": "user@example.com",
+      "description_md": "example",
+      "end_at": "2026-01-01T00:00:00Z",
+      "font": "alternate",
+      "geo_address_json": {
+        "type": "example",
+        "address": "example"
+      },
+      "location_visibility": "public",
+      "max_capacity": 1,
+      "meeting_url": "example",
+      "name": "example",
+      "name_requirement": "full-name",
+      "phone_number_requirement": "optional",
+      "registration_open": true,
+      "registration_questions": [
+        {
+          "id": "example",
+          "label": "example",
+          "required": true,
+          "source": {
+            "type": "example",
+            "calendar_api_id": "example",
+            "question_id": "example"
+          },
+          "question_type": "example"
+        }
+      ],
+      "reminders_disabled": true,
+      "feedback_email": {
+        "enabled": true,
+        "delay": "example"
+      },
+      "show_guest_list": true,
+      "slug": "example",
+      "start_at": "2026-01-01T00:00:00Z",
+      "theme": "standard",
+      "timezone": "example",
+      "tint_color": "example",
+      "visibility": "public",
+      "waitlist_status": "disabled"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      const given = (name) => { const v = pm.variables.get(name); return null != v && "" !== v }
+      const flag = (name, dflt) => given(name) ? "true" === String(pm.variables.get(name)).toLowerCase() : dflt
+      const getonly = flag("getonly", false)
+      const missing = ["base","event_ref01"].filter((name) => !given(name))
+      if (!given("apikey")) missing.unshift("apikey")
+      const empty = 0 < missing.length && missing.every((name) => given(name + "__empty"))
+      if (getonly && "GET" !== pm.request.method) {
+        console.log("excluded (getonly): " + pm.info.requestName)
+        pm.execution.skipRequest()
+      }
+      else if (empty) {
+        console.log("skipped: " + pm.info.requestName + " has no record to read: the list was empty")
+        pm.execution.skipRequest()
+      }
+      else if (0 < missing.length) {
+        const why = pm.info.requestName + " needs " + missing.join(", ") + ", which no earlier step or variable gave"
+        if (getonly || !flag("strict", true)) console.log((getonly ? "excluded (getonly): " : "blocked: ") + why)
+        else pm.test("blocked: " + why, () => { throw new Error("blocked") })
+        pm.execution.skipRequest()
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("2. Update event: succeeds", () => {
+        pm.expect(pm.response.code, "status").to.be.within(200, 299)
+      })
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      pm.test("2. Update event: the record is the one asked for", () => {
+        pm.expect(String(at(body, "event_id"))).to.eql(String(pm.variables.get("event_ref01")))
+      })
+      if (pm.response.code < 300) pm.variables.set("event_ref01_marked", "Mark01-event_ref01")
+    language: text/javascript
+order: 2000

@@ -1,0 +1,37 @@
+$kind: http-request
+id: "7e2c8cec-2ee5-5b14-a9d4-905388a38eb5"
+description: |-
+  The `list` operation of **organization_event**.
+
+  SDK: `client.OrganizationEvent().list()`
+url: "{{base}}/v1/organizations/events/list"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  - key: after
+    value: ""
+    disabled: true
+  - key: before
+    value: ""
+    disabled: true
+  - key: pagination_cursor
+    value: ""
+    disabled: true
+  - key: pagination_limit
+    value: ""
+    disabled: true
+  - key: sort_direction
+    value: ""
+    disabled: true
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = (body?.["entries"] || [])[0]
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id") && !pm.collectionVariables.get("organization_event_id")) pm.collectionVariables.set("organization_event_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 1000

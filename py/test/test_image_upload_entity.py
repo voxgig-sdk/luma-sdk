@@ -31,15 +31,6 @@ class TestImageUploadEntity:
         ent = testsdk.ImageUpload(None)
         assert ent is not None
 
-    def test_should_refuse_an_invalid_request(self):
-        if "validate" not in (shared_config().get("feature") or {}):
-            pytest.skip("feature not present in this SDK: validate")
-        client = LumaSDK.test(
-            None, {"feature": {"validate": {"active": True}}})
-        with pytest.raises(Exception) as err:
-            client.ImageUpload(None).create({"file_url": 1, "upload_url": "x"}, None)
-        assert "validate_failed" == getattr(err.value, "code", None)
-
     def test_should_run_basic_flow(self):
         setup = _image_upload_basic_setup(None)
         # Per-op sdk-test-control.json skip — basic test exercises a flow with
@@ -51,8 +42,14 @@ class TestImageUploadEntity:
             if _skip:
                 pytest.skip(_reason or "skipped via sdk-test-control.json")
                 return
+        if setup["live"] and os.environ.get("VOXGIG_GETONLY_GUARD") == "TRUE":
+            print("LIVE STEP {\"id\":\"image_upload.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/images/create-upload-url\"}")
+            pytest.skip("Live coverage incomplete: image_upload.create.0 excluded (GET-only live run: needs POST /v1/images/create-upload-url)")
+
         client = setup["client"]
 
+        if setup["live"]:
+            runner.live_pace()
         # CREATE
         image_upload_ref01_ent = client.ImageUpload(None)
         image_upload_ref01_data = helpers.to_map(vs.getprop(

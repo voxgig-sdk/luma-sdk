@@ -12,17 +12,34 @@ import (
 	"github.com/voxgig-sdk/luma-sdk/go/core"
 )
 
+// ApiKey is the typed data model for the api_key entity.
+type ApiKey struct {
+}
+
+// ApiKeyLoadMatch is the typed request payload for ApiKeyEntity.LoadTyped.
+type ApiKeyLoadMatch struct {
+	ActingUser *any `json:"acting_user,omitempty"`
+	Calendar *any `json:"calendar,omitempty"`
+	CreatedAt *string `json:"created_at,omitempty"`
+	Id string `json:"id"`
+	LastUsedAt *any `json:"last_used_at,omitempty"`
+	MaskedKey *string `json:"masked_key,omitempty"`
+	Name *any `json:"name,omitempty"`
+	Scope *any `json:"scope,omitempty"`
+}
+
 // Calendar is the typed data model for the calendar entity.
 type Calendar struct {
 }
 
-// CalendarLoadMatch is the typed request payload for Calendar.LoadTyped.
+// CalendarLoadMatch is the typed request payload for CalendarEntity.LoadTyped.
 type CalendarLoadMatch struct {
 	AvatarUrl *any `json:"avatar_url,omitempty"`
 	CalendarId *string `json:"calendar_id,omitempty"`
 	Coordinate *any `json:"coordinate,omitempty"`
 	CoverImageUrl *any `json:"cover_image_url,omitempty"`
 	Description *any `json:"description,omitempty"`
+	EventDefaults *map[string]any `json:"event_defaults,omitempty"`
 	Id string `json:"id"`
 	InstagramHandle *any `json:"instagram_handle,omitempty"`
 	IsPersonal *bool `json:"is_personal,omitempty"`
@@ -40,26 +57,21 @@ type CalendarLoadMatch struct {
 	YoutubeHandle *any `json:"youtube_handle,omitempty"`
 }
 
-// CalendarUpdateData is the typed request payload for Calendar.UpdateTyped.
+// CalendarUpdateData is the typed request payload for CalendarEntity.UpdateTyped.
 type CalendarUpdateData struct {
 	AvatarUrl *any `json:"avatar_url,omitempty"`
 	CalendarId *string `json:"calendar_id,omitempty"`
-	Coordinate *any `json:"coordinate,omitempty"`
-	CoverImageUrl *any `json:"cover_image_url,omitempty"`
 	Description *any `json:"description,omitempty"`
-	Id *string `json:"id,omitempty"`
+	EventDefaults *map[string]any `json:"event_defaults,omitempty"`
 	InstagramHandle *any `json:"instagram_handle,omitempty"`
-	IsPersonal *bool `json:"is_personal,omitempty"`
 	LaunchStatus *string `json:"launch_status,omitempty"`
 	LinkedinHandle *any `json:"linkedin_handle,omitempty"`
 	Location *any `json:"location,omitempty"`
 	Name *string `json:"name,omitempty"`
 	Slug *any `json:"slug,omitempty"`
-	SocialImageUrl *any `json:"social_image_url,omitempty"`
 	TiktokHandle *any `json:"tiktok_handle,omitempty"`
 	TintColor *any `json:"tint_color,omitempty"`
 	TwitterHandle *any `json:"twitter_handle,omitempty"`
-	Url *string `json:"url,omitempty"`
 	Website *any `json:"website,omitempty"`
 	YoutubeHandle *any `json:"youtube_handle,omitempty"`
 }
@@ -68,7 +80,7 @@ type CalendarUpdateData struct {
 type CalendarAdmin struct {
 }
 
-// CalendarAdminListMatch is the typed request payload for CalendarAdmin.ListTyped.
+// CalendarAdminListMatch is the typed request payload for CalendarAdminEntity.ListTyped.
 type CalendarAdminListMatch struct {
 	AvatarUrl *string `json:"avatar_url,omitempty"`
 	Email *string `json:"email,omitempty"`
@@ -80,51 +92,33 @@ type CalendarAdminListMatch struct {
 	Name *any `json:"name,omitempty"`
 }
 
-// CalendarAdminCreateData is the typed request payload for CalendarAdmin.CreateTyped.
+// CalendarAdminCreateData is the typed request payload for CalendarAdminEntity.CreateTyped.
 type CalendarAdminCreateData struct {
-	AvatarUrl string `json:"avatar_url"`
-	Email string `json:"email"`
 	Emails []any `json:"emails"`
-	Entries []any `json:"entries"`
-	FirstName any `json:"first_name"`
-	Id string `json:"id"`
-	LastName any `json:"last_name"`
-	Name any `json:"name"`
 }
 
 // CalendarCoupon is the typed data model for the calendar_coupon entity.
 type CalendarCoupon struct {
 }
 
-// CalendarCouponListMatch is the typed request payload for CalendarCoupon.ListTyped.
+// CalendarCouponListMatch is the typed request payload for CalendarCouponEntity.ListTyped.
 type CalendarCouponListMatch struct {
 	PaginationCursor *string `json:"pagination_cursor,omitempty"`
 	PaginationLimit *float64 `json:"pagination_limit,omitempty"`
 }
 
-// CalendarCouponCreateData is the typed request payload for CalendarCoupon.CreateTyped.
+// CalendarCouponCreateData is the typed request payload for CalendarCouponEntity.CreateTyped.
 type CalendarCouponCreateData struct {
-	CentsOff any `json:"cents_off"`
 	Code string `json:"code"`
-	Currency any `json:"currency"`
 	Discount any `json:"discount"`
-	EventTicketTypeId *any `json:"event_ticket_type_id,omitempty"`
-	Id string `json:"id"`
-	PercentOff any `json:"percent_off"`
-	RemainingCount int `json:"remaining_count"`
-	ValidEndAt any `json:"valid_end_at"`
-	ValidStartAt any `json:"valid_start_at"`
+	RemainingCount *int `json:"remaining_count,omitempty"`
+	ValidEndAt *any `json:"valid_end_at,omitempty"`
+	ValidStartAt *any `json:"valid_start_at,omitempty"`
 }
 
-// CalendarCouponUpdateData is the typed request payload for CalendarCoupon.UpdateTyped.
+// CalendarCouponUpdateData is the typed request payload for CalendarCouponEntity.UpdateTyped.
 type CalendarCouponUpdateData struct {
-	CentsOff *any `json:"cents_off,omitempty"`
 	Code *string `json:"code,omitempty"`
-	Currency *any `json:"currency,omitempty"`
-	Discount *any `json:"discount,omitempty"`
-	EventTicketTypeId *any `json:"event_ticket_type_id,omitempty"`
-	Id *string `json:"id,omitempty"`
-	PercentOff *any `json:"percent_off,omitempty"`
 	RemainingCount *int `json:"remaining_count,omitempty"`
 	ValidEndAt *any `json:"valid_end_at,omitempty"`
 	ValidStartAt *any `json:"valid_start_at,omitempty"`
@@ -134,7 +128,7 @@ type CalendarCouponUpdateData struct {
 type CalendarEvent struct {
 }
 
-// CalendarEventLoadMatch is the typed request payload for CalendarEvent.LoadTyped.
+// CalendarEventLoadMatch is the typed request payload for CalendarEventEntity.LoadTyped.
 type CalendarEventLoadMatch struct {
 	EventApiId *string `json:"event_api_id,omitempty"`
 	EventId *string `json:"event_id,omitempty"`
@@ -142,7 +136,7 @@ type CalendarEventLoadMatch struct {
 	Url *string `json:"url,omitempty"`
 }
 
-// CalendarEventListMatch is the typed request payload for CalendarEvent.ListTyped.
+// CalendarEventListMatch is the typed request payload for CalendarEventEntity.ListTyped.
 type CalendarEventListMatch struct {
 	Access *[]any `json:"access,omitempty"`
 	After *string `json:"after,omitempty"`
@@ -155,19 +149,26 @@ type CalendarEventListMatch struct {
 	Status *string `json:"status,omitempty"`
 }
 
-// CalendarEventCreateData is the typed request payload for CalendarEvent.CreateTyped.
+// CalendarEventCreateData is the typed request payload for CalendarEventEntity.CreateTyped.
 type CalendarEventCreateData struct {
-	Id string `json:"id"`
-	Status string `json:"status"`
-	SubmittedBy any `json:"submitted_by"`
-	Tags []any `json:"tags"`
+	DurationInterval *any `json:"duration_interval,omitempty"`
+	EventApiId *any `json:"event_api_id,omitempty"`
+	EventId *any `json:"event_id,omitempty"`
+	GeoAddressJson *any `json:"geo_address_json,omitempty"`
+	Host *any `json:"host,omitempty"`
+	Name *any `json:"name,omitempty"`
+	Platform *any `json:"platform,omitempty"`
+	StartAt *any `json:"start_at,omitempty"`
+	SubmissionMode *any `json:"submission_mode,omitempty"`
+	Timezone *any `json:"timezone,omitempty"`
+	Url *any `json:"url,omitempty"`
 }
 
 // CalendarEventApproval is the typed data model for the calendar_event_approval entity.
 type CalendarEventApproval struct {
 }
 
-// CalendarEventApprovalCreateData is the typed request payload for CalendarEventApproval.CreateTyped.
+// CalendarEventApprovalCreateData is the typed request payload for CalendarEventApprovalEntity.CreateTyped.
 type CalendarEventApprovalCreateData struct {
 	CalendarEventId string `json:"calendar_event_id"`
 }
@@ -176,7 +177,7 @@ type CalendarEventApprovalCreateData struct {
 type CalendarEventRejection struct {
 }
 
-// CalendarEventRejectionCreateData is the typed request payload for CalendarEventRejection.CreateTyped.
+// CalendarEventRejectionCreateData is the typed request payload for CalendarEventRejectionEntity.CreateTyped.
 type CalendarEventRejectionCreateData struct {
 	CalendarEventId string `json:"calendar_event_id"`
 	Message *string `json:"message,omitempty"`
@@ -187,7 +188,7 @@ type CalendarEventRejectionCreateData struct {
 type Contact struct {
 }
 
-// ContactListMatch is the typed request payload for Contact.ListTyped.
+// ContactListMatch is the typed request payload for ContactEntity.ListTyped.
 type ContactListMatch struct {
 	CalendarMembershipTierId *any `json:"calendar_membership_tier_id,omitempty"`
 	MembershipStatus *any `json:"membership_status,omitempty"`
@@ -199,25 +200,13 @@ type ContactListMatch struct {
 	Tag *any `json:"tag,omitempty"`
 }
 
-// ContactCreateData is the typed request payload for Contact.CreateTyped.
+// ContactCreateData is the typed request payload for ContactEntity.CreateTyped.
 type ContactCreateData struct {
-	AvatarUrl string `json:"avatar_url"`
 	Contacts []any `json:"contacts"`
-	CreatedAt string `json:"created_at"`
-	Email string `json:"email"`
-	EventApprovedCount float64 `json:"event_approved_count"`
-	EventCheckedInCount float64 `json:"event_checked_in_count"`
-	FirstName any `json:"first_name"`
-	Id string `json:"id"`
-	LastName any `json:"last_name"`
-	Membership any `json:"membership"`
-	Name any `json:"name"`
-	RevenueUsdCents float64 `json:"revenue_usd_cents"`
 	Tags *any `json:"tags,omitempty"`
-	UserId string `json:"user_id"`
 }
 
-// ContactRemoveMatch is the typed request payload for Contact.RemoveTyped.
+// ContactRemoveMatch is the typed request payload for ContactEntity.RemoveTyped.
 type ContactRemoveMatch struct {
 	AvatarUrl *string `json:"avatar_url,omitempty"`
 	Contacts *[]any `json:"contacts,omitempty"`
@@ -239,7 +228,7 @@ type ContactRemoveMatch struct {
 type ContactBlock struct {
 }
 
-// ContactBlockCreateData is the typed request payload for ContactBlock.CreateTyped.
+// ContactBlockCreateData is the typed request payload for ContactBlockEntity.CreateTyped.
 type ContactBlockCreateData struct {
 	ContactId *string `json:"contact_id,omitempty"`
 	Email *string `json:"email,omitempty"`
@@ -249,7 +238,7 @@ type ContactBlockCreateData struct {
 type ContactRestore struct {
 }
 
-// ContactRestoreCreateData is the typed request payload for ContactRestore.CreateTyped.
+// ContactRestoreCreateData is the typed request payload for ContactRestoreEntity.CreateTyped.
 type ContactRestoreCreateData struct {
 	ContactId *string `json:"contact_id,omitempty"`
 	Email *string `json:"email,omitempty"`
@@ -259,7 +248,7 @@ type ContactRestoreCreateData struct {
 type ContactTag struct {
 }
 
-// ContactTagListMatch is the typed request payload for ContactTag.ListTyped.
+// ContactTagListMatch is the typed request payload for ContactTagEntity.ListTyped.
 type ContactTagListMatch struct {
 	Color *any `json:"color,omitempty"`
 	Id *string `json:"id,omitempty"`
@@ -267,23 +256,20 @@ type ContactTagListMatch struct {
 	TagId *string `json:"tag_id,omitempty"`
 }
 
-// ContactTagCreateData is the typed request payload for ContactTag.CreateTyped.
+// ContactTagCreateData is the typed request payload for ContactTagEntity.CreateTyped.
 type ContactTagCreateData struct {
 	Color *any `json:"color,omitempty"`
-	Id string `json:"id"`
 	Name string `json:"name"`
-	TagId string `json:"tag_id"`
 }
 
-// ContactTagUpdateData is the typed request payload for ContactTag.UpdateTyped.
+// ContactTagUpdateData is the typed request payload for ContactTagEntity.UpdateTyped.
 type ContactTagUpdateData struct {
 	Color *any `json:"color,omitempty"`
-	Id *string `json:"id,omitempty"`
 	Name *string `json:"name,omitempty"`
 	TagId *string `json:"tag_id,omitempty"`
 }
 
-// ContactTagRemoveMatch is the typed request payload for ContactTag.RemoveTyped.
+// ContactTagRemoveMatch is the typed request payload for ContactTagEntity.RemoveTyped.
 type ContactTagRemoveMatch struct {
 	Color *any `json:"color,omitempty"`
 	Id string `json:"id"`
@@ -295,16 +281,14 @@ type ContactTagRemoveMatch struct {
 type ContactTagAssignment struct {
 }
 
-// ContactTagAssignmentCreateData is the typed request payload for ContactTagAssignment.CreateTyped.
+// ContactTagAssignmentCreateData is the typed request payload for ContactTagAssignmentEntity.CreateTyped.
 type ContactTagAssignmentCreateData struct {
-	AppliedCount float64 `json:"applied_count"`
 	Emails *[]any `json:"emails,omitempty"`
-	SkippedCount float64 `json:"skipped_count"`
 	Tag string `json:"tag"`
 	UserIds *[]any `json:"user_ids,omitempty"`
 }
 
-// ContactTagAssignmentRemoveMatch is the typed request payload for ContactTagAssignment.RemoveTyped.
+// ContactTagAssignmentRemoveMatch is the typed request payload for ContactTagAssignmentEntity.RemoveTyped.
 type ContactTagAssignmentRemoveMatch struct {
 	AppliedCount *float64 `json:"applied_count,omitempty"`
 	Emails *[]any `json:"emails,omitempty"`
@@ -317,7 +301,7 @@ type ContactTagAssignmentRemoveMatch struct {
 type CoverImage struct {
 }
 
-// CoverImageListMatch is the typed request payload for CoverImage.ListTyped.
+// CoverImageListMatch is the typed request payload for CoverImageEntity.ListTyped.
 type CoverImageListMatch struct {
 	PaginationCursor *string `json:"pagination_cursor,omitempty"`
 	PaginationLimit *float64 `json:"pagination_limit,omitempty"`
@@ -328,7 +312,7 @@ type CoverImageListMatch struct {
 type EntityLookup struct {
 }
 
-// EntityLookupLoadMatch is the typed request payload for EntityLookup.LoadTyped.
+// EntityLookupLoadMatch is the typed request payload for EntityLookupEntity.LoadTyped.
 type EntityLookupLoadMatch struct {
 	Slug string `json:"slug"`
 }
@@ -337,12 +321,12 @@ type EntityLookupLoadMatch struct {
 type Event struct {
 }
 
-// EventLoadMatch is the typed request payload for Event.LoadTyped.
+// EventLoadMatch is the typed request payload for EventEntity.LoadTyped.
 type EventLoadMatch struct {
 	EventId string `json:"event_id"`
 }
 
-// EventCreateData is the typed request payload for Event.CreateTyped.
+// EventCreateData is the typed request payload for EventEntity.CreateTyped.
 type EventCreateData struct {
 	CanRegisterForMultipleTickets *bool `json:"can_register_for_multiple_tickets,omitempty"`
 	ConfirmationEmailMd *string `json:"confirmation_email_md,omitempty"`
@@ -351,13 +335,12 @@ type EventCreateData struct {
 	DeclinedEmailMd *string `json:"declined_email_md,omitempty"`
 	DescriptionMd *string `json:"description_md,omitempty"`
 	EndAt *string `json:"end_at,omitempty"`
-	EventId string `json:"event_id"`
-	FeedbackEmail map[string]any `json:"feedback_email"`
+	FeedbackEmail *map[string]any `json:"feedback_email,omitempty"`
 	Font *any `json:"font,omitempty"`
 	GeoAddressJson *any `json:"geo_address_json,omitempty"`
-	Id string `json:"id"`
 	LocationVisibility *string `json:"location_visibility,omitempty"`
 	MaxCapacity *any `json:"max_capacity,omitempty"`
+	MeetingOwnerEmail *string `json:"meeting_owner_email,omitempty"`
 	MeetingUrl *string `json:"meeting_url,omitempty"`
 	Name string `json:"name"`
 	NameRequirement *string `json:"name_requirement,omitempty"`
@@ -369,9 +352,6 @@ type EventCreateData struct {
 	ShowGuestList *bool `json:"show_guest_list,omitempty"`
 	Slug *string `json:"slug,omitempty"`
 	StartAt string `json:"start_at"`
-	SuppressEmail *bool `json:"suppress_email,omitempty"`
-	SuppressNotifications *bool `json:"suppress_notifications,omitempty"`
-	TaxConfig *any `json:"tax_config,omitempty"`
 	Theme *string `json:"theme,omitempty"`
 	TicketTypes *[]any `json:"ticket_types,omitempty"`
 	Timezone string `json:"timezone"`
@@ -380,7 +360,7 @@ type EventCreateData struct {
 	WaitlistStatus *string `json:"waitlist_status,omitempty"`
 }
 
-// EventUpdateData is the typed request payload for Event.UpdateTyped.
+// EventUpdateData is the typed request payload for EventEntity.UpdateTyped.
 type EventUpdateData struct {
 	CanRegisterForMultipleTickets *bool `json:"can_register_for_multiple_tickets,omitempty"`
 	ConfirmationEmailMd *string `json:"confirmation_email_md,omitempty"`
@@ -393,9 +373,9 @@ type EventUpdateData struct {
 	FeedbackEmail *map[string]any `json:"feedback_email,omitempty"`
 	Font *any `json:"font,omitempty"`
 	GeoAddressJson *any `json:"geo_address_json,omitempty"`
-	Id *string `json:"id,omitempty"`
 	LocationVisibility *string `json:"location_visibility,omitempty"`
 	MaxCapacity *any `json:"max_capacity,omitempty"`
+	MeetingOwnerEmail *string `json:"meeting_owner_email,omitempty"`
 	MeetingUrl *string `json:"meeting_url,omitempty"`
 	Name *string `json:"name,omitempty"`
 	NameRequirement *string `json:"name_requirement,omitempty"`
@@ -411,14 +391,13 @@ type EventUpdateData struct {
 	SuppressNotifications *bool `json:"suppress_notifications,omitempty"`
 	TaxConfig *any `json:"tax_config,omitempty"`
 	Theme *string `json:"theme,omitempty"`
-	TicketTypes *[]any `json:"ticket_types,omitempty"`
 	Timezone *string `json:"timezone,omitempty"`
 	TintColor *string `json:"tint_color,omitempty"`
 	Visibility *string `json:"visibility,omitempty"`
 	WaitlistStatus *string `json:"waitlist_status,omitempty"`
 }
 
-// EventRemoveMatch is the typed request payload for Event.RemoveTyped.
+// EventRemoveMatch is the typed request payload for EventEntity.RemoveTyped.
 type EventRemoveMatch struct {
 	CanRegisterForMultipleTickets *bool `json:"can_register_for_multiple_tickets,omitempty"`
 	ConfirmationEmailMd *string `json:"confirmation_email_md,omitempty"`
@@ -434,6 +413,7 @@ type EventRemoveMatch struct {
 	Id string `json:"id"`
 	LocationVisibility *string `json:"location_visibility,omitempty"`
 	MaxCapacity *any `json:"max_capacity,omitempty"`
+	MeetingOwnerEmail *string `json:"meeting_owner_email,omitempty"`
 	MeetingUrl *string `json:"meeting_url,omitempty"`
 	Name *string `json:"name,omitempty"`
 	NameRequirement *string `json:"name_requirement,omitempty"`
@@ -460,53 +440,35 @@ type EventRemoveMatch struct {
 type EventBlast struct {
 }
 
-// EventBlastLoadMatch is the typed request payload for EventBlast.LoadTyped.
+// EventBlastLoadMatch is the typed request payload for EventBlastEntity.LoadTyped.
 type EventBlastLoadMatch struct {
 	BlastId string `json:"blast_id"`
 }
 
-// EventBlastListMatch is the typed request payload for EventBlast.ListTyped.
+// EventBlastListMatch is the typed request payload for EventBlastEntity.ListTyped.
 type EventBlastListMatch struct {
 	EventId string `json:"event_id"`
 }
 
-// EventBlastCreateData is the typed request payload for EventBlast.CreateTyped.
+// EventBlastCreateData is the typed request payload for EventBlastEntity.CreateTyped.
 type EventBlastCreateData struct {
-	BlastId string `json:"blast_id"`
-	CanEdit bool `json:"can_edit"`
-	CanReschedule bool `json:"can_reschedule"`
 	ContentMd string `json:"content_md"`
-	EmailOpenCount float64 `json:"email_open_count"`
 	EventId string `json:"event_id"`
-	Id string `json:"id"`
-	RecipientCount float64 `json:"recipient_count"`
-	RecipientGroups []any `json:"recipient_groups"`
-	ScheduledFor string `json:"scheduled_for"`
-	Sender map[string]any `json:"sender"`
-	SentAt any `json:"sent_at"`
-	Status string `json:"status"`
-	Subject any `json:"subject"`
-}
-
-// EventBlastUpdateData is the typed request payload for EventBlast.UpdateTyped.
-type EventBlastUpdateData struct {
-	BlastId *string `json:"blast_id,omitempty"`
-	CanEdit *bool `json:"can_edit,omitempty"`
-	CanReschedule *bool `json:"can_reschedule,omitempty"`
-	ContentMd *string `json:"content_md,omitempty"`
-	EmailOpenCount *float64 `json:"email_open_count,omitempty"`
-	EventId *string `json:"event_id,omitempty"`
-	Id *string `json:"id,omitempty"`
-	RecipientCount *float64 `json:"recipient_count,omitempty"`
 	RecipientGroups *[]any `json:"recipient_groups,omitempty"`
 	ScheduledFor *string `json:"scheduled_for,omitempty"`
-	Sender *map[string]any `json:"sender,omitempty"`
-	SentAt *any `json:"sent_at,omitempty"`
-	Status *string `json:"status,omitempty"`
 	Subject *any `json:"subject,omitempty"`
 }
 
-// EventBlastRemoveMatch is the typed request payload for EventBlast.RemoveTyped.
+// EventBlastUpdateData is the typed request payload for EventBlastEntity.UpdateTyped.
+type EventBlastUpdateData struct {
+	BlastId *string `json:"blast_id,omitempty"`
+	ContentMd *string `json:"content_md,omitempty"`
+	RecipientGroups *[]any `json:"recipient_groups,omitempty"`
+	ScheduledFor *string `json:"scheduled_for,omitempty"`
+	Subject *any `json:"subject,omitempty"`
+}
+
+// EventBlastRemoveMatch is the typed request payload for EventBlastEntity.RemoveTyped.
 type EventBlastRemoveMatch struct {
 	BlastId *string `json:"blast_id,omitempty"`
 	CanEdit *bool `json:"can_edit,omitempty"`
@@ -528,50 +490,37 @@ type EventBlastRemoveMatch struct {
 type EventCancelRequest struct {
 }
 
-// EventCancelRequestCreateData is the typed request payload for EventCancelRequest.CreateTyped.
+// EventCancelRequestCreateData is the typed request payload for EventCancelRequestEntity.CreateTyped.
 type EventCancelRequestCreateData struct {
-	CancellationToken string `json:"cancellation_token"`
 	EventId string `json:"event_id"`
-	GuestCount float64 `json:"guest_count"`
-	IsPaid bool `json:"is_paid"`
 }
 
 // EventCoupon is the typed data model for the event_coupon entity.
 type EventCoupon struct {
 }
 
-// EventCouponListMatch is the typed request payload for EventCoupon.ListTyped.
+// EventCouponListMatch is the typed request payload for EventCouponEntity.ListTyped.
 type EventCouponListMatch struct {
 	EventId string `json:"event_id"`
 	PaginationCursor *string `json:"pagination_cursor,omitempty"`
 	PaginationLimit *float64 `json:"pagination_limit,omitempty"`
 }
 
-// EventCouponCreateData is the typed request payload for EventCoupon.CreateTyped.
+// EventCouponCreateData is the typed request payload for EventCouponEntity.CreateTyped.
 type EventCouponCreateData struct {
-	CentsOff any `json:"cents_off"`
 	Code string `json:"code"`
-	Currency any `json:"currency"`
 	Discount any `json:"discount"`
 	EventId string `json:"event_id"`
 	EventTicketTypeId *any `json:"event_ticket_type_id,omitempty"`
-	Id string `json:"id"`
-	PercentOff any `json:"percent_off"`
-	RemainingCount int `json:"remaining_count"`
-	ValidEndAt any `json:"valid_end_at"`
-	ValidStartAt any `json:"valid_start_at"`
+	RemainingCount *int `json:"remaining_count,omitempty"`
+	ValidEndAt *any `json:"valid_end_at,omitempty"`
+	ValidStartAt *any `json:"valid_start_at,omitempty"`
 }
 
-// EventCouponUpdateData is the typed request payload for EventCoupon.UpdateTyped.
+// EventCouponUpdateData is the typed request payload for EventCouponEntity.UpdateTyped.
 type EventCouponUpdateData struct {
-	CentsOff *any `json:"cents_off,omitempty"`
 	Code *string `json:"code,omitempty"`
-	Currency *any `json:"currency,omitempty"`
-	Discount *any `json:"discount,omitempty"`
 	EventId *string `json:"event_id,omitempty"`
-	EventTicketTypeId *any `json:"event_ticket_type_id,omitempty"`
-	Id *string `json:"id,omitempty"`
-	PercentOff *any `json:"percent_off,omitempty"`
 	RemainingCount *int `json:"remaining_count,omitempty"`
 	ValidEndAt *any `json:"valid_end_at,omitempty"`
 	ValidStartAt *any `json:"valid_start_at,omitempty"`
@@ -581,7 +530,7 @@ type EventCouponUpdateData struct {
 type EventTag struct {
 }
 
-// EventTagListMatch is the typed request payload for EventTag.ListTyped.
+// EventTagListMatch is the typed request payload for EventTagEntity.ListTyped.
 type EventTagListMatch struct {
 	Color *any `json:"color,omitempty"`
 	Id *string `json:"id,omitempty"`
@@ -589,23 +538,20 @@ type EventTagListMatch struct {
 	TagId *string `json:"tag_id,omitempty"`
 }
 
-// EventTagCreateData is the typed request payload for EventTag.CreateTyped.
+// EventTagCreateData is the typed request payload for EventTagEntity.CreateTyped.
 type EventTagCreateData struct {
 	Color *any `json:"color,omitempty"`
-	Id string `json:"id"`
 	Name string `json:"name"`
-	TagId string `json:"tag_id"`
 }
 
-// EventTagUpdateData is the typed request payload for EventTag.UpdateTyped.
+// EventTagUpdateData is the typed request payload for EventTagEntity.UpdateTyped.
 type EventTagUpdateData struct {
 	Color *any `json:"color,omitempty"`
-	Id *string `json:"id,omitempty"`
 	Name *string `json:"name,omitempty"`
 	TagId *string `json:"tag_id,omitempty"`
 }
 
-// EventTagRemoveMatch is the typed request payload for EventTag.RemoveTyped.
+// EventTagRemoveMatch is the typed request payload for EventTagEntity.RemoveTyped.
 type EventTagRemoveMatch struct {
 	Color *any `json:"color,omitempty"`
 	Id string `json:"id"`
@@ -617,15 +563,13 @@ type EventTagRemoveMatch struct {
 type EventTagAssignment struct {
 }
 
-// EventTagAssignmentCreateData is the typed request payload for EventTagAssignment.CreateTyped.
+// EventTagAssignmentCreateData is the typed request payload for EventTagAssignmentEntity.CreateTyped.
 type EventTagAssignmentCreateData struct {
-	AppliedCount float64 `json:"applied_count"`
 	EventIds []any `json:"event_ids"`
-	SkippedCount float64 `json:"skipped_count"`
 	Tag string `json:"tag"`
 }
 
-// EventTagAssignmentRemoveMatch is the typed request payload for EventTagAssignment.RemoveTyped.
+// EventTagAssignmentRemoveMatch is the typed request payload for EventTagAssignmentEntity.RemoveTyped.
 type EventTagAssignmentRemoveMatch struct {
 	AppliedCount *float64 `json:"applied_count,omitempty"`
 	EventIds *[]any `json:"event_ids,omitempty"`
@@ -637,13 +581,13 @@ type EventTagAssignmentRemoveMatch struct {
 type Guest struct {
 }
 
-// GuestLoadMatch is the typed request payload for Guest.LoadTyped.
+// GuestLoadMatch is the typed request payload for GuestEntity.LoadTyped.
 type GuestLoadMatch struct {
 	EventId string `json:"event_id"`
 	Id string `json:"id"`
 }
 
-// GuestListMatch is the typed request payload for Guest.ListTyped.
+// GuestListMatch is the typed request payload for GuestEntity.ListTyped.
 type GuestListMatch struct {
 	ApprovalStatus *string `json:"approval_status,omitempty"`
 	EventId string `json:"event_id"`
@@ -653,93 +597,45 @@ type GuestListMatch struct {
 	SortDirection *string `json:"sort_direction,omitempty"`
 }
 
-// GuestCreateData is the typed request payload for Guest.CreateTyped.
+// GuestCreateData is the typed request payload for GuestEntity.CreateTyped.
 type GuestCreateData struct {
-	ApprovalStatus string `json:"approval_status"`
-	AttributionParams any `json:"attribution_params"`
-	CheckInQrCode string `json:"check_in_qr_code"`
-	EthAddress any `json:"eth_address"`
+	ApprovalStatus *string `json:"approval_status,omitempty"`
 	EventId string `json:"event_id"`
-	EventTicketOrders []any `json:"event_ticket_orders"`
-	EventTickets []any `json:"event_tickets"`
-	GuestId string `json:"guest_id"`
 	Guests []any `json:"guests"`
-	Id string `json:"id"`
-	InvitedAt any `json:"invited_at"`
-	JoinedAt any `json:"joined_at"`
-	Message *any `json:"message,omitempty"`
-	PhoneNumber any `json:"phone_number"`
-	RegisteredAt any `json:"registered_at"`
-	RegistrationAnswers any `json:"registration_answers"`
 	SendEmail *any `json:"send_email,omitempty"`
-	ShouldRefund *bool `json:"should_refund,omitempty"`
-	Skipped []any `json:"skipped"`
-	SolanaAddress any `json:"solana_address"`
-	Status string `json:"status"`
 	Ticket *any `json:"ticket,omitempty"`
 	Tickets *any `json:"tickets,omitempty"`
-	UserEmail string `json:"user_email"`
-	UserFirstName any `json:"user_first_name"`
-	UserId string `json:"user_id"`
-	UserLastName any `json:"user_last_name"`
-	UserName any `json:"user_name"`
-	UtmSource any `json:"utm_source"`
 }
 
-// GuestUpdateData is the typed request payload for Guest.UpdateTyped.
+// GuestUpdateData is the typed request payload for GuestEntity.UpdateTyped.
 type GuestUpdateData struct {
-	ApprovalStatus *string `json:"approval_status,omitempty"`
-	AttributionParams *any `json:"attribution_params,omitempty"`
-	CheckInQrCode *string `json:"check_in_qr_code,omitempty"`
-	EthAddress *any `json:"eth_address,omitempty"`
 	EventId *string `json:"event_id,omitempty"`
-	EventTicketOrders *[]any `json:"event_ticket_orders,omitempty"`
-	EventTickets *[]any `json:"event_tickets,omitempty"`
 	GuestId *string `json:"guest_id,omitempty"`
-	Guests *[]any `json:"guests,omitempty"`
-	Id *string `json:"id,omitempty"`
-	InvitedAt *any `json:"invited_at,omitempty"`
-	JoinedAt *any `json:"joined_at,omitempty"`
 	Message *any `json:"message,omitempty"`
-	PhoneNumber *any `json:"phone_number,omitempty"`
-	RegisteredAt *any `json:"registered_at,omitempty"`
-	RegistrationAnswers *any `json:"registration_answers,omitempty"`
 	SendEmail *any `json:"send_email,omitempty"`
 	ShouldRefund *bool `json:"should_refund,omitempty"`
-	Skipped *[]any `json:"skipped,omitempty"`
-	SolanaAddress *any `json:"solana_address,omitempty"`
 	Status *string `json:"status,omitempty"`
-	Ticket *any `json:"ticket,omitempty"`
-	Tickets *any `json:"tickets,omitempty"`
-	UserEmail *string `json:"user_email,omitempty"`
-	UserFirstName *any `json:"user_first_name,omitempty"`
-	UserId *string `json:"user_id,omitempty"`
-	UserLastName *any `json:"user_last_name,omitempty"`
-	UserName *any `json:"user_name,omitempty"`
-	UtmSource *any `json:"utm_source,omitempty"`
 }
 
 // GuestInvite is the typed data model for the guest_invite entity.
 type GuestInvite struct {
 }
 
-// GuestInviteCreateData is the typed request payload for GuestInvite.CreateTyped.
+// GuestInviteCreateData is the typed request payload for GuestInviteEntity.CreateTyped.
 type GuestInviteCreateData struct {
 	EventId string `json:"event_id"`
 	Guests []any `json:"guests"`
 	Message *any `json:"message,omitempty"`
-	Skipped []any `json:"skipped"`
 }
 
 // GuestTicket is the typed data model for the guest_ticket entity.
 type GuestTicket struct {
 }
 
-// GuestTicketUpdateData is the typed request payload for GuestTicket.UpdateTyped.
+// GuestTicketUpdateData is the typed request payload for GuestTicketEntity.UpdateTyped.
 type GuestTicketUpdateData struct {
 	EventId *string `json:"event_id,omitempty"`
 	GuestId *string `json:"guest_id,omitempty"`
-	Refunds *[]any `json:"refunds,omitempty"`
 	SendEmail *any `json:"send_email,omitempty"`
 	ShouldRefund *any `json:"should_refund,omitempty"`
 	TicketIdsToRemove *[]any `json:"ticket_ids_to_remove,omitempty"`
@@ -750,7 +646,7 @@ type GuestTicketUpdateData struct {
 type Host struct {
 }
 
-// HostCreateData is the typed request payload for Host.CreateTyped.
+// HostCreateData is the typed request payload for HostEntity.CreateTyped.
 type HostCreateData struct {
 	AccessLevel *any `json:"access_level,omitempty"`
 	Email string `json:"email"`
@@ -759,16 +655,15 @@ type HostCreateData struct {
 	Name *string `json:"name,omitempty"`
 }
 
-// HostUpdateData is the typed request payload for Host.UpdateTyped.
+// HostUpdateData is the typed request payload for HostEntity.UpdateTyped.
 type HostUpdateData struct {
 	AccessLevel *any `json:"access_level,omitempty"`
 	Email *string `json:"email,omitempty"`
 	EventId *string `json:"event_id,omitempty"`
 	IsVisible *bool `json:"is_visible,omitempty"`
-	Name *string `json:"name,omitempty"`
 }
 
-// HostRemoveMatch is the typed request payload for Host.RemoveTyped.
+// HostRemoveMatch is the typed request payload for HostEntity.RemoveTyped.
 type HostRemoveMatch struct {
 	AccessLevel *any `json:"access_level,omitempty"`
 	Email *string `json:"email,omitempty"`
@@ -781,35 +676,25 @@ type HostRemoveMatch struct {
 type ImageUpload struct {
 }
 
-// ImageUploadCreateData is the typed request payload for ImageUpload.CreateTyped.
+// ImageUploadCreateData is the typed request payload for ImageUploadEntity.CreateTyped.
 type ImageUploadCreateData struct {
 	ContentType *any `json:"content_type,omitempty"`
-	FileUrl string `json:"file_url"`
-	UploadUrl string `json:"upload_url"`
 }
 
 // Member is the typed data model for the member entity.
 type Member struct {
 }
 
-// MemberCreateData is the typed request payload for Member.CreateTyped.
+// MemberCreateData is the typed request payload for MemberEntity.CreateTyped.
 type MemberCreateData struct {
 	Email string `json:"email"`
-	MembershipId string `json:"membership_id"`
 	MembershipTierId string `json:"membership_tier_id"`
 	RegistrationAnswers *[]any `json:"registration_answers,omitempty"`
 	SkipPayment *bool `json:"skip_payment,omitempty"`
-	Status string `json:"status"`
-	UserId string `json:"user_id"`
 }
 
-// MemberUpdateData is the typed request payload for Member.UpdateTyped.
+// MemberUpdateData is the typed request payload for MemberEntity.UpdateTyped.
 type MemberUpdateData struct {
-	Email *string `json:"email,omitempty"`
-	MembershipId *string `json:"membership_id,omitempty"`
-	MembershipTierId *string `json:"membership_tier_id,omitempty"`
-	RegistrationAnswers *[]any `json:"registration_answers,omitempty"`
-	SkipPayment *bool `json:"skip_payment,omitempty"`
 	Status *string `json:"status,omitempty"`
 	UserId *string `json:"user_id,omitempty"`
 }
@@ -818,7 +703,7 @@ type MemberUpdateData struct {
 type MembershipTier struct {
 }
 
-// MembershipTierListMatch is the typed request payload for MembershipTier.ListTyped.
+// MembershipTierListMatch is the typed request payload for MembershipTierEntity.ListTyped.
 type MembershipTierListMatch struct {
 	PaginationCursor *string `json:"pagination_cursor,omitempty"`
 	PaginationLimit *float64 `json:"pagination_limit,omitempty"`
@@ -828,7 +713,7 @@ type MembershipTierListMatch struct {
 type OrganizationAdmin struct {
 }
 
-// OrganizationAdminListMatch is the typed request payload for OrganizationAdmin.ListTyped.
+// OrganizationAdminListMatch is the typed request payload for OrganizationAdminEntity.ListTyped.
 type OrganizationAdminListMatch struct {
 	ApiId *string `json:"api_id,omitempty"`
 	AvatarUrl *string `json:"avatar_url,omitempty"`
@@ -843,40 +728,34 @@ type OrganizationAdminListMatch struct {
 type OrganizationCalendar struct {
 }
 
-// OrganizationCalendarListMatch is the typed request payload for OrganizationCalendar.ListTyped.
+// OrganizationCalendarListMatch is the typed request payload for OrganizationCalendarEntity.ListTyped.
 type OrganizationCalendarListMatch struct {
 	PaginationCursor *string `json:"pagination_cursor,omitempty"`
 	PaginationLimit *float64 `json:"pagination_limit,omitempty"`
 }
 
-// OrganizationCalendarCreateData is the typed request payload for OrganizationCalendar.CreateTyped.
+// OrganizationCalendarCreateData is the typed request payload for OrganizationCalendarEntity.CreateTyped.
 type OrganizationCalendarCreateData struct {
-	AvatarUrl any `json:"avatar_url"`
-	Coordinate any `json:"coordinate"`
-	CoverImageUrl any `json:"cover_image_url"`
-	Description any `json:"description"`
-	Id string `json:"id"`
-	InstagramHandle any `json:"instagram_handle"`
-	IsPersonal bool `json:"is_personal"`
-	LaunchStatus string `json:"launch_status"`
-	LinkedinHandle any `json:"linkedin_handle"`
-	Location any `json:"location"`
+	AvatarUrl *any `json:"avatar_url,omitempty"`
+	Description *any `json:"description,omitempty"`
+	InstagramHandle *any `json:"instagram_handle,omitempty"`
+	LaunchStatus *string `json:"launch_status,omitempty"`
+	LinkedinHandle *any `json:"linkedin_handle,omitempty"`
+	Location *any `json:"location,omitempty"`
 	Name string `json:"name"`
-	Slug any `json:"slug"`
-	SocialImageUrl any `json:"social_image_url"`
-	TiktokHandle any `json:"tiktok_handle"`
-	TintColor any `json:"tint_color"`
-	TwitterHandle any `json:"twitter_handle"`
-	Url string `json:"url"`
-	Website any `json:"website"`
-	YoutubeHandle any `json:"youtube_handle"`
+	Slug *any `json:"slug,omitempty"`
+	TiktokHandle *any `json:"tiktok_handle,omitempty"`
+	TintColor *any `json:"tint_color,omitempty"`
+	TwitterHandle *any `json:"twitter_handle,omitempty"`
+	Website *any `json:"website,omitempty"`
+	YoutubeHandle *any `json:"youtube_handle,omitempty"`
 }
 
 // OrganizationEvent is the typed data model for the organization_event entity.
 type OrganizationEvent struct {
 }
 
-// OrganizationEventListMatch is the typed request payload for OrganizationEvent.ListTyped.
+// OrganizationEventListMatch is the typed request payload for OrganizationEventEntity.ListTyped.
 type OrganizationEventListMatch struct {
 	After *string `json:"after,omitempty"`
 	Before *string `json:"before,omitempty"`
@@ -889,7 +768,7 @@ type OrganizationEventListMatch struct {
 type OrganizationEventTransfer struct {
 }
 
-// OrganizationEventTransferCreateData is the typed request payload for OrganizationEventTransfer.CreateTyped.
+// OrganizationEventTransferCreateData is the typed request payload for OrganizationEventTransferEntity.CreateTyped.
 type OrganizationEventTransferCreateData struct {
 	CalendarId string `json:"calendar_id"`
 	EventId string `json:"event_id"`
@@ -899,7 +778,7 @@ type OrganizationEventTransferCreateData struct {
 type Place struct {
 }
 
-// PlaceListMatch is the typed request payload for Place.ListTyped.
+// PlaceListMatch is the typed request payload for PlaceEntity.ListTyped.
 type PlaceListMatch struct {
 	Query string `json:"query"`
 }
@@ -908,56 +787,56 @@ type PlaceListMatch struct {
 type TicketType struct {
 }
 
-// TicketTypeLoadMatch is the typed request payload for TicketType.LoadTyped.
+// TicketTypeLoadMatch is the typed request payload for TicketTypeEntity.LoadTyped.
 type TicketTypeLoadMatch struct {
 	EventTicketTypeId string `json:"event_ticket_type_id"`
 }
 
-// TicketTypeListMatch is the typed request payload for TicketType.ListTyped.
+// TicketTypeListMatch is the typed request payload for TicketTypeEntity.ListTyped.
 type TicketTypeListMatch struct {
 	EventId string `json:"event_id"`
 	IncludeHidden *string `json:"include_hidden,omitempty"`
 }
 
-// TicketTypeCreateData is the typed request payload for TicketType.CreateTyped.
+// TicketTypeCreateData is the typed request payload for TicketTypeEntity.CreateTyped.
 type TicketTypeCreateData struct {
 	Cents *any `json:"cents,omitempty"`
 	Currency *any `json:"currency,omitempty"`
 	Description *string `json:"description,omitempty"`
 	EventId string `json:"event_id"`
-	EventTicketTypeId string `json:"event_ticket_type_id"`
-	Id string `json:"id"`
 	IsFlexible *bool `json:"is_flexible,omitempty"`
 	IsHidden *bool `json:"is_hidden,omitempty"`
 	MaxCapacity *any `json:"max_capacity,omitempty"`
+	MaxPerGuest *any `json:"max_per_guest,omitempty"`
 	MinCents *any `json:"min_cents,omitempty"`
 	Name string `json:"name"`
 	RequireApproval *bool `json:"require_approval,omitempty"`
+	TintColor *any `json:"tint_color,omitempty"`
 	Type string `json:"type"`
 	ValidEndAt *any `json:"valid_end_at,omitempty"`
 	ValidStartAt *any `json:"valid_start_at,omitempty"`
 }
 
-// TicketTypeUpdateData is the typed request payload for TicketType.UpdateTyped.
+// TicketTypeUpdateData is the typed request payload for TicketTypeEntity.UpdateTyped.
 type TicketTypeUpdateData struct {
 	Cents *any `json:"cents,omitempty"`
 	Currency *any `json:"currency,omitempty"`
 	Description *string `json:"description,omitempty"`
-	EventId *string `json:"event_id,omitempty"`
 	EventTicketTypeId *string `json:"event_ticket_type_id,omitempty"`
-	Id *string `json:"id,omitempty"`
 	IsFlexible *bool `json:"is_flexible,omitempty"`
 	IsHidden *bool `json:"is_hidden,omitempty"`
 	MaxCapacity *any `json:"max_capacity,omitempty"`
+	MaxPerGuest *any `json:"max_per_guest,omitempty"`
 	MinCents *any `json:"min_cents,omitempty"`
 	Name *string `json:"name,omitempty"`
 	RequireApproval *bool `json:"require_approval,omitempty"`
+	TintColor *any `json:"tint_color,omitempty"`
 	Type *string `json:"type,omitempty"`
 	ValidEndAt *any `json:"valid_end_at,omitempty"`
 	ValidStartAt *any `json:"valid_start_at,omitempty"`
 }
 
-// TicketTypeRemoveMatch is the typed request payload for TicketType.RemoveTyped.
+// TicketTypeRemoveMatch is the typed request payload for TicketTypeEntity.RemoveTyped.
 type TicketTypeRemoveMatch struct {
 	Cents *any `json:"cents,omitempty"`
 	Currency *any `json:"currency,omitempty"`
@@ -968,9 +847,11 @@ type TicketTypeRemoveMatch struct {
 	IsFlexible *bool `json:"is_flexible,omitempty"`
 	IsHidden *bool `json:"is_hidden,omitempty"`
 	MaxCapacity *any `json:"max_capacity,omitempty"`
+	MaxPerGuest *any `json:"max_per_guest,omitempty"`
 	MinCents *any `json:"min_cents,omitempty"`
 	Name *string `json:"name,omitempty"`
 	RequireApproval *bool `json:"require_approval,omitempty"`
+	TintColor *any `json:"tint_color,omitempty"`
 	Type *string `json:"type,omitempty"`
 	ValidEndAt *any `json:"valid_end_at,omitempty"`
 	ValidStartAt *any `json:"valid_start_at,omitempty"`
@@ -980,7 +861,7 @@ type TicketTypeRemoveMatch struct {
 type User struct {
 }
 
-// UserLoadMatch is the typed request payload for User.LoadTyped.
+// UserLoadMatch is the typed request payload for UserEntity.LoadTyped.
 type UserLoadMatch struct {
 	AvatarUrl *string `json:"avatar_url,omitempty"`
 	Email *string `json:"email,omitempty"`
@@ -994,38 +875,31 @@ type UserLoadMatch struct {
 type Webhook struct {
 }
 
-// WebhookLoadMatch is the typed request payload for Webhook.LoadTyped.
+// WebhookLoadMatch is the typed request payload for WebhookEntity.LoadTyped.
 type WebhookLoadMatch struct {
 	Id string `json:"id"`
 }
 
-// WebhookListMatch is the typed request payload for Webhook.ListTyped.
+// WebhookListMatch is the typed request payload for WebhookEntity.ListTyped.
 type WebhookListMatch struct {
 	PaginationCursor *string `json:"pagination_cursor,omitempty"`
 	PaginationLimit *float64 `json:"pagination_limit,omitempty"`
 }
 
-// WebhookCreateData is the typed request payload for Webhook.CreateTyped.
+// WebhookCreateData is the typed request payload for WebhookEntity.CreateTyped.
 type WebhookCreateData struct {
-	CreatedAt string `json:"created_at"`
 	EventTypes []any `json:"event_types"`
-	Id string `json:"id"`
-	Secret string `json:"secret"`
-	Status string `json:"status"`
 	Url string `json:"url"`
 }
 
-// WebhookUpdateData is the typed request payload for Webhook.UpdateTyped.
+// WebhookUpdateData is the typed request payload for WebhookEntity.UpdateTyped.
 type WebhookUpdateData struct {
-	CreatedAt *string `json:"created_at,omitempty"`
 	EventTypes *[]any `json:"event_types,omitempty"`
 	Id *string `json:"id,omitempty"`
-	Secret *string `json:"secret,omitempty"`
 	Status *string `json:"status,omitempty"`
-	Url *string `json:"url,omitempty"`
 }
 
-// WebhookRemoveMatch is the typed request payload for Webhook.RemoveTyped.
+// WebhookRemoveMatch is the typed request payload for WebhookEntity.RemoveTyped.
 type WebhookRemoveMatch struct {
 	CreatedAt *string `json:"created_at,omitempty"`
 	EventTypes *[]any `json:"event_types,omitempty"`
@@ -1049,7 +923,7 @@ func asMap(v any) map[string]any {
 
 // entityData unwraps an entity to its data map.
 //
-// Operations resolve to the ENTITY, not the raw data (see AGENTS.md), and an
+// Operations resolve to the ENTITY, not the raw data, and an
 // entity's fields are UNEXPORTED — marshalling one directly yields `{}`, so
 // every typed accessor would silently hand back a zero-valued struct. The
 // typed boundary therefore takes the data hop first.

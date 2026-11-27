@@ -100,66 +100,84 @@ main: kit: entity: calendar_event: {
           g: {
             query: [
               {
+                explode: true
                 k: "query"
                 n: "access"
                 or: "access"
                 r: false
+                style: "form"
                 t: "`$ARRAY`"
               }
               {
+                explode: true
                 k: "query"
                 n: "after"
                 or: "after"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
               {
+                explode: true
                 k: "query"
                 n: "before"
                 or: "before"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
               {
+                explode: true
                 k: "query"
                 n: "pagination_cursor"
                 or: "pagination_cursor"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
               {
+                explode: true
                 k: "query"
                 n: "pagination_limit"
                 or: "pagination_limit"
                 r: false
+                style: "form"
                 t: "`$NUMBER`"
               }
               {
+                explode: true
                 k: "query"
                 n: "platform"
                 or: "platforms"
                 r: false
+                style: "form"
                 t: "`$ARRAY`"
               }
               {
+                explode: true
                 k: "query"
                 n: "sort_column"
                 or: "sort_column"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
               {
+                explode: true
                 k: "query"
                 n: "sort_direction"
                 or: "sort_direction"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
               {
+                explode: true
                 k: "query"
                 n: "status"
                 or: "status"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
             ]
@@ -203,31 +221,39 @@ main: kit: entity: calendar_event: {
           g: {
             query: [
               {
+                explode: true
                 k: "query"
                 n: "event_api_id"
                 or: "event_api_id"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
               {
+                explode: true
                 k: "query"
                 n: "event_id"
                 or: "event_id"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
               {
+                explode: true
                 k: "query"
                 n: "platform"
                 or: "platform"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
               {
+                explode: true
                 k: "query"
                 n: "url"
                 or: "url"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
             ]

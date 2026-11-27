@@ -1,0 +1,15 @@
+$kind: collection
+id: "7774059c-2e3a-5ebb-86aa-a0b46ea7343f"
+description: |-
+  The **guest_ticket** entity. Its requests address one record by `{{guest_ticket_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `event_id` | string | yes |  |
+  | `guest_id` | string | yes |  |
+  | `refunds` | array | yes |  |
+  | `send_email` | boolean |  |  |
+  | `should_refund` | boolean |  |  |
+  | `ticket_ids_to_remove` | array |  |  |
+  | `tickets_to_add` | array |  |  |
+order: 23000

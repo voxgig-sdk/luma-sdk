@@ -1,0 +1,23 @@
+$kind: http-request
+id: c1c3536d-3e21-5347-bd20-046d1b3aa952
+description: |-
+  The `update` operation of **guest_ticket**.
+
+  SDK: `client.GuestTicket().update({ event_id: "example", guest_id: "example", send_email: true })`
+url: "{{base}}/v1/events/guests/update-tickets"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "event_id": "{{event_id}}",
+      "guest_id": "{{guest_id}}",
+      "ticket_ids_to_remove": [],
+      "should_refund": true,
+      "tickets_to_add": [],
+      "send_email": true
+    }
+order: 1000

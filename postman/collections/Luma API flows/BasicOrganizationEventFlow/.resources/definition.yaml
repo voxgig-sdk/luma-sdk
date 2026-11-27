@@ -1,0 +1,4 @@
+$kind: collection
+id: b14bdca7-dc12-531a-8ad0-b85adb5c5041
+description: "The `BasicOrganizationEventFlow` flow of **organization_event**."
+order: 30000

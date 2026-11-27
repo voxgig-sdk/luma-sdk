@@ -1,0 +1,4 @@
+$kind: collection
+id: "1e830942-7bb0-5904-b826-43d79b6d7a31"
+description: "The `BasicContactRestoreFlow` flow of **contact_restore**."
+order: 10000

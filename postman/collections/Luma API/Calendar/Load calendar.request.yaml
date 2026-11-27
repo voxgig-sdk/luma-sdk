@@ -1,0 +1,11 @@
+$kind: http-request
+id: "5a57b49b-cb31-5861-afda-30b7b913dee1"
+description: |-
+  The `load` operation of **calendar**.
+
+  SDK: `client.Calendar().load({ id: "example_id" })`
+url: "{{base}}/v1/calendars/get"
+method: GET
+headers:
+  Accept: application/json
+order: 1000

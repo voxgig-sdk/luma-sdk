@@ -1,0 +1,121 @@
+# Entity: api_key
+
+main: kit: entity: api_key: {
+
+  alias: field: {}
+
+  fields: {
+    acting_user: {
+      h: "Acting User"
+      n: "acting_user"
+      r: true
+      sh: "The user this key’s requests act as: the calendar owner, for a personal calendar’s key."
+      t: "`$ANY`"
+    }
+    calendar: {
+      h: "Calendar"
+      n: "calendar"
+      r: true
+      sh: "The calendar this request acts on: the key’s calendar, or for an organization key the calendar in the `x-luma-calendar-id` header."
+      t: "`$ANY`"
+    }
+    created_at: {
+      fo: "date-time"
+      h: "Created At"
+      n: "created_at"
+      r: true
+      sh: "ISO 8601 Datetime."
+      t: "`$STRING`"
+    }
+    id: {
+      h: "Id"
+      n: "id"
+      r: true
+      sh: "API key ID, this usually starts with apik-"
+      t: "`$STRING`"
+    }
+    last_used_at: {
+      h: "Last Used At"
+      n: "last_used_at"
+      r: true
+      sh: "When the key was last used, updated at most every 15 minutes."
+      t: "`$ANY`"
+    }
+    masked_key: {
+      h: "Masked Key"
+      n: "masked_key"
+      r: true
+      sh: "The key with all but its prefix (like `luma_sk_`) and last characters hidden."
+      t: "`$STRING`"
+    }
+    name: {
+      h: "Name"
+      n: "name"
+      r: true
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
+    }
+    scope: {
+      h: "Scope"
+      n: "scope"
+      r: true
+      sh: "What the key can access: a single calendar, or every calendar in an organization."
+      t: "`$ANY`"
+      union: {
+        branches: 2
+        count: 1
+        depth: 0
+      }
+    }
+  }
+
+  id: {
+    field: "id"
+    name: "id"
+  }
+
+  name: "api_key"
+  op: {
+    load: {
+      name: "load"
+      points: [
+        {
+          co: {
+            id: "GET /v1/api-keys/get-self"
+            source: "openapi3"
+            version: 2
+          }
+          m: "GET"
+          o: "/v1/api-keys/get-self"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "v1"
+            }
+            {
+              lit: "api-keys"
+            }
+            {
+              lit: "get-self"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body`"
+          }
+        }
+      ]
+    }
+  }
+
+
+
+}

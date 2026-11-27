@@ -22,17 +22,6 @@ describe("ImageUploadEntity", function()
     assert.is_not_nil(ent)
   end)
 
-  it("should refuse an invalid request", function()
-    local config = require("config_shared")()
-    if type(config.feature) ~= "table" or config.feature.validate == nil then
-      pending("feature not present in this SDK: validate")
-      return
-    end
-    local client = sdk.test(nil, { feature = { validate = { active = true } } })
-    local _, err = client:ImageUpload(nil):create({ ["file_url"] = 1, ["upload_url"] = "x" }, nil)
-    assert.are.equal("validate_failed", type(err) == "table" and err.code or nil)
-  end)
-
   it("should run basic flow", function()
     local setup = image_upload_basic_setup(nil)
     -- Per-op sdk-test-control.json skip.
@@ -44,8 +33,17 @@ describe("ImageUploadEntity", function()
         return
       end
     end
+    if setup.live and os.getenv("VOXGIG_GETONLY_GUARD") == "TRUE" then
+      print("LIVE STEP {\"id\":\"image_upload.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/images/create-upload-url\"}")
+      pending("Live coverage incomplete: image_upload.create.0 excluded (GET-only live run: needs POST /v1/images/create-upload-url)")
+      return
+    end
+
     local client = setup.client
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- CREATE
     local image_upload_ref01_ent = client:ImageUpload(nil)
     local image_upload_ref01_data = helpers.to_map(vs.getprop(

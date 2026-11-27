@@ -1,0 +1,31 @@
+$kind: http-request
+id: b146eb32-7e72-571d-ab0a-30394295375a
+description: |-
+  The `remove` operation of **contact_tag_assignment**.
+
+  SDK: `client.ContactTagAssignment().remove()`
+url: "{{base}}/v1/calendars/contact-tags/unapply"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "tag": "example",
+      "user_ids": [
+        "example"
+      ],
+      "emails": [
+        "example"
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code < 300) {
+        pm.collectionVariables.unset("contact_tag_assignment_id")
+      }
+    language: text/javascript
+order: 2000

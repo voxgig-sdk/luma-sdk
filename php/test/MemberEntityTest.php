@@ -33,7 +33,7 @@ class MemberEntityTest extends TestCase
         $client = LumaSDK::test(null, ["feature" => ["validate" => ["active" => true]]]);
         $err = null;
         try {
-            $client->Member(null)->create(["email" => 1, "membership_id" => 'x', "membership_tier_id" => 'x', "status" => 'x', "user_id" => 'x'], null);
+            $client->Member(null)->create(["email" => 1, "membership_tier_id" => 'x'], null);
         } catch (\Throwable $e) {
             $err = $e;
         }
@@ -52,8 +52,17 @@ class MemberEntityTest extends TestCase
                 return;
             }
         }
+        if (!empty($setup["live"]) && getenv('VOXGIG_GETONLY_GUARD') === "TRUE") {
+            fwrite(STDOUT, 'LIVE STEP {"id":"member.create.0","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/memberships/members/add"}' . "\n");
+            fwrite(STDOUT, 'LIVE STEP {"id":"member.update.1","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/memberships/members/update-status"}' . "\n");
+            $this->markTestSkipped('Live coverage incomplete: member.create.0 excluded (GET-only live run: needs POST /v1/memberships/members/add); member.update.1 excluded (GET-only live run: needs POST /v1/memberships/members/update-status)');
+        }
+
         $client = $setup["client"];
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // CREATE
         $member_ref01_ent = $client->Member(null);
         $member_ref01_data = Helpers::to_map(Vs::getprop(
@@ -63,6 +72,9 @@ class MemberEntityTest extends TestCase
         $member_ref01_data = Helpers::to_map(is_object($member_ref01_data_result) && method_exists($member_ref01_data_result, 'data_get') ? $member_ref01_data_result->data_get() : $member_ref01_data_result);
         $this->assertNotNull($member_ref01_data);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // UPDATE
         $member_ref01_data_up0_up = [
         ];

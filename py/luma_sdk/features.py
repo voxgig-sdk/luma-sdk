@@ -7,6 +7,7 @@ from luma_sdk.feature.metrics_feature import LumaMetricsFeature
 from luma_sdk.feature.paging_feature import LumaPagingFeature
 from luma_sdk.feature.ratelimit_feature import LumaRatelimitFeature
 from luma_sdk.feature.retry_feature import LumaRetryFeature
+from luma_sdk.feature.secrets_feature import LumaSecretsFeature
 from luma_sdk.feature.test_feature import LumaTestFeature
 from luma_sdk.feature.timeout_feature import LumaTimeoutFeature
 
@@ -19,6 +20,7 @@ _FEATURES = {
     "paging": lambda: LumaPagingFeature(),
     "ratelimit": lambda: LumaRatelimitFeature(),
     "retry": lambda: LumaRetryFeature(),
+    "secrets": lambda: LumaSecretsFeature(),
     "test": lambda: LumaTestFeature(),
     "timeout": lambda: LumaTimeoutFeature(),
 }

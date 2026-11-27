@@ -33,7 +33,7 @@ class EventCancelRequestEntityTest extends TestCase
         $client = LumaSDK::test(null, ["feature" => ["validate" => ["active" => true]]]);
         $err = null;
         try {
-            $client->EventCancelRequest(null)->create(["cancellation_token" => 1, "event_id" => 'x', "guest_count" => 1, "is_paid" => true], null);
+            $client->EventCancelRequest(null)->create(["event_id" => 1], null);
         } catch (\Throwable $e) {
             $err = $e;
         }
@@ -52,8 +52,16 @@ class EventCancelRequestEntityTest extends TestCase
                 return;
             }
         }
+        if (!empty($setup["live"]) && getenv('VOXGIG_GETONLY_GUARD') === "TRUE") {
+            fwrite(STDOUT, 'LIVE STEP {"id":"event_cancel_request.create.0","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/events/cancel/request"}' . "\n");
+            $this->markTestSkipped('Live coverage incomplete: event_cancel_request.create.0 excluded (GET-only live run: needs POST /v1/events/cancel/request)');
+        }
+
         $client = $setup["client"];
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // CREATE
         $event_cancel_request_ref01_ent = $client->EventCancelRequest(null);
         $event_cancel_request_ref01_data = Helpers::to_map(Vs::getprop(

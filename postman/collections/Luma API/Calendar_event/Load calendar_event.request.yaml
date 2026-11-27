@@ -1,0 +1,24 @@
+$kind: http-request
+id: "60d8d4c0-343a-55f9-94d3-ea4a8c5b7338"
+description: |-
+  The `load` operation of **calendar_event**.
+
+  SDK: `client.CalendarEvent().load()`
+url: "{{base}}/v1/calendars/events/lookup"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  - key: event_api_id
+    value: ""
+    disabled: true
+  - key: event_id
+    value: ""
+    disabled: true
+  - key: platform
+    value: ""
+    disabled: true
+  - key: url
+    value: ""
+    disabled: true
+order: 2000

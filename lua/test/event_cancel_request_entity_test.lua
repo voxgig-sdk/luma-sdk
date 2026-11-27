@@ -29,7 +29,7 @@ describe("EventCancelRequestEntity", function()
       return
     end
     local client = sdk.test(nil, { feature = { validate = { active = true } } })
-    local _, err = client:EventCancelRequest(nil):create({ ["cancellation_token"] = 1, ["event_id"] = "x", ["guest_count"] = 1, ["is_paid"] = true }, nil)
+    local _, err = client:EventCancelRequest(nil):create({ ["event_id"] = 1 }, nil)
     assert.are.equal("validate_failed", type(err) == "table" and err.code or nil)
   end)
 
@@ -44,8 +44,17 @@ describe("EventCancelRequestEntity", function()
         return
       end
     end
+    if setup.live and os.getenv("VOXGIG_GETONLY_GUARD") == "TRUE" then
+      print("LIVE STEP {\"id\":\"event_cancel_request.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/cancel/request\"}")
+      pending("Live coverage incomplete: event_cancel_request.create.0 excluded (GET-only live run: needs POST /v1/events/cancel/request)")
+      return
+    end
+
     local client = setup.client
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- CREATE
     local event_cancel_request_ref01_ent = client:EventCancelRequest(nil)
     local event_cancel_request_ref01_data = helpers.to_map(vs.getprop(

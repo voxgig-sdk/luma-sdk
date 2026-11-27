@@ -23,3 +23,10 @@
 # A published package name that does not follow the derivation:
 #
 #   main: kit: target: ts: publish: registry: package: '@scope/name'
+# --- cedar: copies (written by cedar-regen.sh, do not hand-edit)
+# Regenerated in full: not listed in admin data/customized.csv.
+main: kit: copies: 'overwrite'
+# --- end cedar: copies
+# --- cedar: secrets active (written by cedar-regen.sh, do not hand-edit)
+main: kit: feature: secrets: active: true
+# --- end cedar: secrets active

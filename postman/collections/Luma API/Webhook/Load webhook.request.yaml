@@ -1,0 +1,14 @@
+$kind: http-request
+id: e3f6583a-b375-5068-b361-5c309ea4f3c1
+description: |-
+  The `load` operation of **webhook**.
+
+  SDK: `client.Webhook().load({ id: "example_id" })`
+url: "{{base}}/v2/webhooks/get?id={{webhook_id}}"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  - key: id
+    value: "{{webhook_id}}"
+order: 2000

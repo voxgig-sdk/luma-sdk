@@ -31,7 +31,7 @@ main: kit: flow: BasicTicketTypeFlow:
         ref: "ticket_type_ref01",
         srcdatavar: "ticket_type_ref01_data",
         suffix: "_up0",
-        textfield: "description"
+        textfield: "currency"
       }
 
       o: "update",

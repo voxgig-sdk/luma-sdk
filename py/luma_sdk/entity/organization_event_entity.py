@@ -40,9 +40,9 @@ class OrganizationEventEntity:
     def get_name(self):
         return self._name
 
-    # Every operation resolves to the entity; `remove` additionally marks
-    # it. The instance KEEPS the data it held — a caller can still read what
-    # was deleted — but it is no longer a live record. See AGENTS.md.
+    # Every operation resolves to the entity; a remove additionally marks it
+    # deleted. The instance KEEPS the data it held — a caller can still read
+    # what was deleted — but it is no longer a live record.
     def mark_deleted(self):
         self._deleted = True
 
@@ -58,7 +58,7 @@ class OrganizationEventEntity:
 
     def data_set(self, args=None):
         if args is not None:
-            self._data = helpers.to_map(vs.clone(args)) or {}
+            self._data = vs.clone(args)
             self._utility.feature_hook(self._entctx, "SetData")
 
     def data_get(self) -> OrganizationEvent:
@@ -75,10 +75,11 @@ class OrganizationEventEntity:
         return vs.clone(self._match)
 
     def stream(self, action, args=None, callopts=None):
-        # Feature #4: run `action` through the full pipeline and yield result
-        # items, so the `streaming` feature's incremental output is reachable
-        # from a generated entity (a normal op call materialises the whole
-        # result). `callopts` parameterises the call:
+        # Run `action` through the full pipeline and yield result
+        # items, so the `streaming` feature's incremental output, when that
+        # feature is active, is reachable from a generated entity (a normal
+        # op call materialises the whole result). `callopts` parameterises
+        # the call:
         #   - inbound (download): yield items/chunks (from the streaming
         #     feature when active, else the materialised items);
         #   - outbound (upload): an iterable `body` in callopts is attached to
@@ -154,7 +155,8 @@ class OrganizationEventEntity:
         except Exception as err:
             # What a hook raises here must not escape the cleaning below.
             try:
-                utility.feature_hook(ctx, "PreUnexpected")
+                if not ctx.unexpected_fired:
+                    utility.feature_hook(ctx, "PreUnexpected")
             except Exception as hookerr:
                 err = hookerr
             if self._unexpected(ctx, err) is not None:
@@ -282,9 +284,9 @@ class OrganizationEventEntity:
     # instance, and the caller reaches the record through data(). Two
     # structural exceptions: `list` resolves to the ARRAY of entity
     # instances make_result built, and a failed op with throwing disabled
-    # hands back the error payload unchanged. `remove` additionally marks
+    # hands back the error payload unchanged. A remove additionally marks
     # the entity deleted; it KEEPS its data, so a caller can still read
-    # what was removed. See AGENTS.md "Entity operations return ENTITIES".
+    # what was removed.
             opname = None if ctx.op is None else ctx.op.name
 
             if ctx.result is not None and ctx.result.ok and opname != "list":
@@ -297,7 +299,9 @@ class OrganizationEventEntity:
         except Exception as err:
             # What a hook raises here must not escape the cleaning below.
             try:
-                utility.feature_hook(ctx, "PreUnexpected")
+                # Once per operation: make_error fires it for its own error.
+                if not ctx.unexpected_fired:
+                    utility.feature_hook(ctx, "PreUnexpected")
             except Exception as hookerr:
                 err = hookerr
             if self._unexpected(ctx, err) is None:

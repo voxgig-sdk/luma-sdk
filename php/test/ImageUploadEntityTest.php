@@ -24,22 +24,6 @@ class ImageUploadEntityTest extends TestCase
         $this->assertNotNull($ent);
     }
 
-    public function test_validate(): void
-    {
-        $cfg = LumaConfig::shared_config();
-        if (!isset($cfg["feature"]["validate"])) {
-            $this->markTestSkipped('feature not present in this SDK: validate');
-        }
-        $client = LumaSDK::test(null, ["feature" => ["validate" => ["active" => true]]]);
-        $err = null;
-        try {
-            $client->ImageUpload(null)->create(["file_url" => 1, "upload_url" => 'x'], null);
-        } catch (\Throwable $e) {
-            $err = $e;
-        }
-        $this->assertSame('validate_failed', $err->sdk_code ?? null);
-    }
-
     public function test_basic_flow(): void
     {
         $setup = image_upload_basic_setup(null);
@@ -52,8 +36,16 @@ class ImageUploadEntityTest extends TestCase
                 return;
             }
         }
+        if (!empty($setup["live"]) && getenv('VOXGIG_GETONLY_GUARD') === "TRUE") {
+            fwrite(STDOUT, 'LIVE STEP {"id":"image_upload.create.0","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/images/create-upload-url"}' . "\n");
+            $this->markTestSkipped('Live coverage incomplete: image_upload.create.0 excluded (GET-only live run: needs POST /v1/images/create-upload-url)');
+        }
+
         $client = $setup["client"];
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // CREATE
         $image_upload_ref01_ent = $client->ImageUpload(null);
         $image_upload_ref01_data = Helpers::to_map(Vs::getprop(

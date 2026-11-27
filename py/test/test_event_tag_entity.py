@@ -48,7 +48,7 @@ class TestEventTagEntity:
         assert ent is not None
 
     def test_should_stream(self):
-        # Feature #4: the entity stream(action, ...) method runs the op
+        # The entity stream(action, ...) method runs the op
         # pipeline and yields result items. With the streaming feature active
         # it yields the feature's incremental output; otherwise it falls back
         # to the materialised list so stream always yields.
@@ -114,6 +114,16 @@ class TestEventTagEntity:
         assert client.EventTag(None).list(None, {"throw": False}) is None
         assert fired < hook.unexpected
 
+    def test_should_validate_each_listed_record(self):
+        if "validate" not in (shared_config().get("feature") or {}):
+            pytest.skip("feature not present in this SDK: validate")
+        opts = {"feature": {"validate": {"active": True, "request": False, "response": True}}}
+        listed = LumaSDK.test({"entity": {"event_tag": {"v1": {"color": "x", "name": "x", "tag_id": "x"}}}}, opts).EventTag(None).list(None, None)
+        assert ["v1"] == [ent.data_get().get("id") for ent in listed]
+        with pytest.raises(Exception) as err:
+            LumaSDK.test({"entity": {"event_tag": {"v1": {"color": "x", "name": 1, "tag_id": "x"}}}}, opts).EventTag(None).list(None, None)
+        assert "validate_failed" == getattr(err.value, "code", None)
+
     def test_should_refuse_an_invalid_request(self):
         if "validate" not in (shared_config().get("feature") or {}):
             pytest.skip("feature not present in this SDK: validate")
@@ -134,8 +144,17 @@ class TestEventTagEntity:
             if _skip:
                 pytest.skip(_reason or "skipped via sdk-test-control.json")
                 return
+        if setup["live"] and os.environ.get("VOXGIG_GETONLY_GUARD") == "TRUE":
+            print("LIVE STEP {\"id\":\"event_tag.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/event-tags/create\"}")
+            print("LIVE STEP {\"id\":\"event_tag.update.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/event-tags/update\"}")
+            print("LIVE STEP {\"id\":\"event_tag.remove.3\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/event-tags/delete\"}")
+            print("LIVE STEP {\"id\":\"event_tag.list.4\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: checks a removal this run does not make\"}")
+            return self._run_get_only_flow(setup)
+
         client = setup["client"]
 
+        if setup["live"]:
+            runner.live_pace()
         # CREATE
         event_tag_ref01_ent = client.EventTag(None)
         event_tag_ref01_data = helpers.to_map(vs.getprop(
@@ -145,6 +164,8 @@ class TestEventTagEntity:
         assert event_tag_ref01_data is not None
         assert event_tag_ref01_data["id"] is not None
 
+        if setup["live"]:
+            runner.live_pace()
         # LIST
         event_tag_ref01_match = {}
 
@@ -156,6 +177,8 @@ class TestEventTagEntity:
             {"id": event_tag_ref01_data["id"]})
         assert not vs.isempty(found_item)
 
+        if setup["live"]:
+            runner.live_pace()
         # UPDATE
         event_tag_ref01_data_up0_up = {
             "id": event_tag_ref01_data["id"],
@@ -167,15 +190,19 @@ class TestEventTagEntity:
 
         event_tag_ref01_resdata_up0 = helpers.to_map(runner.entity_data(event_tag_ref01_ent.update(event_tag_ref01_data_up0_up, None)))
         assert event_tag_ref01_resdata_up0 is not None
-        assert event_tag_ref01_resdata_up0["id"] == event_tag_ref01_data_up0_up["id"]
+        assert runner.live_same_id(event_tag_ref01_resdata_up0.get("id"), event_tag_ref01_data_up0_up["id"])
         assert event_tag_ref01_resdata_up0[event_tag_ref01_markdef_up0_name] == event_tag_ref01_markdef_up0_value
 
+        if setup["live"]:
+            runner.live_pace()
         # REMOVE
         event_tag_ref01_match_rm0 = {
             "id": event_tag_ref01_data["id"],
         }
         event_tag_ref01_ent.remove(event_tag_ref01_match_rm0, None)
 
+        if setup["live"]:
+            runner.live_pace()
         # LIST
         event_tag_ref01_match_rt0 = {}
 
@@ -186,6 +213,26 @@ class TestEventTagEntity:
             runner.entity_list_to_data(event_tag_ref01_list_rt0_result),
             {"id": event_tag_ref01_data["id"]})
         assert vs.isempty(not_found_item)
+
+
+    def _run_get_only_flow(self, setup):
+        client = setup["client"]
+
+        # Bootstrap entity data from existing test data.
+        event_tag_ref01_data_raw = vs.items(helpers.to_map(
+            vs.getpath(setup["data"], "existing.event_tag")))
+        event_tag_ref01_data = None
+        if len(event_tag_ref01_data_raw) > 0:
+            event_tag_ref01_data = helpers.to_map(event_tag_ref01_data_raw[0][1])
+
+        if setup["live"]:
+            runner.live_pace()
+        # LIST
+        event_tag_ref01_ent = client.EventTag(None)
+        event_tag_ref01_match = {}
+
+        event_tag_ref01_list_result = event_tag_ref01_ent.list(event_tag_ref01_match, None)
+        assert isinstance(event_tag_ref01_list_result, list)
 
 
 

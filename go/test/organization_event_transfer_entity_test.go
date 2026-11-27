@@ -62,8 +62,18 @@ func TestOrganizationEventTransferEntity(t *testing.T) {
 				return
 			}
 		}
-		client := setup.client
+		if setup.live && os.Getenv("VOXGIG_GETONLY_GUARD") == "TRUE" {
+			t.Log("LIVE STEP {\"id\":\"organization_event_transfer.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/organizations/events/transfer-calendar\"}")
+			t.Skip("Live coverage incomplete: organization_event_transfer.create.0 excluded (GET-only live run: needs POST /v1/organizations/events/transfer-calendar)")
+			return
+		}
 
+		client := setup.client
+		_ = client
+
+		if setup.live {
+			livePace()
+		}
 		// CREATE
 		organizationEventTransferRef01Ent := client.OrganizationEventTransfer(nil)
 		organizationEventTransferRef01Data := core.ToMapAny(vs.GetProp(
@@ -151,7 +161,7 @@ func organization_event_transferBasicSetup(extra map[string]any) *entityTestSetu
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

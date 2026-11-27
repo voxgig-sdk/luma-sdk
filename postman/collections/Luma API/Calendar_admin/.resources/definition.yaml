@@ -1,0 +1,16 @@
+$kind: collection
+id: c949e5ed-fc1f-5a8e-a0ef-bfed818db512
+description: |-
+  The **calendar_admin** entity. Its requests address one record by `{{calendar_admin_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `avatar_url` | string | yes |  |
+  | `email` | string | yes |  |
+  | `emails` | array | yes |  |
+  | `entries` | array | yes |  |
+  | `first_name` | string | yes |  |
+  | `id` | string | yes |  |
+  | `last_name` | string | yes |  |
+  | `name` | string | yes |  |
+order: 3000

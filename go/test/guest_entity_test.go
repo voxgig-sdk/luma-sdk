@@ -45,7 +45,7 @@ func TestGuestEntity(t *testing.T) {
 		}
 	})
 
-	// Feature #4: the entity Stream(action, ...) method runs the op pipeline and
+	// The entity Stream(action, ...) method runs the op pipeline and
 	// returns a channel over result items. With the streaming feature active it
 	// yields the feature's incremental output; otherwise it falls back to the
 	// materialised list so Stream always yields.
@@ -200,8 +200,77 @@ func TestGuestEntity(t *testing.T) {
 				return
 			}
 		}
+		if setup.live && os.Getenv("VOXGIG_GETONLY_GUARD") == "TRUE" {
+			t.Log("LIVE STEP {\"id\":\"guest.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/guests/add\"}")
+			t.Log("LIVE STEP {\"id\":\"guest.update.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/guests/update-status\"}")
 		client := setup.client
+		_ = client
+		if setup.live {
+			var _liveId any
+			if !setup.syntheticOnly {
+				_liveId = setup.idmap["guest01"]
+			}
+			livePace()
+			liveExisting(t, guestEntityLiveStrict, setup.data, "guest", "id", _liveId,
+				func() (any, error) {
+					return client.Guest(nil).List(map[string]any{}, nil)
+				})
+		}
 
+		// Bootstrap entity data from existing test data (no create step in flow).
+		guestRef01DataRaw := vs.Items(core.ToMapAny(vs.GetPath(setup.data, "existing.guest")))
+		var guestRef01Data map[string]any
+		if len(guestRef01DataRaw) > 0 {
+			guestRef01Data = core.ToMapAny(guestRef01DataRaw[0][1])
+		}
+		// Discard guards against Go's unused-var check when the flow's steps
+		// happen not to consume the bootstrap data (e.g. list-only flows).
+		_ = guestRef01Data
+
+		if setup.live {
+			livePace()
+		}
+		// LIST
+		guestRef01Ent := client.Guest(nil)
+		guestRef01Match := map[string]any{}
+
+		guestRef01ListResult, err := guestRef01Ent.List(guestRef01Match, nil)
+		if err != nil {
+			t.Fatalf("list failed: %v", err)
+		}
+		_, guestRef01ListOk := guestRef01ListResult.([]any)
+		if !guestRef01ListOk {
+			t.Fatalf("expected list result to be an array, got %T", guestRef01ListResult)
+		}
+
+		if setup.live {
+			livePace()
+		}
+		// LOAD
+		guestRef01MatchDt0 := map[string]any{
+			"id": guestRef01Data["id"],
+		}
+		guestRef01DataDt0Loaded, err := guestRef01Ent.Load(guestRef01MatchDt0, nil)
+		if err != nil {
+			t.Fatalf("load failed: %v", err)
+		}
+		guestRef01DataDt0LoadResult := core.ToMapAny(entityData(guestRef01DataDt0Loaded))
+		if guestRef01DataDt0LoadResult == nil {
+			t.Fatal("expected load result to be a map")
+		}
+		if !liveSameId(guestRef01DataDt0LoadResult["id"], guestRef01Data["id"]) {
+			t.Fatal("expected load result id to match")
+		}
+
+		return
+		}
+
+		client := setup.client
+		_ = client
+
+		if setup.live {
+			livePace()
+		}
 		// CREATE
 		guestRef01Ent := client.Guest(nil)
 		guestRef01Data := core.ToMapAny(vs.GetProp(
@@ -219,6 +288,9 @@ func TestGuestEntity(t *testing.T) {
 			t.Fatal("expected created entity to have an id")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// LIST
 		guestRef01Match := map[string]any{}
 
@@ -236,6 +308,9 @@ func TestGuestEntity(t *testing.T) {
 			t.Fatal("expected to find created entity in list")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// UPDATE
 		guestRef01DataUp0Up := map[string]any{
 			"id": guestRef01Data["id"],
@@ -253,13 +328,16 @@ func TestGuestEntity(t *testing.T) {
 		if guestRef01ResdataUp0 == nil {
 			t.Fatal("expected update result to be a map")
 		}
-		if guestRef01ResdataUp0["id"] != guestRef01DataUp0Up["id"] {
+		if !liveSameId(guestRef01ResdataUp0["id"], guestRef01DataUp0Up["id"]) {
 			t.Fatal("expected update result id to match")
 		}
 		if guestRef01ResdataUp0[guestRef01MarkdefUp0Name] != guestRef01MarkdefUp0Value {
 			t.Fatalf("expected %s to be updated, got %v", guestRef01MarkdefUp0Name, guestRef01ResdataUp0[guestRef01MarkdefUp0Name])
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// LOAD
 		guestRef01MatchDt0 := map[string]any{
 			"id": guestRef01Data["id"],
@@ -272,7 +350,7 @@ func TestGuestEntity(t *testing.T) {
 		if guestRef01DataDt0LoadResult == nil {
 			t.Fatal("expected load result to be a map")
 		}
-		if guestRef01DataDt0LoadResult["id"] != guestRef01Data["id"] {
+		if !liveSameId(guestRef01DataDt0LoadResult["id"], guestRef01Data["id"]) {
 			t.Fatal("expected load result id to match")
 		}
 
@@ -349,7 +427,7 @@ func guestBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

@@ -1,0 +1,23 @@
+$kind: http-request
+id: e80509da-a83c-557d-be4a-cac48eaccfcd
+description: |-
+  The `update` operation of **guest**.
+
+  SDK: `client.Guest().update({ event_id: "example", guest_id: "example", message: "example" })`
+url: "{{base}}/v1/events/guests/update-status"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "event_id": "{{event_id}}",
+      "guest_id": "{{guest_id}}",
+      "status": "approved",
+      "should_refund": true,
+      "send_email": true,
+      "message": "example"
+    }
+order: 4000

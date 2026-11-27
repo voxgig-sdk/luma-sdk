@@ -1,0 +1,31 @@
+$kind: http-request
+id: "5d44719c-26be-597b-b322-bcdcd8541494"
+description: |-
+  The `create` operation of **webhook**.
+
+  SDK: `client.Webhook().create({ event_types: [], url: "example" })`
+url: "{{base}}/v2/webhooks/create"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "url": "example",
+      "event_types": [
+        "*"
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = body
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id")) pm.collectionVariables.set("webhook_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 3000

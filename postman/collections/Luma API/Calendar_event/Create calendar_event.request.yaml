@@ -1,0 +1,39 @@
+$kind: http-request
+id: "403b6119-4be4-5935-8ad7-efe95ec2139b"
+description: |-
+  The `create` operation of **calendar_event**.
+
+  SDK: `client.CalendarEvent().create({ duration_interval: "example", event_api_id: "example", event_id: "example" })`
+url: "{{base}}/v1/calendars/events/add"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "platform": "example",
+      "submission_mode": "auto",
+      "url": "example",
+      "name": "example",
+      "start_at": "2026-01-01T00:00:00Z",
+      "duration_interval": "example",
+      "timezone": "example",
+      "geo_address_json": {
+        "type": "example",
+        "address": "example"
+      },
+      "host": "example"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = body
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id")) pm.collectionVariables.set("calendar_event_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 3000

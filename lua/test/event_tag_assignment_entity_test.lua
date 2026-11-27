@@ -29,7 +29,7 @@ describe("EventTagAssignmentEntity", function()
       return
     end
     local client = sdk.test(nil, { feature = { validate = { active = true } } })
-    local _, err = client:EventTagAssignment(nil):create({ ["applied_count"] = "x", ["event_ids"] = "x", ["skipped_count"] = 1, ["tag"] = "x" }, nil)
+    local _, err = client:EventTagAssignment(nil):create({ ["event_ids"] = "x", ["tag"] = 1 }, nil)
     assert.are.equal("validate_failed", type(err) == "table" and err.code or nil)
   end)
 
@@ -44,8 +44,18 @@ describe("EventTagAssignmentEntity", function()
         return
       end
     end
+    if setup.live and os.getenv("VOXGIG_GETONLY_GUARD") == "TRUE" then
+      print("LIVE STEP {\"id\":\"event_tag_assignment.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/event-tags/apply\"}")
+      print("LIVE STEP {\"id\":\"event_tag_assignment.remove.1\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/event-tags/unapply\"}")
+      pending("Live coverage incomplete: event_tag_assignment.create.0 excluded (GET-only live run: needs POST /v1/calendars/event-tags/apply); event_tag_assignment.remove.1 excluded (GET-only live run: needs POST /v1/calendars/event-tags/unapply)")
+      return
+    end
+
     local client = setup.client
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- CREATE
     local event_tag_assignment_ref01_ent = client:EventTagAssignment(nil)
     local event_tag_assignment_ref01_data = helpers.to_map(vs.getprop(
@@ -56,6 +66,9 @@ describe("EventTagAssignmentEntity", function()
     event_tag_assignment_ref01_data = helpers.to_map(type(event_tag_assignment_ref01_data_result) == 'table' and event_tag_assignment_ref01_data_result.data_get and event_tag_assignment_ref01_data_result:data_get() or event_tag_assignment_ref01_data_result)
     assert.is_not_nil(event_tag_assignment_ref01_data)
 
+    if setup.live then
+      runner.live_pace()
+    end
 
   end)
 end)

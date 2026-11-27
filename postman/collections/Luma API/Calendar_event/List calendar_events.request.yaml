@@ -1,0 +1,49 @@
+$kind: http-request
+id: d4decbdb-d0e9-58c9-9248-90445f6f868a
+description: |-
+  The `list` operation of **calendar_event**.
+
+  SDK: `client.CalendarEvent().list()`
+url: "{{base}}/v1/calendars/events/list"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  - key: access
+    value: ""
+    disabled: true
+  - key: after
+    value: ""
+    disabled: true
+  - key: before
+    value: ""
+    disabled: true
+  - key: pagination_cursor
+    value: ""
+    disabled: true
+  - key: pagination_limit
+    value: ""
+    disabled: true
+  - key: platforms
+    value: ""
+    disabled: true
+  - key: sort_column
+    value: ""
+    disabled: true
+  - key: sort_direction
+    value: ""
+    disabled: true
+  - key: status
+    value: ""
+    disabled: true
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = (body?.["entries"] || [])[0]
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id") && !pm.collectionVariables.get("calendar_event_id")) pm.collectionVariables.set("calendar_event_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 1000

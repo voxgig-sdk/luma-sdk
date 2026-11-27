@@ -48,7 +48,7 @@ class TestContactEntity:
         assert ent is not None
 
     def test_should_stream(self):
-        # Feature #4: the entity stream(action, ...) method runs the op
+        # The entity stream(action, ...) method runs the op
         # pipeline and yields result items. With the streaming feature active
         # it yields the feature's incremental output; otherwise it falls back
         # to the materialised list so stream always yields.
@@ -120,7 +120,7 @@ class TestContactEntity:
         client = LumaSDK.test(
             None, {"feature": {"validate": {"active": True}}})
         with pytest.raises(Exception) as err:
-            client.Contact(None).list({"pagination_cursor": 1}, None)
+            client.Contact(None).list({"calendar_membership_tier_id": 1}, None)
         assert "validate_failed" == getattr(err.value, "code", None)
 
     def test_should_run_basic_flow(self):
@@ -134,8 +134,16 @@ class TestContactEntity:
             if _skip:
                 pytest.skip(_reason or "skipped via sdk-test-control.json")
                 return
+        if setup["live"] and os.environ.get("VOXGIG_GETONLY_GUARD") == "TRUE":
+            print("LIVE STEP {\"id\":\"contact.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/contacts/import\"}")
+            print("LIVE STEP {\"id\":\"contact.remove.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/contacts/remove\"}")
+            print("LIVE STEP {\"id\":\"contact.list.3\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: checks a removal this run does not make\"}")
+            return self._run_get_only_flow(setup)
+
         client = setup["client"]
 
+        if setup["live"]:
+            runner.live_pace()
         # CREATE
         contact_ref01_ent = client.Contact(None)
         contact_ref01_data = helpers.to_map(vs.getprop(
@@ -145,6 +153,8 @@ class TestContactEntity:
         assert contact_ref01_data is not None
         assert contact_ref01_data["id"] is not None
 
+        if setup["live"]:
+            runner.live_pace()
         # LIST
         contact_ref01_match = {}
 
@@ -156,12 +166,16 @@ class TestContactEntity:
             {"id": contact_ref01_data["id"]})
         assert not vs.isempty(found_item)
 
+        if setup["live"]:
+            runner.live_pace()
         # REMOVE
         contact_ref01_match_rm0 = {
             "id": contact_ref01_data["id"],
         }
         contact_ref01_ent.remove(contact_ref01_match_rm0, None)
 
+        if setup["live"]:
+            runner.live_pace()
         # LIST
         contact_ref01_match_rt0 = {}
 
@@ -172,6 +186,26 @@ class TestContactEntity:
             runner.entity_list_to_data(contact_ref01_list_rt0_result),
             {"id": contact_ref01_data["id"]})
         assert vs.isempty(not_found_item)
+
+
+    def _run_get_only_flow(self, setup):
+        client = setup["client"]
+
+        # Bootstrap entity data from existing test data.
+        contact_ref01_data_raw = vs.items(helpers.to_map(
+            vs.getpath(setup["data"], "existing.contact")))
+        contact_ref01_data = None
+        if len(contact_ref01_data_raw) > 0:
+            contact_ref01_data = helpers.to_map(contact_ref01_data_raw[0][1])
+
+        if setup["live"]:
+            runner.live_pace()
+        # LIST
+        contact_ref01_ent = client.Contact(None)
+        contact_ref01_match = {}
+
+        contact_ref01_list_result = contact_ref01_ent.list(contact_ref01_match, None)
+        assert isinstance(contact_ref01_list_result, list)
 
 
 

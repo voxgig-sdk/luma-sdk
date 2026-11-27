@@ -49,7 +49,7 @@ class EventTagEntityTest extends TestCase
         $this->assertNotNull($ent);
     }
 
-    // Feature #4: the entity stream(action, ...) method runs the op pipeline
+    // The entity stream(action, ...) method runs the op pipeline
     // and yields result items. With the streaming feature active it yields the
     // feature's incremental output; otherwise it falls back to the materialised
     // list so stream always yields.
@@ -173,6 +173,24 @@ class EventTagEntityTest extends TestCase
         $this->assertSame(2, $client->_cost["total"]["attempts"]);
     }
 
+    public function test_validate_list_response(): void
+    {
+        $cfg = LumaConfig::shared_config();
+        if (!isset($cfg["feature"]["validate"])) {
+            $this->markTestSkipped('feature not present in this SDK: validate');
+        }
+        $opts = ["feature" => ["validate" => ["active" => true, "request" => false, "response" => true]]];
+        $listed = LumaSDK::test(['entity' => ['event_tag' => ['v1' => ['color' => 'x', 'name' => 'x', 'tag_id' => 'x']]]], $opts)->EventTag(null)->list(null, null);
+        $this->assertSame(['v1'], array_map(fn($ent) => $ent->data_get()['id'] ?? null, $listed));
+        $err = null;
+        try {
+            LumaSDK::test(['entity' => ['event_tag' => ['v1' => ['color' => 'x', 'name' => 1, 'tag_id' => 'x']]]], $opts)->EventTag(null)->list(null, null);
+        } catch (\Throwable $e) {
+            $err = $e;
+        }
+        $this->assertSame('validate_failed', $err->sdk_code ?? null);
+    }
+
     public function test_validate(): void
     {
         $cfg = LumaConfig::shared_config();
@@ -189,6 +207,16 @@ class EventTagEntityTest extends TestCase
         $this->assertSame('validate_failed', $err->sdk_code ?? null);
     }
 
+    public function test_validate_bare_list(): void
+    {
+        $cfg = LumaConfig::shared_config();
+        if (!isset($cfg["feature"]["validate"])) {
+            $this->markTestSkipped('feature not present in this SDK: validate');
+        }
+        $client = LumaSDK::test(null, ["feature" => ["validate" => ["active" => true]]]);
+        $this->assertIsArray($client->EventTag(null)->list(null, null));
+    }
+
     public function test_basic_flow(): void
     {
         $setup = event_tag_basic_setup(null);
@@ -201,8 +229,39 @@ class EventTagEntityTest extends TestCase
                 return;
             }
         }
+        if (!empty($setup["live"]) && getenv('VOXGIG_GETONLY_GUARD') === "TRUE") {
+            fwrite(STDOUT, 'LIVE STEP {"id":"event_tag.create.0","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/calendars/event-tags/create"}' . "\n");
+            fwrite(STDOUT, 'LIVE STEP {"id":"event_tag.update.2","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/calendars/event-tags/update"}' . "\n");
+            fwrite(STDOUT, 'LIVE STEP {"id":"event_tag.remove.3","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/calendars/event-tags/delete"}' . "\n");
+            fwrite(STDOUT, 'LIVE STEP {"id":"event_tag.list.4","state":"excluded","attempted":false,"reason":"GET-only live run: checks a removal this run does not make"}' . "\n");
         $client = $setup["client"];
 
+        // Bootstrap entity data from existing test data.
+        $event_tag_ref01_data_raw = Vs::items(Helpers::to_map(
+            Vs::getpath($setup["data"], "existing.event_tag")));
+        $event_tag_ref01_data = null;
+        if (count($event_tag_ref01_data_raw) > 0) {
+            $event_tag_ref01_data = Helpers::to_map($event_tag_ref01_data_raw[0][1]);
+        }
+
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
+        // LIST
+        $event_tag_ref01_ent = $client->EventTag(null);
+        $event_tag_ref01_match = [];
+
+        $event_tag_ref01_list_result = $event_tag_ref01_ent->list($event_tag_ref01_match, null);
+        $this->assertIsArray($event_tag_ref01_list_result);
+
+            return;
+        }
+
+        $client = $setup["client"];
+
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // CREATE
         $event_tag_ref01_ent = $client->EventTag(null);
         $event_tag_ref01_data = Helpers::to_map(Vs::getprop(
@@ -213,6 +272,9 @@ class EventTagEntityTest extends TestCase
         $this->assertNotNull($event_tag_ref01_data);
         $this->assertNotNull($event_tag_ref01_data["id"]);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // LIST
         $event_tag_ref01_match = [];
 
@@ -224,6 +286,9 @@ class EventTagEntityTest extends TestCase
             ["id" => $event_tag_ref01_data["id"]]);
         $this->assertNotEmpty($found_item);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // UPDATE
         $event_tag_ref01_data_up0_up = [
             "id" => $event_tag_ref01_data["id"],
@@ -236,15 +301,21 @@ class EventTagEntityTest extends TestCase
         $event_tag_ref01_resdata_up0_result = $event_tag_ref01_ent->update($event_tag_ref01_data_up0_up, null);
         $event_tag_ref01_resdata_up0 = Helpers::to_map(is_object($event_tag_ref01_resdata_up0_result) && method_exists($event_tag_ref01_resdata_up0_result, 'data_get') ? $event_tag_ref01_resdata_up0_result->data_get() : $event_tag_ref01_resdata_up0_result);
         $this->assertNotNull($event_tag_ref01_resdata_up0);
-        $this->assertEquals($event_tag_ref01_resdata_up0["id"], $event_tag_ref01_data_up0_up["id"]);
+        $this->assertTrue(Runner::live_same_id($event_tag_ref01_resdata_up0["id"] ?? null, $event_tag_ref01_data_up0_up["id"]));
         $this->assertEquals($event_tag_ref01_resdata_up0[$event_tag_ref01_markdef_up0_name], $event_tag_ref01_markdef_up0_value);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // REMOVE
         $event_tag_ref01_match_rm0 = [
             "id" => $event_tag_ref01_data["id"],
         ];
         $event_tag_ref01_ent->remove($event_tag_ref01_match_rm0, null);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // LIST
         $event_tag_ref01_match_rt0 = [];
 

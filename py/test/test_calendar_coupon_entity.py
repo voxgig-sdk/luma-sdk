@@ -48,7 +48,7 @@ class TestCalendarCouponEntity:
         assert ent is not None
 
     def test_should_stream(self):
-        # Feature #4: the entity stream(action, ...) method runs the op
+        # The entity stream(action, ...) method runs the op
         # pipeline and yields result items. With the streaming feature active
         # it yields the feature's incremental output; otherwise it falls back
         # to the materialised list so stream always yields.
@@ -114,6 +114,16 @@ class TestCalendarCouponEntity:
         assert client.CalendarCoupon(None).list(None, {"throw": False}) is None
         assert fired < hook.unexpected
 
+    def test_should_validate_each_listed_record(self):
+        if "validate" not in (shared_config().get("feature") or {}):
+            pytest.skip("feature not present in this SDK: validate")
+        opts = {"feature": {"validate": {"active": True, "request": False, "response": True}}}
+        listed = LumaSDK.test({"entity": {"calendar_coupon": {"v1": {"code": "x", "currency": "x", "discount": "x", "remaining_count": 1, "valid_end_at": "x", "valid_start_at": "x"}}}}, opts).CalendarCoupon(None).list(None, None)
+        assert ["v1"] == [ent.data_get().get("id") for ent in listed]
+        with pytest.raises(Exception) as err:
+            LumaSDK.test({"entity": {"calendar_coupon": {"v1": {"code": 1, "currency": "x", "discount": "x", "remaining_count": 1, "valid_end_at": "x", "valid_start_at": "x"}}}}, opts).CalendarCoupon(None).list(None, None)
+        assert "validate_failed" == getattr(err.value, "code", None)
+
     def test_should_refuse_an_invalid_request(self):
         if "validate" not in (shared_config().get("feature") or {}):
             pytest.skip("feature not present in this SDK: validate")
@@ -134,8 +144,15 @@ class TestCalendarCouponEntity:
             if _skip:
                 pytest.skip(_reason or "skipped via sdk-test-control.json")
                 return
+        if setup["live"] and os.environ.get("VOXGIG_GETONLY_GUARD") == "TRUE":
+            print("LIVE STEP {\"id\":\"calendar_coupon.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/coupons/create\"}")
+            print("LIVE STEP {\"id\":\"calendar_coupon.update.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/coupons/update\"}")
+            return self._run_get_only_flow(setup)
+
         client = setup["client"]
 
+        if setup["live"]:
+            runner.live_pace()
         # CREATE
         calendar_coupon_ref01_ent = client.CalendarCoupon(None)
         calendar_coupon_ref01_data = helpers.to_map(vs.getprop(
@@ -145,6 +162,8 @@ class TestCalendarCouponEntity:
         assert calendar_coupon_ref01_data is not None
         assert calendar_coupon_ref01_data["id"] is not None
 
+        if setup["live"]:
+            runner.live_pace()
         # LIST
         calendar_coupon_ref01_match = {}
 
@@ -156,6 +175,8 @@ class TestCalendarCouponEntity:
             {"id": calendar_coupon_ref01_data["id"]})
         assert not vs.isempty(found_item)
 
+        if setup["live"]:
+            runner.live_pace()
         # UPDATE
         calendar_coupon_ref01_data_up0_up = {
             "id": calendar_coupon_ref01_data["id"],
@@ -167,8 +188,28 @@ class TestCalendarCouponEntity:
 
         calendar_coupon_ref01_resdata_up0 = helpers.to_map(runner.entity_data(calendar_coupon_ref01_ent.update(calendar_coupon_ref01_data_up0_up, None)))
         assert calendar_coupon_ref01_resdata_up0 is not None
-        assert calendar_coupon_ref01_resdata_up0["id"] == calendar_coupon_ref01_data_up0_up["id"]
+        assert runner.live_same_id(calendar_coupon_ref01_resdata_up0.get("id"), calendar_coupon_ref01_data_up0_up["id"])
         assert calendar_coupon_ref01_resdata_up0[calendar_coupon_ref01_markdef_up0_name] == calendar_coupon_ref01_markdef_up0_value
+
+
+    def _run_get_only_flow(self, setup):
+        client = setup["client"]
+
+        # Bootstrap entity data from existing test data.
+        calendar_coupon_ref01_data_raw = vs.items(helpers.to_map(
+            vs.getpath(setup["data"], "existing.calendar_coupon")))
+        calendar_coupon_ref01_data = None
+        if len(calendar_coupon_ref01_data_raw) > 0:
+            calendar_coupon_ref01_data = helpers.to_map(calendar_coupon_ref01_data_raw[0][1])
+
+        if setup["live"]:
+            runner.live_pace()
+        # LIST
+        calendar_coupon_ref01_ent = client.CalendarCoupon(None)
+        calendar_coupon_ref01_match = {}
+
+        calendar_coupon_ref01_list_result = calendar_coupon_ref01_ent.list(calendar_coupon_ref01_match, None)
+        assert isinstance(calendar_coupon_ref01_list_result, list)
 
 
 

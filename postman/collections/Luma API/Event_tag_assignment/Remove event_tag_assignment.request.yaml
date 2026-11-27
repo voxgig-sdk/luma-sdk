@@ -1,0 +1,28 @@
+$kind: http-request
+id: "6cc29f19-39dc-51d2-ae50-6b4dd69d46e0"
+description: |-
+  The `remove` operation of **event_tag_assignment**.
+
+  SDK: `client.EventTagAssignment().remove()`
+url: "{{base}}/v1/calendars/event-tags/unapply"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "tag": "example",
+      "event_ids": [
+        "example"
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code < 300) {
+        pm.collectionVariables.unset("event_tag_assignment_id")
+      }
+    language: text/javascript
+order: 2000

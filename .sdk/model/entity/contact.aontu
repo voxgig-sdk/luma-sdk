@@ -183,10 +183,12 @@ main: kit: entity: contact: {
           g: {
             query: [
               {
+                explode: true
                 k: "query"
                 n: "calendar_membership_tier_id"
                 or: "calendar_membership_tier_id"
                 r: false
+                style: "form"
                 t: [
                   "`$ONE`"
                   [
@@ -196,31 +198,39 @@ main: kit: entity: contact: {
                 ]
               }
               {
+                explode: true
                 k: "query"
                 n: "membership_status"
                 or: "membership_status"
                 r: false
+                style: "form"
                 t: "`$ANY`"
               }
               {
+                explode: true
                 k: "query"
                 n: "pagination_cursor"
                 or: "pagination_cursor"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
               {
+                explode: true
                 k: "query"
                 n: "pagination_limit"
                 or: "pagination_limit"
                 r: false
+                style: "form"
                 t: "`$NUMBER`"
               }
               {
+                explode: true
                 k: "query"
                 n: "query"
                 or: "query"
                 r: false
+                style: "form"
                 t: [
                   "`$ONE`"
                   [
@@ -230,24 +240,30 @@ main: kit: entity: contact: {
                 ]
               }
               {
+                explode: true
                 k: "query"
                 n: "sort_column"
                 or: "sort_column"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
               {
+                explode: true
                 k: "query"
                 n: "sort_direction"
                 or: "sort_direction"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
               {
+                explode: true
                 k: "query"
                 n: "tag"
                 or: "tags"
                 r: false
+                style: "form"
                 t: "`$ANY`"
               }
             ]

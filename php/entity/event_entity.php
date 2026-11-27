@@ -14,7 +14,7 @@ class EventEntity
     private $_client;
     private $_utility;
     private array $_entopts;
-    private array $_data;
+    private mixed $_data;
     private array $_match;
     private $_entctx;
     private bool $_deleted = false;
@@ -67,9 +67,9 @@ class EventEntity
     }
 
     /**
-     * A `remove` marks the entity deleted. The instance KEEPS the data it
+     * A remove marks the entity deleted. The instance KEEPS the data it
      * held — a caller can still read what was removed — but it is no longer a
-     * live record. See AGENTS.md "Entity operations return ENTITIES".
+     * live record.
      *
      * The remove path below already called markDeleted(); php was the one
      * target that never declared it (cpp and swift both do), so any SDK whose
@@ -98,8 +98,9 @@ class EventEntity
      */
     public function data_set($args): void
     {
-        if ($args) {
-            $this->_data = LumaHelpers::to_map(Struct::clone($args)) ?? [];
+        if ($args !== null) {
+            $data = Struct::clone($args);
+            $this->_data = $data instanceof \stdClass ? (array)$data : $data;
             ($this->_utility->feature_hook)($this->_entctx, "SetData");
         }
     }
@@ -134,10 +135,10 @@ class EventEntity
     }
 
     /**
-     * Feature #4: run `action` through the full pipeline and yield result
-     * items, so the `streaming` feature's incremental output is reachable from
-     * a generated entity (a normal op call materialises the whole result).
-     * `callopts` parameterises the call:
+     * Run `action` through the full pipeline and yield result
+     * items, so the `streaming` feature's incremental output, when that
+     * feature is active, is reachable from a generated entity (a normal op
+     * call materialises the whole result). `callopts` parameterises the call:
      *   - inbound (download): yield items/chunks (from the streaming feature
      *     when active, else the materialised items);
      *   - outbound (upload): an iterable `body` in callopts is attached to the
@@ -230,7 +231,9 @@ class EventEntity
         } catch (\Throwable $err) {
             // What a hook throws here must not escape the cleaning below.
             try {
-                ($utility->feature_hook)($ctx, "PreUnexpected");
+                if (!$ctx->unexpected_fired) {
+                    ($utility->feature_hook)($ctx, "PreUnexpected");
+                }
             } catch (\Throwable $hookerr) {
                 $err = $hookerr;
             }
@@ -290,11 +293,11 @@ class EventEntity
     /**
      * Load a single Event.
      *
-     * @param EventLoadMatch|array|null $reqmatch Match criteria (id/query
-     *   fields) as an assoc-array; a typed EventLoadMatch names the shape.
+     * @param EventLoadMatch|array|null $reqmatch Match fields as an
+     *   assoc-array; a typed EventLoadMatch names the shape.
      * @param mixed $ctrl Optional per-call control overrides.
      * @return EventEntity The loaded Event entity, whose data_get() reads
-     *   its record; throws LumaError on failure (item-5 convention).
+     *   its record; throws LumaError on failure.
      */
     public function load(?array $reqmatch = null, $ctrl = null): mixed
     {
@@ -331,7 +334,7 @@ class EventEntity
      *   a typed EventCreateData names the shape.
      * @param mixed $ctrl Optional per-call control overrides.
      * @return EventEntity The created Event entity, whose data_get() reads
-     *   its record; throws LumaError on failure (item-5 convention).
+     *   its record; throws LumaError on failure.
      */
     public function create(?array $reqdata = null, $ctrl = null): mixed
     {
@@ -363,7 +366,7 @@ class EventEntity
      *   a typed EventUpdateData names the shape.
      * @param mixed $ctrl Optional per-call control overrides.
      * @return EventEntity The updated Event entity, whose data_get() reads
-     *   its record; throws LumaError on failure (item-5 convention).
+     *   its record; throws LumaError on failure.
      */
     public function update(?array $reqdata = null, $ctrl = null): mixed
     {
@@ -396,11 +399,11 @@ class EventEntity
     /**
      * Remove an Event matching the given criteria.
      *
-     * @param EventRemoveMatch|array|null $reqmatch Match criteria (id/query
-     *   fields) as an assoc-array; EventRemoveMatch names the shape.
+     * @param EventRemoveMatch|array|null $reqmatch Match fields as an
+     *   assoc-array; EventRemoveMatch names the shape.
      * @param mixed $ctrl Optional per-call control overrides.
      * @return EventEntity The removed Event entity, marked as deleted; throws
-     *   LumaError on failure (item-5 convention).
+     *   LumaError on failure.
      */
     public function remove(?array $reqmatch = null, $ctrl = null): mixed
     {
@@ -436,7 +439,10 @@ class EventEntity
         } catch (\Throwable $err) {
             // What a hook throws here must not escape the cleaning below.
             try {
-                ($utility->feature_hook)($ctx, "PreUnexpected");            } catch (\Throwable $hookerr) {
+                // Once per operation: make_error fires it for its own error.
+                if (!$ctx->unexpected_fired) {
+                    ($utility->feature_hook)($ctx, "PreUnexpected");                }
+            } catch (\Throwable $hookerr) {
                 $err = $hookerr;
             }
             $err = $this->_unexpected($ctx, $err);
@@ -506,9 +512,9 @@ class EventEntity
         // instance, and the caller reaches the record through data(). Two
         // structural exceptions: `list` resolves to the ARRAY of entity
         // instances make_result built, and a failed op with throwing disabled
-        // hands back the error payload unchanged. `remove` additionally marks
+        // hands back the error payload unchanged. A remove additionally marks
         // the entity deleted; it KEEPS its data, so a caller can still read
-        // what was removed. See AGENTS.md "Entity operations return ENTITIES".
+        // what was removed.
         $opname = $ctx->op === null ? null : $ctx->op->name;
 
         if ($ctx->result !== null && $ctx->result->ok && $opname !== 'list') {

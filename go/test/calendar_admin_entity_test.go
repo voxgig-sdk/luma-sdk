@@ -44,7 +44,7 @@ func TestCalendarAdminEntity(t *testing.T) {
 		}
 	})
 
-	// Feature #4: the entity Stream(action, ...) method runs the op pipeline and
+	// The entity Stream(action, ...) method runs the op pipeline and
 	// returns a channel over result items. With the streaming feature active it
 	// yields the feature's incremental output; otherwise it falls back to the
 	// materialised list so Stream always yields.
@@ -199,8 +199,46 @@ func TestCalendarAdminEntity(t *testing.T) {
 				return
 			}
 		}
+		if setup.live && os.Getenv("VOXGIG_GETONLY_GUARD") == "TRUE" {
+			t.Log("LIVE STEP {\"id\":\"calendar_admin.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/admins/add\"}")
 		client := setup.client
+		_ = client
 
+		// Bootstrap entity data from existing test data (no create step in flow).
+		calendarAdminRef01DataRaw := vs.Items(core.ToMapAny(vs.GetPath(setup.data, "existing.calendar_admin")))
+		var calendarAdminRef01Data map[string]any
+		if len(calendarAdminRef01DataRaw) > 0 {
+			calendarAdminRef01Data = core.ToMapAny(calendarAdminRef01DataRaw[0][1])
+		}
+		// Discard guards against Go's unused-var check when the flow's steps
+		// happen not to consume the bootstrap data (e.g. list-only flows).
+		_ = calendarAdminRef01Data
+
+		if setup.live {
+			livePace()
+		}
+		// LIST
+		calendarAdminRef01Ent := client.CalendarAdmin(nil)
+		calendarAdminRef01Match := map[string]any{}
+
+		calendarAdminRef01ListResult, err := calendarAdminRef01Ent.List(calendarAdminRef01Match, nil)
+		if err != nil {
+			t.Fatalf("list failed: %v", err)
+		}
+		_, calendarAdminRef01ListOk := calendarAdminRef01ListResult.([]any)
+		if !calendarAdminRef01ListOk {
+			t.Fatalf("expected list result to be an array, got %T", calendarAdminRef01ListResult)
+		}
+
+		return
+		}
+
+		client := setup.client
+		_ = client
+
+		if setup.live {
+			livePace()
+		}
 		// CREATE
 		calendarAdminRef01Ent := client.CalendarAdmin(nil)
 		calendarAdminRef01Data := core.ToMapAny(vs.GetProp(
@@ -218,6 +256,9 @@ func TestCalendarAdminEntity(t *testing.T) {
 			t.Fatal("expected created entity to have an id")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// LIST
 		calendarAdminRef01Match := map[string]any{}
 
@@ -308,7 +349,7 @@ func calendar_adminBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

@@ -33,6 +33,9 @@ func TestTicketTypeDirect(t *testing.T) {
 			t.Skip(_reason)
 			return
 		}
+		if setup.live {
+			livePace()
+		}
 		client := setup.client
 
 
@@ -90,6 +93,9 @@ func TestTicketTypeDirect(t *testing.T) {
 			}
 			t.Skip(_reason)
 			return
+		}
+		if setup.live {
+			livePace()
 		}
 		client := setup.client
 
@@ -179,7 +185,7 @@ func ticket_typeDirectSetup(mockres any) *ticket_typeDirectSetupResult {
 		} {
 			mergedOpts[k] = v
 		}
-		client := sdk.NewLumaSDK(mergedOpts)
+		client := newClient(mergedOpts)
 
 		idmap := map[string]any{}
 		if entidRaw, ok := env["LUMA_TEST_TICKET_TYPE_ENTID"]; ok {
@@ -208,7 +214,7 @@ func ticket_typeDirectSetup(mockres any) *ticket_typeDirectSetupResult {
 		}, nil
 	}
 
-	client := sdk.NewLumaSDK(map[string]any{
+	client := newClient(map[string]any{
 		"base": "http://localhost:8080",
 		"system": map[string]any{
 			"fetch": (func(string, map[string]any) (map[string]any, error))(mockFetch),

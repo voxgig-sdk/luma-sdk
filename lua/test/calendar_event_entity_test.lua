@@ -46,7 +46,7 @@ describe("CalendarEventEntity", function()
     assert.is_not_nil(ent)
   end)
 
-  -- Feature #4: the entity stream(action, ...) method runs the op pipeline and
+  -- The entity stream(action, ...) method runs the op pipeline and
   -- returns an iterator over result items. With the streaming feature active it
   -- yields the feature's incremental output; otherwise it falls back to the
   -- materialised list so stream always yields.
@@ -154,8 +154,60 @@ describe("CalendarEventEntity", function()
         return
       end
     end
+    if setup.live and os.getenv("VOXGIG_GETONLY_GUARD") == "TRUE" then
+      print("LIVE STEP {\"id\":\"calendar_event.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/events/add\"}")
+    local client = setup.client
+    if setup.live then
+      local _live_id = nil
+      if not setup.synthetic_only then
+        _live_id = setup.idmap["calendar_event01"]
+      end
+      runner.live_pace()
+      runner.live_existing(pending, setup, LIVE_STRICT, "calendar_event", function()
+        return client:CalendarEvent(nil):list({}, nil)
+      end, "id", _live_id)
+    end
+
+    -- Bootstrap entity data from existing test data.
+    local calendar_event_ref01_data_raw = vs.items(helpers.to_map(
+      vs.getpath(setup.data, "existing.calendar_event")))
+    local calendar_event_ref01_data = nil
+    if #calendar_event_ref01_data_raw > 0 then
+      calendar_event_ref01_data = helpers.to_map(calendar_event_ref01_data_raw[1][2])
+    end
+
+    if setup.live then
+      runner.live_pace()
+    end
+    -- LIST
+    local calendar_event_ref01_ent = client:CalendarEvent(nil)
+    local calendar_event_ref01_match = {}
+
+    local calendar_event_ref01_list_result, err = calendar_event_ref01_ent:list(calendar_event_ref01_match, nil)
+    assert.is_nil(err)
+    assert.is_table(calendar_event_ref01_list_result)
+
+    if setup.live then
+      runner.live_pace()
+    end
+    -- LOAD
+    local calendar_event_ref01_match_dt0 = {
+      id = calendar_event_ref01_data["id"],
+    }
+    local calendar_event_ref01_data_dt0_loaded, err = calendar_event_ref01_ent:load(calendar_event_ref01_match_dt0, nil)
+    assert.is_nil(err)
+    local calendar_event_ref01_data_dt0_load_result = helpers.to_map(type(calendar_event_ref01_data_dt0_loaded) == 'table' and calendar_event_ref01_data_dt0_loaded.data_get and calendar_event_ref01_data_dt0_loaded:data_get() or calendar_event_ref01_data_dt0_loaded)
+    assert.is_not_nil(calendar_event_ref01_data_dt0_load_result)
+    assert.is_true(runner.live_same_id(calendar_event_ref01_data_dt0_load_result["id"], calendar_event_ref01_data["id"]))
+
+      return
+    end
+
     local client = setup.client
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- CREATE
     local calendar_event_ref01_ent = client:CalendarEvent(nil)
     local calendar_event_ref01_data = helpers.to_map(vs.getprop(
@@ -167,6 +219,9 @@ describe("CalendarEventEntity", function()
     assert.is_not_nil(calendar_event_ref01_data)
     assert.is_not_nil(calendar_event_ref01_data["id"])
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- LIST
     local calendar_event_ref01_match = {}
 
@@ -179,6 +234,9 @@ describe("CalendarEventEntity", function()
       { id = calendar_event_ref01_data["id"] })
     assert.is_false(vs.isempty(found_item))
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- LOAD
     local calendar_event_ref01_match_dt0 = {
       id = calendar_event_ref01_data["id"],
@@ -187,7 +245,7 @@ describe("CalendarEventEntity", function()
     assert.is_nil(err)
     local calendar_event_ref01_data_dt0_load_result = helpers.to_map(type(calendar_event_ref01_data_dt0_loaded) == 'table' and calendar_event_ref01_data_dt0_loaded.data_get and calendar_event_ref01_data_dt0_loaded:data_get() or calendar_event_ref01_data_dt0_loaded)
     assert.is_not_nil(calendar_event_ref01_data_dt0_load_result)
-    assert.are.equal(calendar_event_ref01_data_dt0_load_result["id"], calendar_event_ref01_data["id"])
+    assert.is_true(runner.live_same_id(calendar_event_ref01_data_dt0_load_result["id"], calendar_event_ref01_data["id"]))
 
   end)
 end)

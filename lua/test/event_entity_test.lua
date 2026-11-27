@@ -44,8 +44,20 @@ describe("EventEntity", function()
         return
       end
     end
+    if setup.live and os.getenv("VOXGIG_GETONLY_GUARD") == "TRUE" then
+      print("LIVE STEP {\"id\":\"event.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/create\"}")
+      print("LIVE STEP {\"id\":\"event.update.1\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/update\"}")
+      print("LIVE STEP {\"id\":\"event.load.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: reads a record only event.create.0 gives\"}")
+      print("LIVE STEP {\"id\":\"event.remove.3\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/cancel\"}")
+      pending("Live coverage incomplete: event.create.0 excluded (GET-only live run: needs POST /v1/events/create); event.update.1 excluded (GET-only live run: needs POST /v1/events/update); event.load.2 excluded (GET-only live run: reads a record only event.create.0 gives); event.remove.3 excluded (GET-only live run: needs POST /v1/events/cancel)")
+      return
+    end
+
     local client = setup.client
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- CREATE
     local event_ref01_ent = client:Event(nil)
     local event_ref01_data = helpers.to_map(vs.getprop(
@@ -57,6 +69,9 @@ describe("EventEntity", function()
     assert.is_not_nil(event_ref01_data)
     assert.is_not_nil(event_ref01_data["id"])
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- UPDATE
     local event_ref01_data_up0_up = {
       id = event_ref01_data["id"],
@@ -70,9 +85,12 @@ describe("EventEntity", function()
     assert.is_nil(err)
     local event_ref01_resdata_up0 = helpers.to_map(type(event_ref01_resdata_up0_result) == 'table' and event_ref01_resdata_up0_result.data_get and event_ref01_resdata_up0_result:data_get() or event_ref01_resdata_up0_result)
     assert.is_not_nil(event_ref01_resdata_up0)
-    assert.are.equal(event_ref01_resdata_up0["id"], event_ref01_data_up0_up["id"])
+    assert.is_true(runner.live_same_id(event_ref01_resdata_up0["id"], event_ref01_data_up0_up["id"]))
     assert.are.equal(event_ref01_resdata_up0[event_ref01_markdef_up0_name], event_ref01_markdef_up0_value)
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- LOAD
     local event_ref01_match_dt0 = {
       id = event_ref01_data["id"],
@@ -81,8 +99,11 @@ describe("EventEntity", function()
     assert.is_nil(err)
     local event_ref01_data_dt0_load_result = helpers.to_map(type(event_ref01_data_dt0_loaded) == 'table' and event_ref01_data_dt0_loaded.data_get and event_ref01_data_dt0_loaded:data_get() or event_ref01_data_dt0_loaded)
     assert.is_not_nil(event_ref01_data_dt0_load_result)
-    assert.are.equal(event_ref01_data_dt0_load_result["id"], event_ref01_data["id"])
+    assert.is_true(runner.live_same_id(event_ref01_data_dt0_load_result["id"], event_ref01_data["id"]))
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- REMOVE
     local event_ref01_match_rm0 = {
       id = event_ref01_data["id"],

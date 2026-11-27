@@ -1,0 +1,4 @@
+$kind: collection
+id: "9488eabe-d867-55d7-ac83-e8ef22c1dda8"
+description: "The `BasicCalendarEventApprovalFlow` flow of **calendar_event_approval**."
+order: 6000

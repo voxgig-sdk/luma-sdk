@@ -1,0 +1,22 @@
+$kind: collection
+id: "2b7187a8-ed47-5bb1-b7b1-5c28c2ce6342"
+description: |-
+  The **contact** entity. Its requests address one record by `{{contact_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `avatar_url` | string | yes |  |
+  | `contacts` | array | yes |  |
+  | `created_at` | string | yes |  |
+  | `email` | string | yes |  |
+  | `event_approved_count` | number | yes |  |
+  | `event_checked_in_count` | number | yes |  |
+  | `first_name` | string | yes |  |
+  | `id` | string | yes |  |
+  | `last_name` | string | yes |  |
+  | `membership` | any | yes |  |
+  | `name` | string | yes |  |
+  | `revenue_usd_cents` | number | yes |  |
+  | `tags` | any |  |  |
+  | `user_id` | string | yes |  |
+order: 8000

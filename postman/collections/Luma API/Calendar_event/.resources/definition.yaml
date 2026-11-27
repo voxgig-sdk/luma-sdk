@@ -1,0 +1,12 @@
+$kind: collection
+id: d834799f-1843-5fec-8671-cff5425e07c8
+description: |-
+  The **calendar_event** entity. Its requests address one record by `{{calendar_event_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `id` | string | yes |  |
+  | `status` | string | yes |  |
+  | `submitted_by` | any | yes |  |
+  | `tags` | array | yes |  |
+order: 5000

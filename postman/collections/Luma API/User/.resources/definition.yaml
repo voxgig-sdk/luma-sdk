@@ -1,0 +1,14 @@
+$kind: collection
+id: ce7cd281-116b-5a0c-85f3-7f674fd9c6fc
+description: |-
+  The **user** entity. Its requests address one record by `{{user_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `avatar_url` | string | yes |  |
+  | `email` | string | yes |  |
+  | `first_name` | string | yes |  |
+  | `id` | string | yes |  |
+  | `last_name` | string | yes |  |
+  | `name` | string | yes |  |
+order: 34000

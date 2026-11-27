@@ -63,7 +63,14 @@ func TestGuestTicketEntity(t *testing.T) {
 				return
 			}
 		}
+		if setup.live && os.Getenv("VOXGIG_GETONLY_GUARD") == "TRUE" {
+			t.Log("LIVE STEP {\"id\":\"guest_ticket.update.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/guests/update-tickets\"}")
+			t.Skip("Live coverage incomplete: guest_ticket.update.0 excluded (GET-only live run: needs POST /v1/events/guests/update-tickets)")
+			return
+		}
+
 		client := setup.client
+		_ = client
 
 		// Bootstrap entity data from existing test data (no create step in flow).
 		guestTicketRef01DataRaw := vs.Items(core.ToMapAny(vs.GetPath(setup.data, "existing.guest_ticket")))
@@ -75,6 +82,9 @@ func TestGuestTicketEntity(t *testing.T) {
 		// happen not to consume the bootstrap data (e.g. list-only flows).
 		_ = guestTicketRef01Data
 
+		if setup.live {
+			livePace()
+		}
 		// UPDATE
 		guestTicketRef01Ent := client.GuestTicket(nil)
 		guestTicketRef01DataUp0Up := map[string]any{
@@ -169,7 +179,7 @@ func guest_ticketBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

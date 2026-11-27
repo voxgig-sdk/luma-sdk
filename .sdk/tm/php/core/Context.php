@@ -34,6 +34,9 @@ class LumaContext implements \JsonSerializable
     public ?LumaResult $result;
     public ?LumaResponse $response;
     public LumaOperation $op;
+    // Set by make_error as it fires PreUnexpected, which fires once per
+    // operation.
+    public bool $unexpected_fired = false;
 
     public function __construct(array $ctxmap = [], ?self $basectx = null)
     {

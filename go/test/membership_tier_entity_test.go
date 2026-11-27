@@ -44,7 +44,7 @@ func TestMembershipTierEntity(t *testing.T) {
 		}
 	})
 
-	// Feature #4: the entity Stream(action, ...) method runs the op pipeline and
+	// The entity Stream(action, ...) method runs the op pipeline and
 	// returns a channel over result items. With the streaming feature active it
 	// yields the feature's incremental output; otherwise it falls back to the
 	// materialised list so Stream always yields.
@@ -200,6 +200,7 @@ func TestMembershipTierEntity(t *testing.T) {
 			}
 		}
 		client := setup.client
+		_ = client
 
 		// Bootstrap entity data from existing test data (no create step in flow).
 		membershipTierRef01DataRaw := vs.Items(core.ToMapAny(vs.GetPath(setup.data, "existing.membership_tier")))
@@ -211,6 +212,9 @@ func TestMembershipTierEntity(t *testing.T) {
 		// happen not to consume the bootstrap data (e.g. list-only flows).
 		_ = membershipTierRef01Data
 
+		if setup.live {
+			livePace()
+		}
 		// LIST
 		membershipTierRef01Ent := client.MembershipTier(nil)
 		membershipTierRef01Match := map[string]any{}
@@ -297,7 +301,7 @@ func membership_tierBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

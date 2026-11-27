@@ -1,0 +1,4 @@
+$kind: collection
+id: "3e18ce12-35e9-529c-b1ba-1a0c6f8c93a2"
+description: "The `BasicEventTagAssignmentFlow` flow of **event_tag_assignment**."
+order: 20000

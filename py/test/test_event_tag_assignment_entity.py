@@ -37,7 +37,7 @@ class TestEventTagAssignmentEntity:
         client = LumaSDK.test(
             None, {"feature": {"validate": {"active": True}}})
         with pytest.raises(Exception) as err:
-            client.EventTagAssignment(None).create({"applied_count": "x", "event_ids": "x", "skipped_count": 1, "tag": "x"}, None)
+            client.EventTagAssignment(None).create({"event_ids": "x", "tag": 1}, None)
         assert "validate_failed" == getattr(err.value, "code", None)
 
     def test_should_run_basic_flow(self):
@@ -51,8 +51,15 @@ class TestEventTagAssignmentEntity:
             if _skip:
                 pytest.skip(_reason or "skipped via sdk-test-control.json")
                 return
+        if setup["live"] and os.environ.get("VOXGIG_GETONLY_GUARD") == "TRUE":
+            print("LIVE STEP {\"id\":\"event_tag_assignment.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/event-tags/apply\"}")
+            print("LIVE STEP {\"id\":\"event_tag_assignment.remove.1\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/event-tags/unapply\"}")
+            pytest.skip("Live coverage incomplete: event_tag_assignment.create.0 excluded (GET-only live run: needs POST /v1/calendars/event-tags/apply); event_tag_assignment.remove.1 excluded (GET-only live run: needs POST /v1/calendars/event-tags/unapply)")
+
         client = setup["client"]
 
+        if setup["live"]:
+            runner.live_pace()
         # CREATE
         event_tag_assignment_ref01_ent = client.EventTagAssignment(None)
         event_tag_assignment_ref01_data = helpers.to_map(vs.getprop(
@@ -61,6 +68,8 @@ class TestEventTagAssignmentEntity:
         event_tag_assignment_ref01_data = helpers.to_map(runner.entity_data(event_tag_assignment_ref01_ent.create(event_tag_assignment_ref01_data, None)))
         assert event_tag_assignment_ref01_data is not None
 
+        if setup["live"]:
+            runner.live_pace()
 
 
 

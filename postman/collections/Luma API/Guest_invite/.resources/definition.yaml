@@ -1,0 +1,12 @@
+$kind: collection
+id: a7d2cc2c-21ed-50af-952a-3737125c11c9
+description: |-
+  The **guest_invite** entity. Its requests address one record by `{{guest_invite_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `event_id` | string | yes |  |
+  | `guests` | array | yes |  |
+  | `message` | any |  |  |
+  | `skipped` | array | yes |  |
+order: 22000

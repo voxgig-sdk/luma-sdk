@@ -1,0 +1,21 @@
+$kind: http-request
+id: "27e4c20e-f202-514e-a213-19b0195cc148"
+description: |-
+  The `list` operation of **calendar_admin**.
+
+  SDK: `client.CalendarAdmin().list()`
+url: "{{base}}/v1/calendars/admins/list"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = (body?.["entries"] || [])[0]
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id") && !pm.collectionVariables.get("calendar_admin_id")) pm.collectionVariables.set("calendar_admin_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 1000

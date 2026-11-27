@@ -52,6 +52,11 @@ class GuestTicketEntityTest extends TestCase
                 return;
             }
         }
+        if (!empty($setup["live"]) && getenv('VOXGIG_GETONLY_GUARD') === "TRUE") {
+            fwrite(STDOUT, 'LIVE STEP {"id":"guest_ticket.update.0","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/events/guests/update-tickets"}' . "\n");
+            $this->markTestSkipped('Live coverage incomplete: guest_ticket.update.0 excluded (GET-only live run: needs POST /v1/events/guests/update-tickets)');
+        }
+
         $client = $setup["client"];
 
         // Bootstrap entity data from existing test data.
@@ -62,6 +67,9 @@ class GuestTicketEntityTest extends TestCase
             $guest_ticket_ref01_data = Helpers::to_map($guest_ticket_ref01_data_raw[0][1]);
         }
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // UPDATE
         $guest_ticket_ref01_ent = $client->GuestTicket(null);
         $guest_ticket_ref01_data_up0_up = [

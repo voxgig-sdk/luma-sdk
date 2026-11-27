@@ -23,7 +23,7 @@ import (
 // entries in a single compilation unit, and `compile` grew ~15 MB per fragment
 // to ~16 GB — the same superlinear-composite-literal blowup the L1 config data
 // path fixed for core/config.go. One shared var is O(1) in the snippet count.
-const testSeed = `map[string]any{"entity": map[string]any{"calendar": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "calendar_admin": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "calendar_coupon": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "calendar_event": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "calendar_event_approval": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "calendar_event_rejection": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "contact": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "contact_block": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "contact_restore": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "contact_tag": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "contact_tag_assignment": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "cover_image": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "entity_lookup": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "event": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "event_blast": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "event_cancel_request": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "event_coupon": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "event_tag": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "event_tag_assignment": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "guest": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "guest_invite": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "guest_ticket": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "host": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "image_upload": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "member": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "membership_tier": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "organization_admin": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "organization_calendar": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "organization_event": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "organization_event_transfer": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "place": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "ticket_type": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "user": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "webhook": map[string]any{"example_id": map[string]any{"id": "example_id"}}}}`
+const testSeed = `map[string]any{"entity": map[string]any{"api_key": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "calendar": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "calendar_admin": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "calendar_coupon": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "calendar_event": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "calendar_event_approval": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "calendar_event_rejection": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "contact": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "contact_block": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "contact_restore": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "contact_tag": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "contact_tag_assignment": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "cover_image": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "entity_lookup": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "event": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "event_blast": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "event_cancel_request": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "event_coupon": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "event_tag": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "event_tag_assignment": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "guest": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "guest_invite": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "guest_ticket": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "host": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "image_upload": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "member": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "membership_tier": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "organization_admin": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "organization_calendar": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "organization_event": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "organization_event_transfer": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "place": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "ticket_type": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "user": map[string]any{"example_id": map[string]any{"id": "example_id"}}, "webhook": map[string]any{"example_id": map[string]any{"id": "example_id"}}}}`
 
 // seedRef is how a snippet names the shared fixture; seedFile declares it.
 const seedRef = "readmeTestSeed"
@@ -284,9 +284,10 @@ func runProgs(moduleRoot string, dirs []string) string {
 // rewriteCtorsToTest replaces every sdk.New.../sdk.Test... constructor call
 // in src with a seeded test-mode client, so a documented (possibly live)
 // program runs offline against the mock, and a fragment whose constructor
-// takes undefined placeholder variables still type-checks. Single
-// left-to-right pass with balanced-paren matching; returns the rewritten
-// source and whether any replacement was made.
+// takes undefined placeholder variables still type-checks. An sdk.New...
+// call keeps its second result, a nil error. Single left-to-right pass with
+// balanced-paren matching; returns the rewritten source and whether any
+// replacement was made.
 func rewriteCtorsToTest(src string) (string, bool) {
 	repl := "sdk.TestSDK(" + seedRef + ", nil)"
 	var b strings.Builder
@@ -330,6 +331,9 @@ func rewriteCtorsToTest(src string) (string, bool) {
 			}
 		}
 		b.WriteString(repl)
+		if matched == "sdk.New" {
+			b.WriteString(", error(nil)")
+		}
 		changed = true
 		i = k
 	}
@@ -502,7 +506,7 @@ func wrapFragment(name, block, modulePath string) string {
 		block = rewritten
 	}
 
-	declaresClient := strings.Contains(block, "client :=")
+	declaresClient := strings.Contains(block, "client :=") || strings.Contains(block, "client, err :=")
 	injectClient := !declaresClient && clientVar.MatchString(block)
 
 	needSdk := injectClient || strings.Contains(block, "sdk.")

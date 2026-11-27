@@ -46,7 +46,7 @@ describe("CalendarCouponEntity", function()
     assert.is_not_nil(ent)
   end)
 
-  -- Feature #4: the entity stream(action, ...) method runs the op pipeline and
+  -- The entity stream(action, ...) method runs the op pipeline and
   -- returns an iterator over result items. With the streaming feature active it
   -- yields the feature's incremental output; otherwise it falls back to the
   -- materialised list so stream always yields.
@@ -154,8 +154,38 @@ describe("CalendarCouponEntity", function()
         return
       end
     end
+    if setup.live and os.getenv("VOXGIG_GETONLY_GUARD") == "TRUE" then
+      print("LIVE STEP {\"id\":\"calendar_coupon.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/coupons/create\"}")
+      print("LIVE STEP {\"id\":\"calendar_coupon.update.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/coupons/update\"}")
     local client = setup.client
 
+    -- Bootstrap entity data from existing test data.
+    local calendar_coupon_ref01_data_raw = vs.items(helpers.to_map(
+      vs.getpath(setup.data, "existing.calendar_coupon")))
+    local calendar_coupon_ref01_data = nil
+    if #calendar_coupon_ref01_data_raw > 0 then
+      calendar_coupon_ref01_data = helpers.to_map(calendar_coupon_ref01_data_raw[1][2])
+    end
+
+    if setup.live then
+      runner.live_pace()
+    end
+    -- LIST
+    local calendar_coupon_ref01_ent = client:CalendarCoupon(nil)
+    local calendar_coupon_ref01_match = {}
+
+    local calendar_coupon_ref01_list_result, err = calendar_coupon_ref01_ent:list(calendar_coupon_ref01_match, nil)
+    assert.is_nil(err)
+    assert.is_table(calendar_coupon_ref01_list_result)
+
+      return
+    end
+
+    local client = setup.client
+
+    if setup.live then
+      runner.live_pace()
+    end
     -- CREATE
     local calendar_coupon_ref01_ent = client:CalendarCoupon(nil)
     local calendar_coupon_ref01_data = helpers.to_map(vs.getprop(
@@ -167,6 +197,9 @@ describe("CalendarCouponEntity", function()
     assert.is_not_nil(calendar_coupon_ref01_data)
     assert.is_not_nil(calendar_coupon_ref01_data["id"])
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- LIST
     local calendar_coupon_ref01_match = {}
 
@@ -179,6 +212,9 @@ describe("CalendarCouponEntity", function()
       { id = calendar_coupon_ref01_data["id"] })
     assert.is_false(vs.isempty(found_item))
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- UPDATE
     local calendar_coupon_ref01_data_up0_up = {
       id = calendar_coupon_ref01_data["id"],
@@ -192,7 +228,7 @@ describe("CalendarCouponEntity", function()
     assert.is_nil(err)
     local calendar_coupon_ref01_resdata_up0 = helpers.to_map(type(calendar_coupon_ref01_resdata_up0_result) == 'table' and calendar_coupon_ref01_resdata_up0_result.data_get and calendar_coupon_ref01_resdata_up0_result:data_get() or calendar_coupon_ref01_resdata_up0_result)
     assert.is_not_nil(calendar_coupon_ref01_resdata_up0)
-    assert.are.equal(calendar_coupon_ref01_resdata_up0["id"], calendar_coupon_ref01_data_up0_up["id"])
+    assert.is_true(runner.live_same_id(calendar_coupon_ref01_resdata_up0["id"], calendar_coupon_ref01_data_up0_up["id"]))
     assert.are.equal(calendar_coupon_ref01_resdata_up0[calendar_coupon_ref01_markdef_up0_name], calendar_coupon_ref01_markdef_up0_value)
 
   end)

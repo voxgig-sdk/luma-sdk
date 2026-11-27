@@ -1,0 +1,36 @@
+$kind: http-request
+id: "4325ee54-abab-539c-8341-70dc8c01142a"
+description: |-
+  The `create` operation of **contact**.
+
+  SDK: `client.Contact().create({ contacts: [] })`
+url: "{{base}}/v1/calendars/contacts/import"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "contacts": [
+        {
+          "email": "example",
+          "name": "example"
+        }
+      ],
+      "tags": [
+        "example"
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = body
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id")) pm.collectionVariables.set("contact_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 2000

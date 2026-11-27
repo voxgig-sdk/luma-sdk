@@ -1,0 +1,32 @@
+$kind: http-request
+id: "838eda13-2618-51ef-8135-4f709d4a373f"
+description: |-
+  The `update` operation of **ticket_type**.
+
+  SDK: `client.TicketType().update({ cents: "example", currency: "example", description: "example" })`
+url: "{{base}}/v1/events/ticket-types/update"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "event_ticket_type_id": "{{ticket_type_id}}",
+      "name": "example",
+      "require_approval": true,
+      "is_hidden": true,
+      "description": "example",
+      "valid_start_at": "2026-01-01T00:00:00Z",
+      "valid_end_at": "2026-01-01T00:00:00Z",
+      "max_capacity": 1,
+      "max_per_guest": 1,
+      "tint_color": "example",
+      "type": "free",
+      "cents": 1,
+      "currency": "example",
+      "is_flexible": true,
+      "min_cents": 1
+    }
+order: 4000

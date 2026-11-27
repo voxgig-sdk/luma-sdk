@@ -92,6 +92,27 @@ declare class Config {
             strict: boolean;
             transport: string;
         };
+        secrets: {
+            options: {
+                active: boolean;
+                cache: boolean;
+                exchange: {
+                    active: boolean;
+                    method: string;
+                    path: string;
+                    refresh: string;
+                    request: string;
+                    response: string;
+                    retries: number;
+                    statuses: number[];
+                };
+                name: string;
+                providers: never[];
+            };
+            optspec: {};
+            strict: boolean;
+            transport: string;
+        };
         test: {
             options: {
                 active: boolean;
@@ -127,6 +148,7 @@ declare class Config {
             "content-type": string;
         };
         entity: {
+            api_key: {};
             calendar: {};
             calendar_admin: {};
             calendar_coupon: {};
@@ -164,6 +186,64 @@ declare class Config {
         };
     };
     entity: {
+        api_key: {
+            fields: ({
+                name: string;
+                title: string;
+                type: string;
+                req: boolean;
+                short: string;
+                format?: undefined;
+            } | {
+                name: string;
+                title: string;
+                type: string;
+                req: boolean;
+                short: string;
+                format: string;
+            } | {
+                name: string;
+                title: string;
+                type: (string | string[])[];
+                req: boolean;
+                short?: undefined;
+                format?: undefined;
+            })[];
+            id: {
+                field: string;
+                name: string;
+            };
+            name: string;
+            op: {
+                load: {
+                    input: string;
+                    name: string;
+                    points: {
+                        kind: string;
+                        method: string;
+                        orig: string;
+                        segments: {
+                            lit: string;
+                        }[];
+                        parts: string[];
+                        rename: {};
+                        transform: {
+                            req: string;
+                            res: string;
+                        };
+                        args: {};
+                        select: {};
+                        response: {
+                            kind: string;
+                            media: string;
+                        };
+                    }[];
+                };
+            };
+            relations: {
+                ancestors: never[];
+            };
+        };
         calendar: {
             fields: ({
                 name: string;
@@ -210,6 +290,18 @@ declare class Config {
                 title: string;
                 type: string;
                 req: boolean;
+                op: {
+                    update: {
+                        type: string;
+                    };
+                };
+                short: string;
+                format?: undefined;
+            } | {
+                name: string;
+                title: string;
+                type: string;
+                req: boolean;
                 op?: undefined;
                 short?: undefined;
                 format?: undefined;
@@ -221,18 +313,6 @@ declare class Config {
                 op: {
                     update: {
                         type: (string | string[])[];
-                    };
-                };
-                short: string;
-                format?: undefined;
-            } | {
-                name: string;
-                title: string;
-                type: string;
-                req: boolean;
-                op: {
-                    update: {
-                        type: string;
                     };
                 };
                 short: string;
@@ -861,6 +941,7 @@ declare class Config {
                             kind: string;
                             media: string;
                         };
+                        fields: string[];
                     }[];
                 };
             };
@@ -1054,6 +1135,7 @@ declare class Config {
                             kind: string;
                             media: string;
                         };
+                        fields: string[];
                     }[];
                 };
                 update: {
@@ -1147,6 +1229,7 @@ declare class Config {
                             kind: string;
                             media: string;
                         };
+                        fields: string[];
                     }[];
                 };
             };
@@ -1459,6 +1542,7 @@ declare class Config {
                             kind: string;
                             media: string;
                         };
+                        fields: string[];
                     }[];
                 };
                 update: {
@@ -1688,6 +1772,7 @@ declare class Config {
                             kind: string;
                             media: string;
                         };
+                        fields: string[];
                     }[];
                 };
                 update: {
@@ -2027,6 +2112,7 @@ declare class Config {
                             kind: string;
                             media: string;
                         };
+                        fields: string[];
                     }[];
                 };
                 update: {
@@ -2114,6 +2200,7 @@ declare class Config {
                             kind: string;
                             media: string;
                         };
+                        fields: string[];
                     }[];
                 };
             };
@@ -2133,6 +2220,7 @@ declare class Config {
                     };
                 };
                 short: string;
+                deprecated?: undefined;
             } | {
                 name: string;
                 title: string;
@@ -2140,6 +2228,7 @@ declare class Config {
                 req: boolean;
                 short: string;
                 op?: undefined;
+                deprecated?: undefined;
             } | {
                 name: string;
                 title: string;
@@ -2147,6 +2236,7 @@ declare class Config {
                 req: boolean;
                 op?: undefined;
                 short?: undefined;
+                deprecated?: undefined;
             } | {
                 name: string;
                 title: string;
@@ -2154,6 +2244,7 @@ declare class Config {
                 short: string;
                 req?: undefined;
                 op?: undefined;
+                deprecated?: undefined;
             } | {
                 name: string;
                 title: string;
@@ -2161,6 +2252,7 @@ declare class Config {
                 req: boolean;
                 op?: undefined;
                 short?: undefined;
+                deprecated?: undefined;
             } | {
                 name: string;
                 title: string;
@@ -2168,12 +2260,14 @@ declare class Config {
                 short: string;
                 req?: undefined;
                 op?: undefined;
+                deprecated?: undefined;
             } | {
                 name: string;
                 title: string;
                 type: (string | string[])[];
                 req: boolean;
                 short: string;
+                deprecated: boolean;
                 op?: undefined;
             })[];
             id: {
@@ -2477,6 +2571,7 @@ declare class Config {
                             kind: string;
                             media: string;
                         };
+                        fields: string[];
                     }[];
                 };
                 update: {
@@ -2950,7 +3045,7 @@ declare class Config {
                 type: (string | string[])[];
                 req: boolean;
                 short: string;
-                deprecated: boolean;
+                deprecated?: undefined;
                 format?: undefined;
             } | {
                 name: string;
@@ -2958,7 +3053,7 @@ declare class Config {
                 type: (string | string[])[];
                 req: boolean;
                 short: string;
-                deprecated?: undefined;
+                deprecated: boolean;
                 format?: undefined;
             } | {
                 name: string;
@@ -3303,6 +3398,7 @@ declare class Config {
                             kind: string;
                             media: string;
                         };
+                        fields: string[];
                     }[];
                 };
                 update: {
@@ -3537,6 +3633,7 @@ declare class Config {
                             kind: string;
                             media: string;
                         };
+                        fields: string[];
                     }[];
                 };
                 update: {

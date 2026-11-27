@@ -37,7 +37,7 @@ class TestGuestInviteEntity:
         client = LumaSDK.test(
             None, {"feature": {"validate": {"active": True}}})
         with pytest.raises(Exception) as err:
-            client.GuestInvite(None).create({"event_id": 1, "guests": "x", "skipped": "x"}, None)
+            client.GuestInvite(None).create({"event_id": 1, "guests": "x"}, None)
         assert "validate_failed" == getattr(err.value, "code", None)
 
     def test_should_run_basic_flow(self):
@@ -51,8 +51,14 @@ class TestGuestInviteEntity:
             if _skip:
                 pytest.skip(_reason or "skipped via sdk-test-control.json")
                 return
+        if setup["live"] and os.environ.get("VOXGIG_GETONLY_GUARD") == "TRUE":
+            print("LIVE STEP {\"id\":\"guest_invite.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/guests/send-invites\"}")
+            pytest.skip("Live coverage incomplete: guest_invite.create.0 excluded (GET-only live run: needs POST /v1/events/guests/send-invites)")
+
         client = setup["client"]
 
+        if setup["live"]:
+            runner.live_pace()
         # CREATE
         guest_invite_ref01_ent = client.GuestInvite(None)
         guest_invite_ref01_data = helpers.to_map(vs.getprop(

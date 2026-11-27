@@ -48,7 +48,7 @@ class TestCalendarEventEntity:
         assert ent is not None
 
     def test_should_stream(self):
-        # Feature #4: the entity stream(action, ...) method runs the op
+        # The entity stream(action, ...) method runs the op
         # pipeline and yields result items. With the streaming feature active
         # it yields the feature's incremental output; otherwise it falls back
         # to the materialised list so stream always yields.
@@ -134,8 +134,14 @@ class TestCalendarEventEntity:
             if _skip:
                 pytest.skip(_reason or "skipped via sdk-test-control.json")
                 return
+        if setup["live"] and os.environ.get("VOXGIG_GETONLY_GUARD") == "TRUE":
+            print("LIVE STEP {\"id\":\"calendar_event.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/events/add\"}")
+            return self._run_get_only_flow(setup)
+
         client = setup["client"]
 
+        if setup["live"]:
+            runner.live_pace()
         # CREATE
         calendar_event_ref01_ent = client.CalendarEvent(None)
         calendar_event_ref01_data = helpers.to_map(vs.getprop(
@@ -145,6 +151,8 @@ class TestCalendarEventEntity:
         assert calendar_event_ref01_data is not None
         assert calendar_event_ref01_data["id"] is not None
 
+        if setup["live"]:
+            runner.live_pace()
         # LIST
         calendar_event_ref01_match = {}
 
@@ -156,6 +164,8 @@ class TestCalendarEventEntity:
             {"id": calendar_event_ref01_data["id"]})
         assert not vs.isempty(found_item)
 
+        if setup["live"]:
+            runner.live_pace()
         # LOAD
         calendar_event_ref01_match_dt0 = {
             "id": calendar_event_ref01_data["id"],
@@ -163,7 +173,44 @@ class TestCalendarEventEntity:
         calendar_event_ref01_data_dt0_loaded = calendar_event_ref01_ent.load(calendar_event_ref01_match_dt0, None)
         calendar_event_ref01_data_dt0_load_result = helpers.to_map(runner.entity_data(calendar_event_ref01_data_dt0_loaded))
         assert calendar_event_ref01_data_dt0_load_result is not None
-        assert calendar_event_ref01_data_dt0_load_result["id"] == calendar_event_ref01_data["id"]
+        assert runner.live_same_id(calendar_event_ref01_data_dt0_load_result.get("id"), calendar_event_ref01_data["id"])
+
+
+    def _run_get_only_flow(self, setup):
+        client = setup["client"]
+        if setup["live"]:
+            _live_id = None if setup.get("synthetic_only") else setup["idmap"].get("calendar_event01")
+            runner.live_pace()
+            runner.live_existing(setup, LIVE_STRICT, "calendar_event",
+                                 lambda: client.CalendarEvent(None).list({}, None),
+                                 "id", _live_id)
+
+        # Bootstrap entity data from existing test data.
+        calendar_event_ref01_data_raw = vs.items(helpers.to_map(
+            vs.getpath(setup["data"], "existing.calendar_event")))
+        calendar_event_ref01_data = None
+        if len(calendar_event_ref01_data_raw) > 0:
+            calendar_event_ref01_data = helpers.to_map(calendar_event_ref01_data_raw[0][1])
+
+        if setup["live"]:
+            runner.live_pace()
+        # LIST
+        calendar_event_ref01_ent = client.CalendarEvent(None)
+        calendar_event_ref01_match = {}
+
+        calendar_event_ref01_list_result = calendar_event_ref01_ent.list(calendar_event_ref01_match, None)
+        assert isinstance(calendar_event_ref01_list_result, list)
+
+        if setup["live"]:
+            runner.live_pace()
+        # LOAD
+        calendar_event_ref01_match_dt0 = {
+            "id": calendar_event_ref01_data["id"],
+        }
+        calendar_event_ref01_data_dt0_loaded = calendar_event_ref01_ent.load(calendar_event_ref01_match_dt0, None)
+        calendar_event_ref01_data_dt0_load_result = helpers.to_map(runner.entity_data(calendar_event_ref01_data_dt0_loaded))
+        assert calendar_event_ref01_data_dt0_load_result is not None
+        assert runner.live_same_id(calendar_event_ref01_data_dt0_load_result.get("id"), calendar_event_ref01_data["id"])
 
 
 

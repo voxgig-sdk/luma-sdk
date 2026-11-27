@@ -7,12 +7,37 @@
 // edit by hand.
 
 /**
+ * @typedef {Object} ApiKey
+ * @property {*} acting_user
+ * @property {*} calendar
+ * @property {string} created_at
+ * @property {string} id
+ * @property {*} last_used_at
+ * @property {string} masked_key
+ * @property {string|null} name
+ * @property {*} scope
+ */
+
+/**
+ * @typedef {Object} ApiKeyLoadMatch
+ * @property {*} [acting_user]
+ * @property {*} [calendar]
+ * @property {string} [created_at]
+ * @property {string} id
+ * @property {*} [last_used_at]
+ * @property {string} [masked_key]
+ * @property {string|null} [name]
+ * @property {*} [scope]
+ */
+
+/**
  * @typedef {Object} Calendar
  * @property {string|null} avatar_url
  * @property {string} calendar_id
  * @property {*} coordinate
  * @property {string|null} cover_image_url
  * @property {string|null} description
+ * @property {Object} event_defaults
  * @property {string} id
  * @property {string|null} instagram_handle
  * @property {boolean} is_personal
@@ -37,6 +62,7 @@
  * @property {*} [coordinate]
  * @property {string|null} [cover_image_url]
  * @property {string|null} [description]
+ * @property {Object} [event_defaults]
  * @property {string} id
  * @property {string|null} [instagram_handle]
  * @property {boolean} [is_personal]
@@ -58,22 +84,17 @@
  * @typedef {Object} CalendarUpdateData
  * @property {string|null} [avatar_url]
  * @property {string} [calendar_id]
- * @property {*} [coordinate]
- * @property {string|null} [cover_image_url]
  * @property {string|null} [description]
- * @property {string} [id]
+ * @property {Object} [event_defaults]
  * @property {string|null} [instagram_handle]
- * @property {boolean} [is_personal]
  * @property {string} [launch_status]
  * @property {string|null} [linkedin_handle]
  * @property {*} [location]
  * @property {string} [name]
  * @property {string|null} [slug]
- * @property {string|null} [social_image_url]
  * @property {string|null} [tiktok_handle]
  * @property {*} [tint_color]
  * @property {string|null} [twitter_handle]
- * @property {string} [url]
  * @property {string|null} [website]
  * @property {string|null} [youtube_handle]
  */
@@ -104,14 +125,7 @@
 
 /**
  * @typedef {Object} CalendarAdminCreateData
- * @property {string} avatar_url
- * @property {string} email
  * @property {Array} emails
- * @property {Array} entries
- * @property {string|null} first_name
- * @property {string} id
- * @property {string|null} last_name
- * @property {string|null} name
  */
 
 /**
@@ -136,27 +150,16 @@
 
 /**
  * @typedef {Object} CalendarCouponCreateData
- * @property {number|null} cents_off
  * @property {string} code
- * @property {*} currency
  * @property {*} discount
- * @property {string|null} [event_ticket_type_id]
- * @property {string} id
- * @property {number|null} percent_off
- * @property {number} remaining_count
- * @property {*} valid_end_at
- * @property {*} valid_start_at
+ * @property {number} [remaining_count]
+ * @property {*} [valid_end_at]
+ * @property {*} [valid_start_at]
  */
 
 /**
  * @typedef {Object} CalendarCouponUpdateData
- * @property {number|null} [cents_off]
  * @property {string} [code]
- * @property {*} [currency]
- * @property {*} [discount]
- * @property {string|null} [event_ticket_type_id]
- * @property {string} [id]
- * @property {number|null} [percent_off]
  * @property {number} [remaining_count]
  * @property {*} [valid_end_at]
  * @property {*} [valid_start_at]
@@ -193,10 +196,17 @@
 
 /**
  * @typedef {Object} CalendarEventCreateData
- * @property {string} id
- * @property {string} status
- * @property {*} submitted_by
- * @property {Array} tags
+ * @property {*} [duration_interval]
+ * @property {*} [event_api_id]
+ * @property {*} [event_id]
+ * @property {*} [geo_address_json]
+ * @property {*} [host]
+ * @property {*} [name]
+ * @property {*} [platform]
+ * @property {*} [start_at]
+ * @property {*} [submission_mode]
+ * @property {*} [timezone]
+ * @property {*} [url]
  */
 
 /**
@@ -255,20 +265,8 @@
 
 /**
  * @typedef {Object} ContactCreateData
- * @property {string} avatar_url
  * @property {Array} contacts
- * @property {string} created_at
- * @property {string} email
- * @property {number} event_approved_count
- * @property {number} event_checked_in_count
- * @property {string|null} first_name
- * @property {string} id
- * @property {string|null} last_name
- * @property {*} membership
- * @property {string|null} name
- * @property {number} revenue_usd_cents
  * @property {*} [tags]
- * @property {string} user_id
  */
 
 /**
@@ -332,15 +330,12 @@
 /**
  * @typedef {Object} ContactTagCreateData
  * @property {*} [color]
- * @property {string} id
  * @property {string} name
- * @property {string} tag_id
  */
 
 /**
  * @typedef {Object} ContactTagUpdateData
  * @property {*} [color]
- * @property {string} [id]
  * @property {string} [name]
  * @property {string} [tag_id]
  */
@@ -364,9 +359,7 @@
 
 /**
  * @typedef {Object} ContactTagAssignmentCreateData
- * @property {number} applied_count
  * @property {Array} [emails]
- * @property {number} skipped_count
  * @property {string} tag
  * @property {Array} [user_ids]
  */
@@ -415,12 +408,13 @@
  * @property {string} [description_md]
  * @property {string} [end_at]
  * @property {string} event_id
- * @property {Object} feedback_email
+ * @property {Object} [feedback_email]
  * @property {*} [font]
  * @property {*} [geo_address_json]
  * @property {string} id
  * @property {string} [location_visibility]
  * @property {number|null} [max_capacity]
+ * @property {string} [meeting_owner_email]
  * @property {string} [meeting_url]
  * @property {string} name
  * @property {string} [name_requirement]
@@ -457,13 +451,12 @@
  * @property {string} [declined_email_md]
  * @property {string} [description_md]
  * @property {string} [end_at]
- * @property {string} event_id
- * @property {Object} feedback_email
+ * @property {Object} [feedback_email]
  * @property {*} [font]
  * @property {*} [geo_address_json]
- * @property {string} id
  * @property {string} [location_visibility]
  * @property {number|null} [max_capacity]
+ * @property {string} [meeting_owner_email]
  * @property {string} [meeting_url]
  * @property {string} name
  * @property {string} [name_requirement]
@@ -475,9 +468,6 @@
  * @property {boolean} [show_guest_list]
  * @property {string} [slug]
  * @property {string} start_at
- * @property {boolean} [suppress_email]
- * @property {boolean} [suppress_notifications]
- * @property {*} [tax_config]
  * @property {string} [theme]
  * @property {Array} [ticket_types]
  * @property {string} timezone
@@ -499,9 +489,9 @@
  * @property {Object} [feedback_email]
  * @property {*} [font]
  * @property {*} [geo_address_json]
- * @property {string} [id]
  * @property {string} [location_visibility]
  * @property {number|null} [max_capacity]
+ * @property {string} [meeting_owner_email]
  * @property {string} [meeting_url]
  * @property {string} [name]
  * @property {string} [name_requirement]
@@ -517,7 +507,6 @@
  * @property {boolean} [suppress_notifications]
  * @property {*} [tax_config]
  * @property {string} [theme]
- * @property {Array} [ticket_types]
  * @property {string} [timezone]
  * @property {string} [tint_color]
  * @property {string} [visibility]
@@ -540,6 +529,7 @@
  * @property {string} id
  * @property {string} [location_visibility]
  * @property {number|null} [max_capacity]
+ * @property {string} [meeting_owner_email]
  * @property {string} [meeting_url]
  * @property {string} [name]
  * @property {string} [name_requirement]
@@ -592,37 +582,19 @@
 
 /**
  * @typedef {Object} EventBlastCreateData
- * @property {string} blast_id
- * @property {boolean} can_edit
- * @property {boolean} can_reschedule
  * @property {string} content_md
- * @property {number} email_open_count
  * @property {string} event_id
- * @property {string} id
- * @property {number} recipient_count
- * @property {Array} recipient_groups
- * @property {string} scheduled_for
- * @property {Object} sender
- * @property {*} sent_at
- * @property {string} status
- * @property {string|null} subject
+ * @property {Array} [recipient_groups]
+ * @property {string} [scheduled_for]
+ * @property {string|null} [subject]
  */
 
 /**
  * @typedef {Object} EventBlastUpdateData
  * @property {string} [blast_id]
- * @property {boolean} [can_edit]
- * @property {boolean} [can_reschedule]
  * @property {string} [content_md]
- * @property {number} [email_open_count]
- * @property {string} [event_id]
- * @property {string} [id]
- * @property {number} [recipient_count]
  * @property {Array} [recipient_groups]
  * @property {string} [scheduled_for]
- * @property {Object} [sender]
- * @property {*} [sent_at]
- * @property {string} [status]
  * @property {string|null} [subject]
  */
 
@@ -654,10 +626,7 @@
 
 /**
  * @typedef {Object} EventCancelRequestCreateData
- * @property {string} cancellation_token
  * @property {string} event_id
- * @property {number} guest_count
- * @property {boolean} is_paid
  */
 
 /**
@@ -684,29 +653,19 @@
 
 /**
  * @typedef {Object} EventCouponCreateData
- * @property {number|null} cents_off
  * @property {string} code
- * @property {*} currency
  * @property {*} discount
  * @property {string} event_id
  * @property {string|null} [event_ticket_type_id]
- * @property {string} id
- * @property {number|null} percent_off
- * @property {number} remaining_count
- * @property {*} valid_end_at
- * @property {*} valid_start_at
+ * @property {number} [remaining_count]
+ * @property {*} [valid_end_at]
+ * @property {*} [valid_start_at]
  */
 
 /**
  * @typedef {Object} EventCouponUpdateData
- * @property {number|null} [cents_off]
  * @property {string} [code]
- * @property {*} [currency]
- * @property {*} [discount]
  * @property {string} [event_id]
- * @property {string|null} [event_ticket_type_id]
- * @property {string} [id]
- * @property {number|null} [percent_off]
  * @property {number} [remaining_count]
  * @property {*} [valid_end_at]
  * @property {*} [valid_start_at]
@@ -731,15 +690,12 @@
 /**
  * @typedef {Object} EventTagCreateData
  * @property {*} [color]
- * @property {string} id
  * @property {string} name
- * @property {string} tag_id
  */
 
 /**
  * @typedef {Object} EventTagUpdateData
  * @property {*} [color]
- * @property {string} [id]
  * @property {string} [name]
  * @property {string} [tag_id]
  */
@@ -762,9 +718,7 @@
 
 /**
  * @typedef {Object} EventTagAssignmentCreateData
- * @property {number} applied_count
  * @property {Array} event_ids
- * @property {number} skipped_count
  * @property {string} tag
  */
 
@@ -789,6 +743,7 @@
  * @property {Array} guests
  * @property {string} id
  * @property {*} invited_at
+ * @property {boolean} is_ticket_key_invalidated
  * @property {*} joined_at
  * @property {*} [message]
  * @property {string|null} phone_number
@@ -827,68 +782,22 @@
 
 /**
  * @typedef {Object} GuestCreateData
- * @property {string} approval_status
- * @property {*} attribution_params
- * @property {string} check_in_qr_code
- * @property {*} eth_address
+ * @property {string} [approval_status]
  * @property {string} event_id
- * @property {Array} event_ticket_orders
- * @property {Array} event_tickets
- * @property {string} guest_id
  * @property {Array} guests
- * @property {string} id
- * @property {*} invited_at
- * @property {*} joined_at
- * @property {*} [message]
- * @property {string|null} phone_number
- * @property {*} registered_at
- * @property {*} registration_answers
  * @property {boolean|null} [send_email]
- * @property {boolean} [should_refund]
- * @property {Array} skipped
- * @property {*} solana_address
- * @property {string} status
  * @property {*} [ticket]
  * @property {*} [tickets]
- * @property {string} user_email
- * @property {string|null} user_first_name
- * @property {string} user_id
- * @property {string|null} user_last_name
- * @property {string|null} user_name
- * @property {string|null} utm_source
  */
 
 /**
  * @typedef {Object} GuestUpdateData
- * @property {string} [approval_status]
- * @property {*} [attribution_params]
- * @property {string} [check_in_qr_code]
- * @property {*} [eth_address]
  * @property {string} [event_id]
- * @property {Array} [event_ticket_orders]
- * @property {Array} [event_tickets]
  * @property {string} [guest_id]
- * @property {Array} [guests]
- * @property {string} [id]
- * @property {*} [invited_at]
- * @property {*} [joined_at]
  * @property {*} [message]
- * @property {string|null} [phone_number]
- * @property {*} [registered_at]
- * @property {*} [registration_answers]
  * @property {boolean|null} [send_email]
  * @property {boolean} [should_refund]
- * @property {Array} [skipped]
- * @property {*} [solana_address]
  * @property {string} [status]
- * @property {*} [ticket]
- * @property {*} [tickets]
- * @property {string} [user_email]
- * @property {string|null} [user_first_name]
- * @property {string} [user_id]
- * @property {string|null} [user_last_name]
- * @property {string|null} [user_name]
- * @property {string|null} [utm_source]
  */
 
 /**
@@ -904,7 +813,6 @@
  * @property {string} event_id
  * @property {Array} guests
  * @property {*} [message]
- * @property {Array} skipped
  */
 
 /**
@@ -922,7 +830,6 @@
  * @typedef {Object} GuestTicketUpdateData
  * @property {string} [event_id]
  * @property {string} [guest_id]
- * @property {Array} [refunds]
  * @property {boolean|null} [send_email]
  * @property {boolean|null} [should_refund]
  * @property {Array} [ticket_ids_to_remove]
@@ -953,7 +860,6 @@
  * @property {string} [email]
  * @property {string} [event_id]
  * @property {boolean} [is_visible]
- * @property {string} [name]
  */
 
 /**
@@ -975,8 +881,6 @@
 /**
  * @typedef {Object} ImageUploadCreateData
  * @property {*} [content_type]
- * @property {string} file_url
- * @property {string} upload_url
  */
 
 /**
@@ -993,21 +897,13 @@
 /**
  * @typedef {Object} MemberCreateData
  * @property {string} email
- * @property {string} membership_id
  * @property {string} membership_tier_id
  * @property {Array} [registration_answers]
  * @property {boolean} [skip_payment]
- * @property {string} status
- * @property {string} user_id
  */
 
 /**
  * @typedef {Object} MemberUpdateData
- * @property {string} [email]
- * @property {string} [membership_id]
- * @property {string} [membership_tier_id]
- * @property {Array} [registration_answers]
- * @property {boolean} [skip_payment]
  * @property {string} [status]
  * @property {string} [user_id]
  */
@@ -1082,25 +978,19 @@
 
 /**
  * @typedef {Object} OrganizationCalendarCreateData
- * @property {string|null} avatar_url
- * @property {*} coordinate
- * @property {string|null} cover_image_url
- * @property {string|null} description
- * @property {string} id
- * @property {string|null} instagram_handle
- * @property {boolean} is_personal
- * @property {string} launch_status
- * @property {string|null} linkedin_handle
- * @property {*} location
+ * @property {string|null} [avatar_url]
+ * @property {string|null} [description]
+ * @property {string|null} [instagram_handle]
+ * @property {string} [launch_status]
+ * @property {string|null} [linkedin_handle]
+ * @property {*} [location]
  * @property {string} name
- * @property {string|null} slug
- * @property {string|null} social_image_url
- * @property {string|null} tiktok_handle
- * @property {*} tint_color
- * @property {string|null} twitter_handle
- * @property {string} url
- * @property {string|null} website
- * @property {string|null} youtube_handle
+ * @property {string|null} [slug]
+ * @property {string|null} [tiktok_handle]
+ * @property {*} [tint_color]
+ * @property {string|null} [twitter_handle]
+ * @property {string|null} [website]
+ * @property {string|null} [youtube_handle]
  */
 
 /**
@@ -1112,6 +1002,7 @@
  * @property {*} coordinate
  * @property {string} cover_url
  * @property {string} created_at
+ * @property {string|null} created_by_api_key_id
  * @property {*} display_price
  * @property {string} duration_interval
  * @property {string} end_at
@@ -1134,8 +1025,8 @@
  * @property {string} start_at
  * @property {string} timezone
  * @property {string} url
- * @property {string} user_api_id
- * @property {string} user_id
+ * @property {string|null} user_api_id
+ * @property {string|null} user_id
  * @property {string} visibility
  * @property {string} waitlist_status
  * @property {string|null} zoom_meeting_url
@@ -1186,9 +1077,11 @@
  * @property {boolean} [is_flexible]
  * @property {boolean} [is_hidden]
  * @property {number|null} [max_capacity]
+ * @property {number|null} [max_per_guest]
  * @property {*} [min_cents]
  * @property {string} name
  * @property {boolean} [require_approval]
+ * @property {*} [tint_color]
  * @property {string} type
  * @property {*} [valid_end_at]
  * @property {*} [valid_start_at]
@@ -1211,14 +1104,14 @@
  * @property {string|null} [currency]
  * @property {string} [description]
  * @property {string} event_id
- * @property {string} event_ticket_type_id
- * @property {string} id
  * @property {boolean} [is_flexible]
  * @property {boolean} [is_hidden]
  * @property {number|null} [max_capacity]
+ * @property {number|null} [max_per_guest]
  * @property {*} [min_cents]
  * @property {string} name
  * @property {boolean} [require_approval]
+ * @property {*} [tint_color]
  * @property {string} type
  * @property {*} [valid_end_at]
  * @property {*} [valid_start_at]
@@ -1229,15 +1122,15 @@
  * @property {*} [cents]
  * @property {string|null} [currency]
  * @property {string} [description]
- * @property {string} [event_id]
  * @property {string} [event_ticket_type_id]
- * @property {string} [id]
  * @property {boolean} [is_flexible]
  * @property {boolean} [is_hidden]
  * @property {number|null} [max_capacity]
+ * @property {number|null} [max_per_guest]
  * @property {*} [min_cents]
  * @property {string} [name]
  * @property {boolean} [require_approval]
+ * @property {*} [tint_color]
  * @property {string} [type]
  * @property {*} [valid_end_at]
  * @property {*} [valid_start_at]
@@ -1254,9 +1147,11 @@
  * @property {boolean} [is_flexible]
  * @property {boolean} [is_hidden]
  * @property {number|null} [max_capacity]
+ * @property {number|null} [max_per_guest]
  * @property {*} [min_cents]
  * @property {string} [name]
  * @property {boolean} [require_approval]
+ * @property {*} [tint_color]
  * @property {string} [type]
  * @property {*} [valid_end_at]
  * @property {*} [valid_start_at]
@@ -1305,22 +1200,15 @@
 
 /**
  * @typedef {Object} WebhookCreateData
- * @property {string} created_at
  * @property {Array} event_types
- * @property {string} id
- * @property {string} secret
- * @property {string} status
  * @property {string} url
  */
 
 /**
  * @typedef {Object} WebhookUpdateData
- * @property {string} [created_at]
  * @property {Array} [event_types]
  * @property {string} [id]
- * @property {string} [secret]
  * @property {string} [status]
- * @property {string} [url]
  */
 
 /**

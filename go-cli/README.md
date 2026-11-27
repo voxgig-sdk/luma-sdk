@@ -3,8 +3,8 @@
 boru-driven command-line client **and** interactive REPL for the Luma
 SDK. Each command line is parsed as a single [boru](https://github.com/boru-lang/boru)
 expression and evaluated against the live API; run it with no arguments to drop
-into a REPL. Built on `github.com/boru-lang/boru/eng/go` and the sibling Go SDK
-at `../go`.
+into a REPL. Built on `github.com/boru-lang/boru/eng/go` and
+the sibling Go SDK at `../go`.
 
 ## Examples
 
@@ -16,20 +16,18 @@ make build
 ./luma-cli --help
 
 # 3. Provide credentials once, via the environment
-export LUMA_APIKEY=sk_live_xxx
+export LUMA_APIKEY=apikey_xxx
 
 # 4. Each command line is ONE boru expression, run against the API:
-./luma-cli load 1 calendar            # {id:1} shorthand
-./luma-cli load '{id:1}' calendar       # explicit match map
-./luma-cli update '{name:"x"}' calendar
+./luma-cli load '{id:"example_id"}' api_key
 ./luma-cli list calendar_admin
 
 # 5. Override the API base URL for a single call
-LUMA_BASE=https://api.example.com ./luma-cli load 1 calendar
+LUMA_BASE=https://api.example.com ./luma-cli load '{id:"example_id"}' api_key
 
 # 6. No arguments -> interactive REPL
 ./luma-cli
-luma> load 1 calendar
+luma> load {id:"example_id"} api_key
 luma> /quit
 ```
 
@@ -48,14 +46,14 @@ luma> /quit
 2. **Set your API key** (read from the environment):
 
    ```sh
-   export LUMA_APIKEY=sk_live_xxx
+   export LUMA_APIKEY=apikey_xxx
    ```
 
 3. **Run a query.** Evaluate an boru expression against the API (or run with no
    arguments to open the REPL):
 
    ```sh
-   ./dist/*/luma-cli load 1 calendar
+   ./dist/*/luma-cli load '{id:"example_id"}' api_key
    ```
 
 4. **Go interactive.** Run the binary with no arguments to open the REPL, then
@@ -68,30 +66,19 @@ That is the whole loop: *build → set key → evaluate boru expressions*.
 ### Load a single record
 
 ```sh
-./luma-cli load 1 calendar          # scalar shorthand for {id:1}
-./luma-cli load '{id:1}' calendar     # explicit match map
+./luma-cli load '{id:"example_id"}' api_key
 ```
 
-The query is either a **scalar** (`1`, treated as `{id:1}`) or a **match map**
-(`{id:1}`, `{slug:"acme"}`). Quote the map so your shell passes it through intact.
-
-### Update a record
-
-```sh
-./luma-cli update '{id:1,name:"new"}' calendar
-```
-
-The match map carries both the selector and the new field values; the updated
-record is printed back.
+The query is a **match map** naming the record (`{id:"example_id"}`). Quote the map so your shell passes it through intact.
 
 ### Authenticate and choose an environment
 
 Configuration is read from the environment — nothing is written to disk:
 
 ```sh
-export LUMA_APIKEY=sk_live_xxx            # API key
+export LUMA_APIKEY=apikey_xxx             # API key
 export LUMA_BASE=https://api.example.com  # optional: override the API base URL
-./luma-cli load 1 calendar
+./luma-cli load '{id:"example_id"}' api_key
 ```
 
 Both are injectable by a secrets vault, so the key never has to be typed inline.
@@ -103,7 +90,7 @@ evaluated as its own boru expression:
 
 ```text
 $ ./luma-cli
-luma> load 1 calendar
+luma> load {id:"example_id"} api_key
 luma> /help
 luma> /quit
 ```
@@ -117,8 +104,8 @@ make build-all   # linux/darwin/windows x amd64/arm64, under dist/<os>-<arch>/
 
 ### Discover the available entities
 
-`/help` in the REPL prints the full entity list, or see [Entities](#entities)
-below — this SDK exposes 34 entities.
+`/help` in the REPL lists the entities a word runs on, as [Entities](#entities)
+below does — this SDK exposes 35 entities.
 
 ## Reference
 
@@ -132,9 +119,9 @@ The CLI registers these boru words, each bound to the SDK:
 | `load`   | `load <entity>` · `load <query> <entity>`     | A single record                |
 | `update` | `update <query> <entity>`                     | Update a record, return it     |
 
-- `<entity>` is a bareword, auto-quoted as an boru atom (e.g. `calendar`).
-- `<query>` is either a **Map** (`{id:1}`) or a **Scalar** (`1`, treated as
-  `{id:1}`). A scalar is always wrapped as `{id:<value>}`.
+- `<entity>` is a bareword, auto-quoted as an boru atom (e.g. `api_key`).
+- `<query>` is either a **Map** naming the record, or a **Scalar**, which is
+  always wrapped as `{id:<value>}`.
 
 ### Environment variables
 
@@ -173,9 +160,37 @@ Meta-commands use the `/` prefix (everything else on a line is evaluated as boru
 
 ### Entities
 
-The 34 entities this SDK exposes (any is valid as `<entity>`):
+The entities a word runs on, each with its words:
 
-calendar calendar_admin calendar_coupon calendar_event calendar_event_approval calendar_event_rejection contact contact_block contact_restore contact_tag contact_tag_assignment cover_image entity_lookup event event_blast event_cancel_request event_coupon event_tag event_tag_assignment guest guest_invite guest_ticket host image_upload member membership_tier organization_admin organization_calendar organization_event organization_event_transfer place ticket_type user webhook
+| Entity | Words |
+|--------|-------|
+| `api_key` | `load` |
+| `calendar` | `load`, `update` |
+| `calendar_admin` | `list` |
+| `calendar_coupon` | `list`, `update` |
+| `calendar_event` | `list`, `load` |
+| `contact` | `list` |
+| `contact_tag` | `list`, `update` |
+| `cover_image` | `list` |
+| `entity_lookup` | `load` |
+| `event` | `load`, `update` |
+| `event_blast` | `list`, `load`, `update` |
+| `event_coupon` | `list`, `update` |
+| `event_tag` | `list`, `update` |
+| `guest` | `list`, `load`, `update` |
+| `guest_ticket` | `update` |
+| `host` | `update` |
+| `member` | `update` |
+| `membership_tier` | `list` |
+| `organization_admin` | `list` |
+| `organization_calendar` | `list` |
+| `organization_event` | `list` |
+| `place` | `list` |
+| `ticket_type` | `list`, `load`, `update` |
+| `user` | `load` |
+| `webhook` | `list`, `load`, `update` |
+
+The SDK's other entities, `calendar_event_approval`, `calendar_event_rejection`, `contact_block`, `contact_restore`, `contact_tag_assignment`, `event_cancel_request`, `event_tag_assignment`, `guest_invite`, `image_upload` and `organization_event_transfer`, have no list, load or update.
 
 ## Explanation
 

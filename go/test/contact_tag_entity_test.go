@@ -45,7 +45,7 @@ func TestContactTagEntity(t *testing.T) {
 		}
 	})
 
-	// Feature #4: the entity Stream(action, ...) method runs the op pipeline and
+	// The entity Stream(action, ...) method runs the op pipeline and
 	// returns a channel over result items. With the streaming feature active it
 	// yields the feature's incremental output; otherwise it falls back to the
 	// materialised list so Stream always yields.
@@ -200,8 +200,49 @@ func TestContactTagEntity(t *testing.T) {
 				return
 			}
 		}
+		if setup.live && os.Getenv("VOXGIG_GETONLY_GUARD") == "TRUE" {
+			t.Log("LIVE STEP {\"id\":\"contact_tag.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/contact-tags/create\"}")
+			t.Log("LIVE STEP {\"id\":\"contact_tag.update.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/contact-tags/update\"}")
+			t.Log("LIVE STEP {\"id\":\"contact_tag.remove.3\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/contact-tags/delete\"}")
+			t.Log("LIVE STEP {\"id\":\"contact_tag.list.4\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: checks a removal this run does not make\"}")
 		client := setup.client
+		_ = client
 
+		// Bootstrap entity data from existing test data (no create step in flow).
+		contactTagRef01DataRaw := vs.Items(core.ToMapAny(vs.GetPath(setup.data, "existing.contact_tag")))
+		var contactTagRef01Data map[string]any
+		if len(contactTagRef01DataRaw) > 0 {
+			contactTagRef01Data = core.ToMapAny(contactTagRef01DataRaw[0][1])
+		}
+		// Discard guards against Go's unused-var check when the flow's steps
+		// happen not to consume the bootstrap data (e.g. list-only flows).
+		_ = contactTagRef01Data
+
+		if setup.live {
+			livePace()
+		}
+		// LIST
+		contactTagRef01Ent := client.ContactTag(nil)
+		contactTagRef01Match := map[string]any{}
+
+		contactTagRef01ListResult, err := contactTagRef01Ent.List(contactTagRef01Match, nil)
+		if err != nil {
+			t.Fatalf("list failed: %v", err)
+		}
+		_, contactTagRef01ListOk := contactTagRef01ListResult.([]any)
+		if !contactTagRef01ListOk {
+			t.Fatalf("expected list result to be an array, got %T", contactTagRef01ListResult)
+		}
+
+		return
+		}
+
+		client := setup.client
+		_ = client
+
+		if setup.live {
+			livePace()
+		}
 		// CREATE
 		contactTagRef01Ent := client.ContactTag(nil)
 		contactTagRef01Data := core.ToMapAny(vs.GetProp(
@@ -219,6 +260,9 @@ func TestContactTagEntity(t *testing.T) {
 			t.Fatal("expected created entity to have an id")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// LIST
 		contactTagRef01Match := map[string]any{}
 
@@ -236,6 +280,9 @@ func TestContactTagEntity(t *testing.T) {
 			t.Fatal("expected to find created entity in list")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// UPDATE
 		contactTagRef01DataUp0Up := map[string]any{
 			"id": contactTagRef01Data["id"],
@@ -253,13 +300,16 @@ func TestContactTagEntity(t *testing.T) {
 		if contactTagRef01ResdataUp0 == nil {
 			t.Fatal("expected update result to be a map")
 		}
-		if contactTagRef01ResdataUp0["id"] != contactTagRef01DataUp0Up["id"] {
+		if !liveSameId(contactTagRef01ResdataUp0["id"], contactTagRef01DataUp0Up["id"]) {
 			t.Fatal("expected update result id to match")
 		}
 		if contactTagRef01ResdataUp0[contactTagRef01MarkdefUp0Name] != contactTagRef01MarkdefUp0Value {
 			t.Fatalf("expected %s to be updated, got %v", contactTagRef01MarkdefUp0Name, contactTagRef01ResdataUp0[contactTagRef01MarkdefUp0Name])
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// REMOVE
 		contactTagRef01MatchRm0 := map[string]any{
 			"id": contactTagRef01Data["id"],
@@ -269,6 +319,9 @@ func TestContactTagEntity(t *testing.T) {
 			t.Fatalf("remove failed: %v", err)
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// LIST
 		contactTagRef01MatchRt0 := map[string]any{}
 
@@ -359,7 +412,7 @@ func contact_tagBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

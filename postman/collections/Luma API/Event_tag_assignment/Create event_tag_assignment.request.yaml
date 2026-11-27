@@ -1,0 +1,31 @@
+$kind: http-request
+id: b989a3ef-5107-5999-8320-e4fcecdc4365
+description: |-
+  The `create` operation of **event_tag_assignment**.
+
+  SDK: `client.EventTagAssignment().create({ event_ids: [], tag: "example" })`
+url: "{{base}}/v1/calendars/event-tags/apply"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "tag": "example",
+      "event_ids": [
+        "example"
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = body
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id")) pm.collectionVariables.set("event_tag_assignment_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 1000

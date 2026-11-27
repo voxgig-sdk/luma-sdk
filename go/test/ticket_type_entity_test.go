@@ -45,7 +45,7 @@ func TestTicketTypeEntity(t *testing.T) {
 		}
 	})
 
-	// Feature #4: the entity Stream(action, ...) method runs the op pipeline and
+	// The entity Stream(action, ...) method runs the op pipeline and
 	// returns a channel over result items. With the streaming feature active it
 	// yields the feature's incremental output; otherwise it falls back to the
 	// materialised list so Stream always yields.
@@ -200,8 +200,79 @@ func TestTicketTypeEntity(t *testing.T) {
 				return
 			}
 		}
+		if setup.live && os.Getenv("VOXGIG_GETONLY_GUARD") == "TRUE" {
+			t.Log("LIVE STEP {\"id\":\"ticket_type.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/ticket-types/create\"}")
+			t.Log("LIVE STEP {\"id\":\"ticket_type.update.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/ticket-types/update\"}")
+			t.Log("LIVE STEP {\"id\":\"ticket_type.remove.4\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/ticket-types/delete\"}")
+			t.Log("LIVE STEP {\"id\":\"ticket_type.list.5\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: checks a removal this run does not make\"}")
 		client := setup.client
+		_ = client
+		if setup.live {
+			var _liveId any
+			if !setup.syntheticOnly {
+				_liveId = setup.idmap["ticket_type01"]
+			}
+			livePace()
+			liveExisting(t, ticket_typeEntityLiveStrict, setup.data, "ticket_type", "id", _liveId,
+				func() (any, error) {
+					return client.TicketType(nil).List(map[string]any{}, nil)
+				})
+		}
 
+		// Bootstrap entity data from existing test data (no create step in flow).
+		ticketTypeRef01DataRaw := vs.Items(core.ToMapAny(vs.GetPath(setup.data, "existing.ticket_type")))
+		var ticketTypeRef01Data map[string]any
+		if len(ticketTypeRef01DataRaw) > 0 {
+			ticketTypeRef01Data = core.ToMapAny(ticketTypeRef01DataRaw[0][1])
+		}
+		// Discard guards against Go's unused-var check when the flow's steps
+		// happen not to consume the bootstrap data (e.g. list-only flows).
+		_ = ticketTypeRef01Data
+
+		if setup.live {
+			livePace()
+		}
+		// LIST
+		ticketTypeRef01Ent := client.TicketType(nil)
+		ticketTypeRef01Match := map[string]any{}
+
+		ticketTypeRef01ListResult, err := ticketTypeRef01Ent.List(ticketTypeRef01Match, nil)
+		if err != nil {
+			t.Fatalf("list failed: %v", err)
+		}
+		_, ticketTypeRef01ListOk := ticketTypeRef01ListResult.([]any)
+		if !ticketTypeRef01ListOk {
+			t.Fatalf("expected list result to be an array, got %T", ticketTypeRef01ListResult)
+		}
+
+		if setup.live {
+			livePace()
+		}
+		// LOAD
+		ticketTypeRef01MatchDt0 := map[string]any{
+			"id": ticketTypeRef01Data["id"],
+		}
+		ticketTypeRef01DataDt0Loaded, err := ticketTypeRef01Ent.Load(ticketTypeRef01MatchDt0, nil)
+		if err != nil {
+			t.Fatalf("load failed: %v", err)
+		}
+		ticketTypeRef01DataDt0LoadResult := core.ToMapAny(entityData(ticketTypeRef01DataDt0Loaded))
+		if ticketTypeRef01DataDt0LoadResult == nil {
+			t.Fatal("expected load result to be a map")
+		}
+		if !liveSameId(ticketTypeRef01DataDt0LoadResult["id"], ticketTypeRef01Data["id"]) {
+			t.Fatal("expected load result id to match")
+		}
+
+		return
+		}
+
+		client := setup.client
+		_ = client
+
+		if setup.live {
+			livePace()
+		}
 		// CREATE
 		ticketTypeRef01Ent := client.TicketType(nil)
 		ticketTypeRef01Data := core.ToMapAny(vs.GetProp(
@@ -219,6 +290,9 @@ func TestTicketTypeEntity(t *testing.T) {
 			t.Fatal("expected created entity to have an id")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// LIST
 		ticketTypeRef01Match := map[string]any{}
 
@@ -236,12 +310,15 @@ func TestTicketTypeEntity(t *testing.T) {
 			t.Fatal("expected to find created entity in list")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// UPDATE
 		ticketTypeRef01DataUp0Up := map[string]any{
 			"id": ticketTypeRef01Data["id"],
 		}
 
-		ticketTypeRef01MarkdefUp0Name := "description"
+		ticketTypeRef01MarkdefUp0Name := "currency"
 		ticketTypeRef01MarkdefUp0Value := fmt.Sprintf("Mark01-ticket_type_ref01_%d", setup.now)
 		ticketTypeRef01DataUp0Up[ticketTypeRef01MarkdefUp0Name] = ticketTypeRef01MarkdefUp0Value
 
@@ -253,13 +330,16 @@ func TestTicketTypeEntity(t *testing.T) {
 		if ticketTypeRef01ResdataUp0 == nil {
 			t.Fatal("expected update result to be a map")
 		}
-		if ticketTypeRef01ResdataUp0["id"] != ticketTypeRef01DataUp0Up["id"] {
+		if !liveSameId(ticketTypeRef01ResdataUp0["id"], ticketTypeRef01DataUp0Up["id"]) {
 			t.Fatal("expected update result id to match")
 		}
 		if ticketTypeRef01ResdataUp0[ticketTypeRef01MarkdefUp0Name] != ticketTypeRef01MarkdefUp0Value {
 			t.Fatalf("expected %s to be updated, got %v", ticketTypeRef01MarkdefUp0Name, ticketTypeRef01ResdataUp0[ticketTypeRef01MarkdefUp0Name])
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// LOAD
 		ticketTypeRef01MatchDt0 := map[string]any{
 			"id": ticketTypeRef01Data["id"],
@@ -272,10 +352,13 @@ func TestTicketTypeEntity(t *testing.T) {
 		if ticketTypeRef01DataDt0LoadResult == nil {
 			t.Fatal("expected load result to be a map")
 		}
-		if ticketTypeRef01DataDt0LoadResult["id"] != ticketTypeRef01Data["id"] {
+		if !liveSameId(ticketTypeRef01DataDt0LoadResult["id"], ticketTypeRef01Data["id"]) {
 			t.Fatal("expected load result id to match")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// REMOVE
 		ticketTypeRef01MatchRm0 := map[string]any{
 			"id": ticketTypeRef01Data["id"],
@@ -285,6 +368,9 @@ func TestTicketTypeEntity(t *testing.T) {
 			t.Fatalf("remove failed: %v", err)
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// LIST
 		ticketTypeRef01MatchRt0 := map[string]any{}
 
@@ -375,7 +461,7 @@ func ticket_typeBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

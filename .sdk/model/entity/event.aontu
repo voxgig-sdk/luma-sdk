@@ -31,7 +31,7 @@ main: kit: entity: event: {
       h: "Create Meeting"
       n: "create_meeting"
       r: false
-      sh: "Create a new Zoom meeting or Google Meet with the Zoom or Google account the user has connected to Luma, and use its join link as the event's `meeting_url`."
+      sh: "Create a new Zoom meeting or Google Meet with a connected Zoom or Google account and use its join link as the event's `meeting_url`."
       t: "`$STRING`"
     }
     declined_email_md: {
@@ -66,7 +66,7 @@ main: kit: entity: event: {
     feedback_email: {
       h: "Feedback Email"
       n: "feedback_email"
-      r: true
+      r: false
       sh: "Settings for the post-event feedback email sent to guests."
       t: "`$OBJECT`"
     }
@@ -114,6 +114,14 @@ main: kit: entity: event: {
           "`$NULL`"
         ]
       ]
+    }
+    meeting_owner_email: {
+      fo: "email"
+      h: "Meeting Owner Email"
+      n: "meeting_owner_email"
+      r: false
+      sh: "Whose connected Zoom or Google account creates the meeting for `create_meeting`."
+      t: "`$STRING`"
     }
     meeting_url: {
       h: "Meeting Url"
@@ -307,6 +315,7 @@ main: kit: entity: event: {
             "geo_address_json"
             "location_visibility"
             "max_capacity"
+            "meeting_owner_email"
             "meeting_url"
             "name"
             "name_requirement"
@@ -366,10 +375,12 @@ main: kit: entity: event: {
           g: {
             query: [
               {
+                explode: true
                 k: "query"
                 n: "event_id"
                 or: "event_id"
                 r: true
+                style: "form"
                 t: "`$STRING`"
               }
             ]
@@ -459,6 +470,7 @@ main: kit: entity: event: {
             "geo_address_json"
             "location_visibility"
             "max_capacity"
+            "meeting_owner_email"
             "meeting_url"
             "name"
             "name_requirement"

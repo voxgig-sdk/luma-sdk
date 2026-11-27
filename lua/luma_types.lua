@@ -6,12 +6,33 @@
 -- @voxgig/apidef VALID_CANON). Annotations only — no runtime effect. Do not
 -- edit by hand.
 
+---@class ApiKey
+---@field acting_user any
+---@field calendar any
+---@field created_at string
+---@field id string
+---@field last_used_at any
+---@field masked_key string
+---@field name string|nil
+---@field scope any
+
+---@class ApiKeyLoadMatch
+---@field acting_user? any
+---@field calendar? any
+---@field created_at? string
+---@field id string
+---@field last_used_at? any
+---@field masked_key? string
+---@field name? string|nil
+---@field scope? any
+
 ---@class Calendar
 ---@field avatar_url string|nil
 ---@field calendar_id string
 ---@field coordinate any
 ---@field cover_image_url string|nil
 ---@field description string|nil
+---@field event_defaults table
 ---@field id string
 ---@field instagram_handle string|nil
 ---@field is_personal boolean
@@ -34,6 +55,7 @@
 ---@field coordinate? any
 ---@field cover_image_url? string|nil
 ---@field description? string|nil
+---@field event_defaults? table
 ---@field id string
 ---@field instagram_handle? string|nil
 ---@field is_personal? boolean
@@ -53,22 +75,17 @@
 ---@class CalendarUpdateData
 ---@field avatar_url? string|nil
 ---@field calendar_id? string
----@field coordinate? any
----@field cover_image_url? string|nil
 ---@field description? string|nil
----@field id? string
+---@field event_defaults? table
 ---@field instagram_handle? string|nil
----@field is_personal? boolean
 ---@field launch_status? string
 ---@field linkedin_handle? string|nil
 ---@field location? any
 ---@field name? string
 ---@field slug? string|nil
----@field social_image_url? string|nil
 ---@field tiktok_handle? string|nil
 ---@field tint_color? any
 ---@field twitter_handle? string|nil
----@field url? string
 ---@field website? string|nil
 ---@field youtube_handle? string|nil
 
@@ -93,14 +110,7 @@
 ---@field name? string|nil
 
 ---@class CalendarAdminCreateData
----@field avatar_url string
----@field email string
 ---@field emails table
----@field entries table
----@field first_name string|nil
----@field id string
----@field last_name string|nil
----@field name string|nil
 
 ---@class CalendarCoupon
 ---@field cents_off number|nil
@@ -119,25 +129,14 @@
 ---@field pagination_limit? number
 
 ---@class CalendarCouponCreateData
----@field cents_off number|nil
 ---@field code string
----@field currency any
 ---@field discount any
----@field event_ticket_type_id? string|nil
----@field id string
----@field percent_off number|nil
----@field remaining_count number
----@field valid_end_at any
----@field valid_start_at any
+---@field remaining_count? number
+---@field valid_end_at? any
+---@field valid_start_at? any
 
 ---@class CalendarCouponUpdateData
----@field cents_off? number|nil
 ---@field code? string
----@field currency? any
----@field discount? any
----@field event_ticket_type_id? string|nil
----@field id? string
----@field percent_off? number|nil
 ---@field remaining_count? number
 ---@field valid_end_at? any
 ---@field valid_start_at? any
@@ -166,10 +165,17 @@
 ---@field status? string
 
 ---@class CalendarEventCreateData
----@field id string
----@field status string
----@field submitted_by any
----@field tags table
+---@field duration_interval? any
+---@field event_api_id? any
+---@field event_id? any
+---@field geo_address_json? any
+---@field host? any
+---@field name? any
+---@field platform? any
+---@field start_at? any
+---@field submission_mode? any
+---@field timezone? any
+---@field url? any
 
 ---@class CalendarEventApproval
 ---@field calendar_event_id string
@@ -214,20 +220,8 @@
 ---@field tag? any
 
 ---@class ContactCreateData
----@field avatar_url string
 ---@field contacts table
----@field created_at string
----@field email string
----@field event_approved_count number
----@field event_checked_in_count number
----@field first_name string|nil
----@field id string
----@field last_name string|nil
----@field membership any
----@field name string|nil
----@field revenue_usd_cents number
 ---@field tags? any
----@field user_id string
 
 ---@class ContactRemoveMatch
 ---@field avatar_url? string
@@ -275,13 +269,10 @@
 
 ---@class ContactTagCreateData
 ---@field color? any
----@field id string
 ---@field name string
----@field tag_id string
 
 ---@class ContactTagUpdateData
 ---@field color? any
----@field id? string
 ---@field name? string
 ---@field tag_id? string
 
@@ -299,9 +290,7 @@
 ---@field user_ids? table
 
 ---@class ContactTagAssignmentCreateData
----@field applied_count number
 ---@field emails? table
----@field skipped_count number
 ---@field tag string
 ---@field user_ids? table
 
@@ -338,12 +327,13 @@
 ---@field description_md? string
 ---@field end_at? string
 ---@field event_id string
----@field feedback_email table
+---@field feedback_email? table
 ---@field font? any
 ---@field geo_address_json? any
 ---@field id string
 ---@field location_visibility? string
 ---@field max_capacity? number|nil
+---@field meeting_owner_email? string
 ---@field meeting_url? string
 ---@field name string
 ---@field name_requirement? string
@@ -376,13 +366,12 @@
 ---@field declined_email_md? string
 ---@field description_md? string
 ---@field end_at? string
----@field event_id string
----@field feedback_email table
+---@field feedback_email? table
 ---@field font? any
 ---@field geo_address_json? any
----@field id string
 ---@field location_visibility? string
 ---@field max_capacity? number|nil
+---@field meeting_owner_email? string
 ---@field meeting_url? string
 ---@field name string
 ---@field name_requirement? string
@@ -394,9 +383,6 @@
 ---@field show_guest_list? boolean
 ---@field slug? string
 ---@field start_at string
----@field suppress_email? boolean
----@field suppress_notifications? boolean
----@field tax_config? any
 ---@field theme? string
 ---@field ticket_types? table
 ---@field timezone string
@@ -416,9 +402,9 @@
 ---@field feedback_email? table
 ---@field font? any
 ---@field geo_address_json? any
----@field id? string
 ---@field location_visibility? string
 ---@field max_capacity? number|nil
+---@field meeting_owner_email? string
 ---@field meeting_url? string
 ---@field name? string
 ---@field name_requirement? string
@@ -434,7 +420,6 @@
 ---@field suppress_notifications? boolean
 ---@field tax_config? any
 ---@field theme? string
----@field ticket_types? table
 ---@field timezone? string
 ---@field tint_color? string
 ---@field visibility? string
@@ -455,6 +440,7 @@
 ---@field id string
 ---@field location_visibility? string
 ---@field max_capacity? number|nil
+---@field meeting_owner_email? string
 ---@field meeting_url? string
 ---@field name? string
 ---@field name_requirement? string
@@ -499,35 +485,17 @@
 ---@field event_id string
 
 ---@class EventBlastCreateData
----@field blast_id string
----@field can_edit boolean
----@field can_reschedule boolean
 ---@field content_md string
----@field email_open_count number
 ---@field event_id string
----@field id string
----@field recipient_count number
----@field recipient_groups table
----@field scheduled_for string
----@field sender table
----@field sent_at any
----@field status string
----@field subject string|nil
+---@field recipient_groups? table
+---@field scheduled_for? string
+---@field subject? string|nil
 
 ---@class EventBlastUpdateData
 ---@field blast_id? string
----@field can_edit? boolean
----@field can_reschedule? boolean
 ---@field content_md? string
----@field email_open_count? number
----@field event_id? string
----@field id? string
----@field recipient_count? number
 ---@field recipient_groups? table
 ---@field scheduled_for? string
----@field sender? table
----@field sent_at? any
----@field status? string
 ---@field subject? string|nil
 
 ---@class EventBlastRemoveMatch
@@ -553,10 +521,7 @@
 ---@field is_paid boolean
 
 ---@class EventCancelRequestCreateData
----@field cancellation_token string
 ---@field event_id string
----@field guest_count number
----@field is_paid boolean
 
 ---@class EventCoupon
 ---@field cents_off number|nil
@@ -577,27 +542,17 @@
 ---@field pagination_limit? number
 
 ---@class EventCouponCreateData
----@field cents_off number|nil
 ---@field code string
----@field currency any
 ---@field discount any
 ---@field event_id string
 ---@field event_ticket_type_id? string|nil
----@field id string
----@field percent_off number|nil
----@field remaining_count number
----@field valid_end_at any
----@field valid_start_at any
+---@field remaining_count? number
+---@field valid_end_at? any
+---@field valid_start_at? any
 
 ---@class EventCouponUpdateData
----@field cents_off? number|nil
 ---@field code? string
----@field currency? any
----@field discount? any
 ---@field event_id? string
----@field event_ticket_type_id? string|nil
----@field id? string
----@field percent_off? number|nil
 ---@field remaining_count? number
 ---@field valid_end_at? any
 ---@field valid_start_at? any
@@ -616,13 +571,10 @@
 
 ---@class EventTagCreateData
 ---@field color? any
----@field id string
 ---@field name string
----@field tag_id string
 
 ---@class EventTagUpdateData
 ---@field color? any
----@field id? string
 ---@field name? string
 ---@field tag_id? string
 
@@ -639,9 +591,7 @@
 ---@field tag string
 
 ---@class EventTagAssignmentCreateData
----@field applied_count number
 ---@field event_ids table
----@field skipped_count number
 ---@field tag string
 
 ---@class EventTagAssignmentRemoveMatch
@@ -662,6 +612,7 @@
 ---@field guests table
 ---@field id string
 ---@field invited_at any
+---@field is_ticket_key_invalidated boolean
 ---@field joined_at any
 ---@field message? any
 ---@field phone_number string|nil
@@ -694,66 +645,20 @@
 ---@field sort_direction? string
 
 ---@class GuestCreateData
----@field approval_status string
----@field attribution_params any
----@field check_in_qr_code string
----@field eth_address any
+---@field approval_status? string
 ---@field event_id string
----@field event_ticket_orders table
----@field event_tickets table
----@field guest_id string
 ---@field guests table
----@field id string
----@field invited_at any
----@field joined_at any
----@field message? any
----@field phone_number string|nil
----@field registered_at any
----@field registration_answers any
 ---@field send_email? boolean|nil
----@field should_refund? boolean
----@field skipped table
----@field solana_address any
----@field status string
 ---@field ticket? any
 ---@field tickets? any
----@field user_email string
----@field user_first_name string|nil
----@field user_id string
----@field user_last_name string|nil
----@field user_name string|nil
----@field utm_source string|nil
 
 ---@class GuestUpdateData
----@field approval_status? string
----@field attribution_params? any
----@field check_in_qr_code? string
----@field eth_address? any
 ---@field event_id? string
----@field event_ticket_orders? table
----@field event_tickets? table
 ---@field guest_id? string
----@field guests? table
----@field id? string
----@field invited_at? any
----@field joined_at? any
 ---@field message? any
----@field phone_number? string|nil
----@field registered_at? any
----@field registration_answers? any
 ---@field send_email? boolean|nil
 ---@field should_refund? boolean
----@field skipped? table
----@field solana_address? any
 ---@field status? string
----@field ticket? any
----@field tickets? any
----@field user_email? string
----@field user_first_name? string|nil
----@field user_id? string
----@field user_last_name? string|nil
----@field user_name? string|nil
----@field utm_source? string|nil
 
 ---@class GuestInvite
 ---@field event_id string
@@ -765,7 +670,6 @@
 ---@field event_id string
 ---@field guests table
 ---@field message? any
----@field skipped table
 
 ---@class GuestTicket
 ---@field event_id string
@@ -779,7 +683,6 @@
 ---@class GuestTicketUpdateData
 ---@field event_id? string
 ---@field guest_id? string
----@field refunds? table
 ---@field send_email? boolean|nil
 ---@field should_refund? boolean|nil
 ---@field ticket_ids_to_remove? table
@@ -804,7 +707,6 @@
 ---@field email? string
 ---@field event_id? string
 ---@field is_visible? boolean
----@field name? string
 
 ---@class HostRemoveMatch
 ---@field access_level? any
@@ -820,8 +722,6 @@
 
 ---@class ImageUploadCreateData
 ---@field content_type? any
----@field file_url string
----@field upload_url string
 
 ---@class Member
 ---@field email string
@@ -834,19 +734,11 @@
 
 ---@class MemberCreateData
 ---@field email string
----@field membership_id string
 ---@field membership_tier_id string
 ---@field registration_answers? table
 ---@field skip_payment? boolean
----@field status string
----@field user_id string
 
 ---@class MemberUpdateData
----@field email? string
----@field membership_id? string
----@field membership_tier_id? string
----@field registration_answers? table
----@field skip_payment? boolean
 ---@field status? string
 ---@field user_id? string
 
@@ -907,25 +799,19 @@
 ---@field pagination_limit? number
 
 ---@class OrganizationCalendarCreateData
----@field avatar_url string|nil
----@field coordinate any
----@field cover_image_url string|nil
----@field description string|nil
----@field id string
----@field instagram_handle string|nil
----@field is_personal boolean
----@field launch_status string
----@field linkedin_handle string|nil
----@field location any
+---@field avatar_url? string|nil
+---@field description? string|nil
+---@field instagram_handle? string|nil
+---@field launch_status? string
+---@field linkedin_handle? string|nil
+---@field location? any
 ---@field name string
----@field slug string|nil
----@field social_image_url string|nil
----@field tiktok_handle string|nil
----@field tint_color any
----@field twitter_handle string|nil
----@field url string
----@field website string|nil
----@field youtube_handle string|nil
+---@field slug? string|nil
+---@field tiktok_handle? string|nil
+---@field tint_color? any
+---@field twitter_handle? string|nil
+---@field website? string|nil
+---@field youtube_handle? string|nil
 
 ---@class OrganizationEvent
 ---@field api_id string
@@ -935,6 +821,7 @@
 ---@field coordinate any
 ---@field cover_url string
 ---@field created_at string
+---@field created_by_api_key_id string|nil
 ---@field display_price any
 ---@field duration_interval string
 ---@field end_at string
@@ -957,8 +844,8 @@
 ---@field start_at string
 ---@field timezone string
 ---@field url string
----@field user_api_id string
----@field user_id string
+---@field user_api_id string|nil
+---@field user_id string|nil
 ---@field visibility string
 ---@field waitlist_status string
 ---@field zoom_meeting_url string|nil
@@ -997,9 +884,11 @@
 ---@field is_flexible? boolean
 ---@field is_hidden? boolean
 ---@field max_capacity? number|nil
+---@field max_per_guest? number|nil
 ---@field min_cents? any
 ---@field name string
 ---@field require_approval? boolean
+---@field tint_color? any
 ---@field type string
 ---@field valid_end_at? any
 ---@field valid_start_at? any
@@ -1016,14 +905,14 @@
 ---@field currency? string|nil
 ---@field description? string
 ---@field event_id string
----@field event_ticket_type_id string
----@field id string
 ---@field is_flexible? boolean
 ---@field is_hidden? boolean
 ---@field max_capacity? number|nil
+---@field max_per_guest? number|nil
 ---@field min_cents? any
 ---@field name string
 ---@field require_approval? boolean
+---@field tint_color? any
 ---@field type string
 ---@field valid_end_at? any
 ---@field valid_start_at? any
@@ -1032,15 +921,15 @@
 ---@field cents? any
 ---@field currency? string|nil
 ---@field description? string
----@field event_id? string
 ---@field event_ticket_type_id? string
----@field id? string
 ---@field is_flexible? boolean
 ---@field is_hidden? boolean
 ---@field max_capacity? number|nil
+---@field max_per_guest? number|nil
 ---@field min_cents? any
 ---@field name? string
 ---@field require_approval? boolean
+---@field tint_color? any
 ---@field type? string
 ---@field valid_end_at? any
 ---@field valid_start_at? any
@@ -1055,9 +944,11 @@
 ---@field is_flexible? boolean
 ---@field is_hidden? boolean
 ---@field max_capacity? number|nil
+---@field max_per_guest? number|nil
 ---@field min_cents? any
 ---@field name? string
 ---@field require_approval? boolean
+---@field tint_color? any
 ---@field type? string
 ---@field valid_end_at? any
 ---@field valid_start_at? any
@@ -1094,20 +985,13 @@
 ---@field pagination_limit? number
 
 ---@class WebhookCreateData
----@field created_at string
 ---@field event_types table
----@field id string
----@field secret string
----@field status string
 ---@field url string
 
 ---@class WebhookUpdateData
----@field created_at? string
 ---@field event_types? table
 ---@field id? string
----@field secret? string
 ---@field status? string
----@field url? string
 
 ---@class WebhookRemoveMatch
 ---@field created_at? string

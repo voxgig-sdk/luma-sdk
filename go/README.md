@@ -1,12 +1,12 @@
-# Luma Golang SDK
+# Luma Go SDK
 
 
 
-The Golang SDK for the Luma API — an entity-oriented client using standard Go conventions. No generics required; data flows as `map[string]any`.
+The Go SDK for the Luma API — an entity-oriented client using standard Go conventions. No generics required; data flows as `map[string]any`.
 
-It exposes the API as capitalised, semantic **Entities** — e.g. `client.Calendar(nil)` — each with the same small set of operations (`List`, `Load`, `Create`, `Update`, `Remove`) instead of raw URL paths and query strings. You call meaning, not endpoints, which keeps the cognitive load low.
+It exposes the API as capitalised, semantic **Entities** — e.g. `client.ApiKey(nil)` — each with the same small set of operations (`List`, `Load`, `Create`, `Update`, `Remove`) instead of raw URL paths and query strings. You call meaning, not endpoints, which keeps the cognitive load low.
 
-> Also generated from this model: `go-cli`, `go-mcp`, `js`, `lua`, `php`, `py`, `ts` — see
+> Other languages, the CLI, and MCP server live alongside this one — see
 > the [top-level README](../README.md).
 
 
@@ -29,14 +29,12 @@ go mod edit -replace github.com/voxgig-sdk/luma-sdk/go=../luma-sdk/go
 
 ## Tutorial: your first API call
 
-This tutorial walks through creating a client, listing entities, and
-loading a specific record. The client sends the API key in the `x-luma-api-key` header.
+This tutorial walks through creating a client and loading a specific record. The client sends the API key in the `x-luma-api-key` header.
 
 ### Quickstart
 
 A complete program: create a client, then call the entity operations.
-Each operation returns `(value, error)` — the value is the entity, and for
-`List` a `[]any` of entities, one per record (there is no `{ok, data}`
+Each operation returns `(value, error)` — the value is the entity (there is no `{ok, data}`
 wrapper), so check `err` and read a record through the entity's
 `Data()`.
 
@@ -50,23 +48,19 @@ import (
 )
 
 func main() {
-    client := sdk.NewLumaSDK(map[string]any{
+    client, err := sdk.NewLumaSDK(map[string]any{
         "apikey": os.Getenv("LUMA_APIKEY"),
     })
-
-    // Load a single calendar — the value is the entity; Data() reads its record.
-    calendar, err := client.Calendar(nil).Load(map[string]any{"id": "example_id"}, nil)
     if err != nil {
         panic(err)
     }
-    fmt.Println(calendar.(sdk.Entity).Data())
 
-    // Update a calendar.
-    updated, err := client.Calendar(nil).Update(map[string]any{"id": "example_id", "avatar_url": "example_avatar_url", "calendar_id": "example_calendar_id"}, nil)
+    // Load a single apiKey — the value is the entity; Data() reads its record.
+    apiKey, err := client.ApiKey(nil).Load(map[string]any{"id": "example_id"}, nil)
     if err != nil {
         panic(err)
     }
-    fmt.Println(updated.(sdk.Entity).Data())
+    fmt.Println(apiKey.(sdk.Entity).Data())
 }
 ```
 
@@ -127,7 +121,7 @@ if result["ok"] == true {
 ```go
 fetchdef, err := client.Prepare(map[string]any{
     "path":   "/api/resource/{id}",
-    "method": "DELETE",
+    "method": "GET",
     "params": map[string]any{"id": "example"},
 })
 if err != nil {
@@ -174,12 +168,15 @@ mockFetch := func(url string, init map[string]any) (map[string]any, error) {
     }, nil
 }
 
-client := sdk.NewLumaSDK(map[string]any{
+client, err := sdk.NewLumaSDK(map[string]any{
     "base": "http://localhost:8080",
     "system": map[string]any{
         "fetch": (func(string, map[string]any) (map[string]any, error))(mockFetch),
     },
 })
+if err != nil {
+    panic(err)
+}
 ```
 
 ### Run live tests
@@ -190,6 +187,10 @@ Create a `.env.local` file at the project root:
 LUMA_TEST_LIVE=TRUE
 LUMA_APIKEY=<your-key>
 ```
+
+Each entity's tests also read `LUMA_TEST_<ENTITY>_ENTID`, with the
+entity's name in capitals: a JSON object of the ids of existing records, for
+the tests that do not create their own.
 
 Then run:
 
@@ -203,7 +204,7 @@ cd go && go test ./test/...
 ### NewLumaSDK
 
 ```go
-func NewLumaSDK(options map[string]any) *LumaSDK
+func NewLumaSDK(options map[string]any) (*LumaSDK, error)
 ```
 
 Creates a new SDK client.
@@ -214,9 +215,10 @@ Creates a new SDK client.
 | `"base"` | `string` | Base URL of the API server. |
 | `"prefix"` | `string` | URL path prefix prepended to all requests. |
 | `"suffix"` | `string` | URL path suffix appended to all requests. |
+| `"headers"` | `map[string]any` | Headers sent with every request. |
 | `"feature"` | `map[string]any` | Feature activation flags. |
-| `"extend"` | `[]any` | Additional Feature instances to load. |
-| `"system"` | `map[string]any` | System overrides (e.g. custom `"fetch"` function). |
+| `"extend"` | `[]any` | Additional feature instances to load. |
+| `"system"` | `map[string]any` | System overrides, such as a custom fetch function. |
 
 ### TestSDK
 
@@ -234,44 +236,45 @@ Creates a test-mode client with mock transport. Both arguments may be `nil`.
 | `GetUtility` | `() *Utility` | Copy of the SDK utility object. |
 | `Prepare` | `(fetchargs map[string]any) (map[string]any, error)` | Build an HTTP request definition without sending. |
 | `Direct` | `(fetchargs map[string]any) (map[string]any, error)` | Build and send an HTTP request. |
-| `Calendar` | `(data map[string]any) LumaEntity` | Create a Calendar entity instance. |
-| `CalendarAdmin` | `(data map[string]any) LumaEntity` | Create a CalendarAdmin entity instance. |
-| `CalendarCoupon` | `(data map[string]any) LumaEntity` | Create a CalendarCoupon entity instance. |
-| `CalendarEvent` | `(data map[string]any) LumaEntity` | Create a CalendarEvent entity instance. |
-| `CalendarEventApproval` | `(data map[string]any) LumaEntity` | Create a CalendarEventApproval entity instance. |
-| `CalendarEventRejection` | `(data map[string]any) LumaEntity` | Create a CalendarEventRejection entity instance. |
-| `Contact` | `(data map[string]any) LumaEntity` | Create a Contact entity instance. |
-| `ContactBlock` | `(data map[string]any) LumaEntity` | Create a ContactBlock entity instance. |
-| `ContactRestore` | `(data map[string]any) LumaEntity` | Create a ContactRestore entity instance. |
-| `ContactTag` | `(data map[string]any) LumaEntity` | Create a ContactTag entity instance. |
-| `ContactTagAssignment` | `(data map[string]any) LumaEntity` | Create a ContactTagAssignment entity instance. |
-| `CoverImage` | `(data map[string]any) LumaEntity` | Create a CoverImage entity instance. |
-| `EntityLookup` | `(data map[string]any) LumaEntity` | Create an EntityLookup entity instance. |
-| `Event` | `(data map[string]any) LumaEntity` | Create an Event entity instance. |
-| `EventBlast` | `(data map[string]any) LumaEntity` | Create an EventBlast entity instance. |
-| `EventCancelRequest` | `(data map[string]any) LumaEntity` | Create an EventCancelRequest entity instance. |
-| `EventCoupon` | `(data map[string]any) LumaEntity` | Create an EventCoupon entity instance. |
-| `EventTag` | `(data map[string]any) LumaEntity` | Create an EventTag entity instance. |
-| `EventTagAssignment` | `(data map[string]any) LumaEntity` | Create an EventTagAssignment entity instance. |
-| `Guest` | `(data map[string]any) LumaEntity` | Create a Guest entity instance. |
-| `GuestInvite` | `(data map[string]any) LumaEntity` | Create a GuestInvite entity instance. |
-| `GuestTicket` | `(data map[string]any) LumaEntity` | Create a GuestTicket entity instance. |
-| `Host` | `(data map[string]any) LumaEntity` | Create a Host entity instance. |
-| `ImageUpload` | `(data map[string]any) LumaEntity` | Create an ImageUpload entity instance. |
-| `Member` | `(data map[string]any) LumaEntity` | Create a Member entity instance. |
-| `MembershipTier` | `(data map[string]any) LumaEntity` | Create a MembershipTier entity instance. |
-| `OrganizationAdmin` | `(data map[string]any) LumaEntity` | Create an OrganizationAdmin entity instance. |
-| `OrganizationCalendar` | `(data map[string]any) LumaEntity` | Create an OrganizationCalendar entity instance. |
-| `OrganizationEvent` | `(data map[string]any) LumaEntity` | Create an OrganizationEvent entity instance. |
-| `OrganizationEventTransfer` | `(data map[string]any) LumaEntity` | Create an OrganizationEventTransfer entity instance. |
-| `Place` | `(data map[string]any) LumaEntity` | Create a Place entity instance. |
-| `TicketType` | `(data map[string]any) LumaEntity` | Create a TicketType entity instance. |
-| `User` | `(data map[string]any) LumaEntity` | Create an User entity instance. |
-| `Webhook` | `(data map[string]any) LumaEntity` | Create a Webhook entity instance. |
+| `ApiKey` | `(data map[string]any) LumaEntityBase` | Create an ApiKey entity instance. |
+| `Calendar` | `(data map[string]any) LumaEntityBase` | Create a Calendar entity instance. |
+| `CalendarAdmin` | `(data map[string]any) LumaEntityBase` | Create a CalendarAdmin entity instance. |
+| `CalendarCoupon` | `(data map[string]any) LumaEntityBase` | Create a CalendarCoupon entity instance. |
+| `CalendarEvent` | `(data map[string]any) LumaEntityBase` | Create a CalendarEvent entity instance. |
+| `CalendarEventApproval` | `(data map[string]any) LumaEntityBase` | Create a CalendarEventApproval entity instance. |
+| `CalendarEventRejection` | `(data map[string]any) LumaEntityBase` | Create a CalendarEventRejection entity instance. |
+| `Contact` | `(data map[string]any) LumaEntityBase` | Create a Contact entity instance. |
+| `ContactBlock` | `(data map[string]any) LumaEntityBase` | Create a ContactBlock entity instance. |
+| `ContactRestore` | `(data map[string]any) LumaEntityBase` | Create a ContactRestore entity instance. |
+| `ContactTag` | `(data map[string]any) LumaEntityBase` | Create a ContactTag entity instance. |
+| `ContactTagAssignment` | `(data map[string]any) LumaEntityBase` | Create a ContactTagAssignment entity instance. |
+| `CoverImage` | `(data map[string]any) LumaEntityBase` | Create a CoverImage entity instance. |
+| `EntityLookup` | `(data map[string]any) LumaEntityBase` | Create an EntityLookup entity instance. |
+| `Event` | `(data map[string]any) LumaEntityBase` | Create an Event entity instance. |
+| `EventBlast` | `(data map[string]any) LumaEntityBase` | Create an EventBlast entity instance. |
+| `EventCancelRequest` | `(data map[string]any) LumaEntityBase` | Create an EventCancelRequest entity instance. |
+| `EventCoupon` | `(data map[string]any) LumaEntityBase` | Create an EventCoupon entity instance. |
+| `EventTag` | `(data map[string]any) LumaEntityBase` | Create an EventTag entity instance. |
+| `EventTagAssignment` | `(data map[string]any) LumaEntityBase` | Create an EventTagAssignment entity instance. |
+| `Guest` | `(data map[string]any) LumaEntityBase` | Create a Guest entity instance. |
+| `GuestInvite` | `(data map[string]any) LumaEntityBase` | Create a GuestInvite entity instance. |
+| `GuestTicket` | `(data map[string]any) LumaEntityBase` | Create a GuestTicket entity instance. |
+| `Host` | `(data map[string]any) LumaEntityBase` | Create a Host entity instance. |
+| `ImageUpload` | `(data map[string]any) LumaEntityBase` | Create an ImageUpload entity instance. |
+| `Member` | `(data map[string]any) LumaEntityBase` | Create a Member entity instance. |
+| `MembershipTier` | `(data map[string]any) LumaEntityBase` | Create a MembershipTier entity instance. |
+| `OrganizationAdmin` | `(data map[string]any) LumaEntityBase` | Create an OrganizationAdmin entity instance. |
+| `OrganizationCalendar` | `(data map[string]any) LumaEntityBase` | Create an OrganizationCalendar entity instance. |
+| `OrganizationEvent` | `(data map[string]any) LumaEntityBase` | Create an OrganizationEvent entity instance. |
+| `OrganizationEventTransfer` | `(data map[string]any) LumaEntityBase` | Create an OrganizationEventTransfer entity instance. |
+| `Place` | `(data map[string]any) LumaEntityBase` | Create a Place entity instance. |
+| `TicketType` | `(data map[string]any) LumaEntityBase` | Create a TicketType entity instance. |
+| `User` | `(data map[string]any) LumaEntityBase` | Create an User entity instance. |
+| `Webhook` | `(data map[string]any) LumaEntityBase` | Create a Webhook entity instance. |
 
-### Entity interface (LumaEntity)
+### Entity interface (LumaEntityBase)
 
-All entities implement the `LumaEntity` interface.
+All entities implement the `LumaEntityBase` interface.
 
 | Method | Signature | Description |
 | --- | --- | --- |
@@ -299,14 +302,31 @@ Check `err` first, then use the value directly (or the typed
 `...Typed` variants, which return the entity's model struct and a typed
 slice):
 
-    calendar, err := client.Calendar(nil).Load(map[string]any{"id": "example_id"}, nil)
+    apiKey, err := client.ApiKey(nil).Load(map[string]any{"id": "example_id"}, nil)
     if err != nil { /* handle */ }
-    // calendar is the entity; calendar.(sdk.Entity).Data() reads its record
+    // apiKey is the entity; apiKey.(sdk.Entity).Data() reads its record
 
 Only `Direct()` returns a response envelope — a `map[string]any` with
 `"ok"`, `"status"`, `"headers"`, and `"data"` keys.
 
 ### Entities
+
+#### ApiKey
+
+| Field | Description |
+| --- | --- |
+| `"acting_user"` | The user this key’s requests act as: the calendar owner, for a personal calendar’s key. |
+| `"calendar"` | The calendar this request acts on: the key’s calendar, or for an organization key the calendar in the `x-luma-calendar-id` header. |
+| `"created_at"` | ISO 8601 Datetime. |
+| `"id"` | API key ID, this usually starts with apik- |
+| `"last_used_at"` | When the key was last used, updated at most every 15 minutes. |
+| `"masked_key"` | The key with all but its prefix (like `luma_sk_`) and last characters hidden. |
+| `"name"` |  |
+| `"scope"` | What the key can access: a single calendar, or every calendar in an organization. |
+
+Operations: Load.
+
+API path: `/v1/api-keys/get-self`
 
 #### Calendar
 
@@ -317,6 +337,7 @@ Only `Direct()` returns a response envelope — a `map[string]any` with
 | `"coordinate"` | Latitude and longitude of the calendar's primary location (e.g. |
 | `"cover_image_url"` |  |
 | `"description"` | Short description of the calendar. |
+| `"event_defaults"` | Settings new events on this calendar start with. |
 | `"id"` |  |
 | `"instagram_handle"` | Instagram handle or profile URL (e.g. |
 | `"is_personal"` |  |
@@ -350,9 +371,9 @@ API path: `/v1/calendars/get`
 | `"last_name"` |  |
 | `"name"` |  |
 
-Operations: Create, List.
+Operations: List, Create.
 
-API path: `/v1/calendars/admins/add`
+API path: `/v1/calendars/admins/list`
 
 #### CalendarCoupon
 
@@ -365,13 +386,13 @@ API path: `/v1/calendars/admins/add`
 | `"event_ticket_type_id"` | The ticket type this coupon is restricted to, if any. |
 | `"id"` |  |
 | `"percent_off"` |  |
-| `"remaining_count"` | Number of times the coupon can be used. |
+| `"remaining_count"` | Number of times the coupon can be used, up to 100000. |
 | `"valid_end_at"` |  |
 | `"valid_start_at"` |  |
 
-Operations: Create, List, Update.
+Operations: List, Create, Update.
 
-API path: `/v1/calendars/coupons/create`
+API path: `/v1/calendars/coupons/list`
 
 #### CalendarEvent
 
@@ -382,9 +403,9 @@ API path: `/v1/calendars/coupons/create`
 | `"submitted_by"` | The user who submitted or added this event to the calendar. |
 | `"tags"` |  |
 
-Operations: Create, List, Load.
+Operations: List, Load, Create.
 
-API path: `/v1/calendars/events/add`
+API path: `/v1/calendars/events/list`
 
 #### CalendarEventApproval
 
@@ -427,9 +448,9 @@ API path: `/v1/calendars/events/reject`
 | `"tags"` | Tag IDs or tag names to apply to the contacts. |
 | `"user_id"` |  |
 
-Operations: Create, List, Remove.
+Operations: List, Create, Remove.
 
-API path: `/v1/calendars/contacts/import`
+API path: `/v1/calendars/contacts/list`
 
 #### ContactBlock
 
@@ -462,9 +483,9 @@ API path: `/v1/calendars/contacts/restore`
 | `"name"` |  |
 | `"tag_id"` | Tag ID, this usually starts with tag- |
 
-Operations: Create, List, Remove, Update.
+Operations: List, Create, Update, Remove.
 
-API path: `/v1/calendars/contact-tags/create`
+API path: `/v1/calendars/contact-tags/list`
 
 #### ContactTagAssignment
 
@@ -496,8 +517,6 @@ API path: `/v1/images/search`
 
 #### EntityLookup
 
-| Field | Description |
-| --- | --- |
 
 Operations: Load.
 
@@ -510,7 +529,7 @@ API path: `/v1/entities/lookup`
 | `"can_register_for_multiple_tickets"` | Whether a guest can register for multiple tickets in one registration (Group Registration). |
 | `"confirmation_email_md"` | Your message in the confirmation email, sent when a registration is confirmed, including when you approve a guest. |
 | `"cover_url"` | Specify an image that has been uploaded to the Luma CDN. |
-| `"create_meeting"` | Create a new Zoom meeting or Google Meet with the Zoom or Google account the user has connected to Luma, and use its join link as the event's `meeting_url`. |
+| `"create_meeting"` | Create a new Zoom meeting or Google Meet with a connected Zoom or Google account and use its join link as the event's `meeting_url`. |
 | `"declined_email_md"` | Your message in the email sent when you decline a guest's registration. |
 | `"description_md"` | Format your text with Markdown. |
 | `"end_at"` | ISO 8601 Datetime. |
@@ -521,6 +540,7 @@ API path: `/v1/entities/lookup`
 | `"id"` |  |
 | `"location_visibility"` | Set to `guests-only` to hide the precise location from people who haven't been approved — they'll see only the city and approximate area. |
 | `"max_capacity"` | Once an event hits the max capacity, the event will be marked as sold out and registration will automatically be closed. |
+| `"meeting_owner_email"` | Whose connected Zoom or Google account creates the meeting for `create_meeting`. |
 | `"meeting_url"` | Join link for online events (Zoom, Google Meet, etc.). |
 | `"name"` |  |
 | `"name_requirement"` | How to collect guest names: `full-name` uses a single field; `first-last` uses separate first and last name fields. |
@@ -542,9 +562,9 @@ API path: `/v1/entities/lookup`
 | `"visibility"` |  |
 | `"waitlist_status"` | `enabled` if the event has a waitlist. |
 
-Operations: Create, Load, Remove, Update.
+Operations: Load, Create, Update, Remove.
 
-API path: `/v1/events/create`
+API path: `/v1/events/get`
 
 #### EventBlast
 
@@ -565,9 +585,9 @@ API path: `/v1/events/create`
 | `"status"` | `scheduled` until the send finishes, then `sent`. |
 | `"subject"` | Email subject line. |
 
-Operations: Create, List, Load, Remove, Update.
+Operations: List, Load, Create, Update, Remove.
 
-API path: `/v1/events/blasts/create`
+API path: `/v1/events/blasts/list`
 
 #### EventCancelRequest
 
@@ -594,13 +614,13 @@ API path: `/v1/events/cancel/request`
 | `"event_ticket_type_id"` | The ticket type this coupon is restricted to, if any. |
 | `"id"` |  |
 | `"percent_off"` |  |
-| `"remaining_count"` | Number of times the coupon can be used. |
+| `"remaining_count"` | Number of times the coupon can be used, up to 100000. |
 | `"valid_end_at"` |  |
 | `"valid_start_at"` |  |
 
-Operations: Create, List, Update.
+Operations: List, Create, Update.
 
-API path: `/v1/events/coupons/create`
+API path: `/v1/events/coupons/list`
 
 #### EventTag
 
@@ -611,9 +631,9 @@ API path: `/v1/events/coupons/create`
 | `"name"` |  |
 | `"tag_id"` | Tag ID, this usually starts with tag- |
 
-Operations: Create, List, Remove, Update.
+Operations: List, Create, Update, Remove.
 
-API path: `/v1/calendars/event-tags/create`
+API path: `/v1/calendars/event-tags/list`
 
 #### EventTagAssignment
 
@@ -643,6 +663,7 @@ API path: `/v1/calendars/event-tags/apply`
 | `"guests"` |  |
 | `"id"` |  |
 | `"invited_at"` | When the guest was invited to the event. |
+| `"is_ticket_key_invalidated"` | True when `id` is a ticket key whose ticket has been removed, transferred or refunded. |
 | `"joined_at"` | When the guest first clicked the virtual join link (luma.com/join/...). |
 | `"message"` | Optional. |
 | `"phone_number"` |  |
@@ -660,11 +681,11 @@ API path: `/v1/calendars/event-tags/apply`
 | `"user_id"` |  |
 | `"user_last_name"` |  |
 | `"user_name"` |  |
-| `"utm_source"` | The UTM source parameter captured when the guest registered (from the `?utm_source=` query parameter). |
+| `"utm_source"` | Use `attribution_params.utm_source` instead. |
 
-Operations: Create, List, Load, Update.
+Operations: List, Load, Create, Update.
 
-API path: `/v1/events/guests/add`
+API path: `/v1/events/guests/list`
 
 #### GuestInvite
 
@@ -705,7 +726,7 @@ API path: `/v1/events/guests/update-tickets`
 | `"is_visible"` | Whether the host is shown on the event page. |
 | `"name"` | Name of the host you are adding. |
 
-Operations: Create, Remove, Update.
+Operations: Create, Update, Remove.
 
 API path: `/v1/events/hosts/add`
 
@@ -793,9 +814,9 @@ API path: `/v1/organizations/admins/list`
 | `"website"` | Website URL. |
 | `"youtube_handle"` | YouTube handle or channel URL (e.g. |
 
-Operations: Create, List.
+Operations: List, Create.
 
-API path: `/v2/organizations/calendars/create`
+API path: `/v1/organizations/calendars/list`
 
 #### OrganizationEvent
 
@@ -808,6 +829,7 @@ API path: `/v2/organizations/calendars/create`
 | `"coordinate"` | Latitude and longitude of the event location. |
 | `"cover_url"` |  |
 | `"created_at"` | ISO 8601 Datetime. |
+| `"created_by_api_key_id"` | The API key that created the event. |
 | `"display_price"` | The starting ticket price shown on the event card. |
 | `"duration_interval"` | ISO 8601 Duration. |
 | `"end_at"` | ISO 8601 Datetime. |
@@ -831,7 +853,7 @@ API path: `/v2/organizations/calendars/create`
 | `"timezone"` | IANA Timezone, e.g. |
 | `"url"` |  |
 | `"user_api_id"` | Use `user_id` instead. |
-| `"user_id"` |  |
+| `"user_id"` | The user who created the event. |
 | `"visibility"` |  |
 | `"waitlist_status"` | `enabled` if the event has a waitlist. |
 | `"zoom_meeting_url"` | Use `meeting_url` instead. |
@@ -877,16 +899,18 @@ API path: `/v1/places/search`
 | `"is_flexible"` | Pay-what-you-want pricing: guests choose an amount of at least `min_cents`. |
 | `"is_hidden"` |  |
 | `"max_capacity"` |  |
+| `"max_per_guest"` | Luma Pro calendars only. |
 | `"min_cents"` | Minimum amount for pay-what-you-want pricing, in the currency's minor unit. |
 | `"name"` |  |
 | `"require_approval"` |  |
+| `"tint_color"` | Color for this ticket type, as a 3 or 6-digit hex code like `#bb2dc7`. |
 | `"type"` |  |
 | `"valid_end_at"` |  |
 | `"valid_start_at"` |  |
 
-Operations: Create, List, Load, Remove, Update.
+Operations: List, Load, Create, Update, Remove.
 
-API path: `/v1/events/ticket-types/create`
+API path: `/v1/events/ticket-types/list`
 
 #### User
 
@@ -914,13 +938,47 @@ API path: `/v1/users/get-self`
 | `"status"` |  |
 | `"url"` |  |
 
-Operations: Create, List, Load, Remove, Update.
+Operations: List, Load, Create, Update, Remove.
 
-API path: `/v2/webhooks/create`
+API path: `/v1/webhooks/list`
 
 
 
 ## Entities
+
+
+### ApiKey
+
+Create an instance: `apiKey := client.ApiKey(nil)`
+
+#### Operations
+
+| Method | Description |
+| --- | --- |
+| `Load(match, ctrl)` | Load a single entity by match criteria. |
+
+#### Fields
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `acting_user` | `any` | The user this key’s requests act as: the calendar owner, for a personal calendar’s key. |
+| `calendar` | `any` | The calendar this request acts on: the key’s calendar, or for an organization key the calendar in the `x-luma-calendar-id` header. |
+| `created_at` | `string` | ISO 8601 Datetime. |
+| `id` | `string` | API key ID, this usually starts with apik- |
+| `last_used_at` | `any` | When the key was last used, updated at most every 15 minutes. |
+| `masked_key` | `string` | The key with all but its prefix (like `luma_sk_`) and last characters hidden. |
+| `name` | `any` |  |
+| `scope` | `any` | What the key can access: a single calendar, or every calendar in an organization. |
+
+#### Example: Load
+
+```go
+apiKey, err := client.ApiKey(nil).Load(map[string]any{"id": "api_key_id"}, nil)
+if err != nil {
+    panic(err)
+}
+fmt.Println(apiKey.(sdk.Entity).Data()) // the loaded entity's record
+```
 
 
 ### Calendar
@@ -943,6 +1001,7 @@ Create an instance: `calendar := client.Calendar(nil)`
 | `coordinate` | `any` | Latitude and longitude of the calendar's primary location (e.g. |
 | `cover_image_url` | `any` |  |
 | `description` | `any` | Short description of the calendar. |
+| `event_defaults` | `map[string]any` | Settings new events on this calendar start with. |
 | `id` | `string` |  |
 | `instagram_handle` | `any` | Instagram handle or profile URL (e.g. |
 | `is_personal` | `bool` |  |
@@ -1011,14 +1070,7 @@ for _, item := range calendarAdmins.([]any) {
 
 ```go
 result, err := client.CalendarAdmin(nil).Create(map[string]any{
-    "avatar_url": "example_avatar_url",
-    "email": "example_email",
     "emails": []any{},
-    "entries": []any{},
-    "first_name": "example_first_name",
-    "id": "example_id",
-    "last_name": "example_last_name",
-    "name": "example_name",
 }, nil)
 if err != nil {
     panic(err)
@@ -1050,7 +1102,7 @@ Create an instance: `calendarCoupon := client.CalendarCoupon(nil)`
 | `event_ticket_type_id` | `any` | The ticket type this coupon is restricted to, if any. |
 | `id` | `string` |  |
 | `percent_off` | `any` |  |
-| `remaining_count` | `int` | Number of times the coupon can be used. |
+| `remaining_count` | `int` | Number of times the coupon can be used, up to 100000. |
 | `valid_end_at` | `any` |  |
 | `valid_start_at` | `any` |  |
 
@@ -1071,15 +1123,8 @@ for _, item := range calendarCoupons.([]any) {
 
 ```go
 result, err := client.CalendarCoupon(nil).Create(map[string]any{
-    "cents_off": 1,
     "code": "example_code",
-    "currency": "example_currency",
     "discount": "example_discount",
-    "id": "example_id",
-    "percent_off": 1,
-    "remaining_count": 1,
-    "valid_end_at": "example_valid_end_at",
-    "valid_start_at": "example_valid_start_at",
 }, nil)
 if err != nil {
     panic(err)
@@ -1136,10 +1181,6 @@ for _, item := range calendarEvents.([]any) {
 
 ```go
 result, err := client.CalendarEvent(nil).Create(map[string]any{
-    "id": "example_id",
-    "status": "example_status",
-    "submitted_by": "example_submitted_by",
-    "tags": []any{},
 }, nil)
 if err != nil {
     panic(err)
@@ -1256,19 +1297,7 @@ for _, item := range contacts.([]any) {
 
 ```go
 result, err := client.Contact(nil).Create(map[string]any{
-    "avatar_url": "example_avatar_url",
     "contacts": []any{},
-    "created_at": "example_created_at",
-    "email": "example_email",
-    "event_approved_count": 1,
-    "event_checked_in_count": 1,
-    "first_name": "example_first_name",
-    "id": "example_id",
-    "last_name": "example_last_name",
-    "membership": "example_membership",
-    "name": "example_name",
-    "revenue_usd_cents": 1,
-    "user_id": "example_user_id",
 }, nil)
 if err != nil {
     panic(err)
@@ -1374,9 +1403,7 @@ for _, item := range contactTags.([]any) {
 
 ```go
 result, err := client.ContactTag(nil).Create(map[string]any{
-    "id": "example_id",
     "name": "example_name",
-    "tag_id": "example_tag_id",
 }, nil)
 if err != nil {
     panic(err)
@@ -1410,8 +1437,6 @@ Create an instance: `contactTagAssignment := client.ContactTagAssignment(nil)`
 
 ```go
 result, err := client.ContactTagAssignment(nil).Create(map[string]any{
-    "applied_count": 1,
-    "skipped_count": 1,
     "tag": "example_tag",
 }, nil)
 if err != nil {
@@ -1496,7 +1521,7 @@ Create an instance: `event := client.Event(nil)`
 | `can_register_for_multiple_tickets` | `bool` | Whether a guest can register for multiple tickets in one registration (Group Registration). |
 | `confirmation_email_md` | `string` | Your message in the confirmation email, sent when a registration is confirmed, including when you approve a guest. |
 | `cover_url` | `string` | Specify an image that has been uploaded to the Luma CDN. |
-| `create_meeting` | `string` | Create a new Zoom meeting or Google Meet with the Zoom or Google account the user has connected to Luma, and use its join link as the event's `meeting_url`. |
+| `create_meeting` | `string` | Create a new Zoom meeting or Google Meet with a connected Zoom or Google account and use its join link as the event's `meeting_url`. |
 | `declined_email_md` | `string` | Your message in the email sent when you decline a guest's registration. |
 | `description_md` | `string` | Format your text with Markdown. |
 | `end_at` | `string` | ISO 8601 Datetime. |
@@ -1507,6 +1532,7 @@ Create an instance: `event := client.Event(nil)`
 | `id` | `string` |  |
 | `location_visibility` | `string` | Set to `guests-only` to hide the precise location from people who haven't been approved — they'll see only the city and approximate area. |
 | `max_capacity` | `any` | Once an event hits the max capacity, the event will be marked as sold out and registration will automatically be closed. |
+| `meeting_owner_email` | `string` | Whose connected Zoom or Google account creates the meeting for `create_meeting`. |
 | `meeting_url` | `string` | Join link for online events (Zoom, Google Meet, etc.). |
 | `name` | `string` |  |
 | `name_requirement` | `string` | How to collect guest names: `full-name` uses a single field; `first-last` uses separate first and last name fields. |
@@ -1542,9 +1568,6 @@ fmt.Println(event.(sdk.Entity).Data()) // the loaded entity's record
 
 ```go
 result, err := client.Event(nil).Create(map[string]any{
-    "event_id": "example_event_id",
-    "feedback_email": map[string]any{},
-    "id": "example_id",
     "name": "example_name",
     "start_at": "example_start_at",
     "timezone": "example_timezone",
@@ -1616,20 +1639,8 @@ for _, item := range eventBlasts.([]any) {
 
 ```go
 result, err := client.EventBlast(nil).Create(map[string]any{
-    "blast_id": "example_blast_id",
-    "can_edit": true,
-    "can_reschedule": true,
     "content_md": "example_content_md",
-    "email_open_count": 1,
     "event_id": "example_event_id",
-    "id": "example_id",
-    "recipient_count": 1,
-    "recipient_groups": []any{},
-    "scheduled_for": "example_scheduled_for",
-    "sender": map[string]any{},
-    "sent_at": "example_sent_at",
-    "status": "example_status",
-    "subject": "example_subject",
 }, nil)
 if err != nil {
     panic(err)
@@ -1661,10 +1672,7 @@ Create an instance: `eventCancelRequest := client.EventCancelRequest(nil)`
 
 ```go
 result, err := client.EventCancelRequest(nil).Create(map[string]any{
-    "cancellation_token": "example_cancellation_token",
     "event_id": "example_event_id",
-    "guest_count": 1,
-    "is_paid": true,
 }, nil)
 if err != nil {
     panic(err)
@@ -1697,7 +1705,7 @@ Create an instance: `eventCoupon := client.EventCoupon(nil)`
 | `event_ticket_type_id` | `any` | The ticket type this coupon is restricted to, if any. |
 | `id` | `string` |  |
 | `percent_off` | `any` |  |
-| `remaining_count` | `int` | Number of times the coupon can be used. |
+| `remaining_count` | `int` | Number of times the coupon can be used, up to 100000. |
 | `valid_end_at` | `any` |  |
 | `valid_start_at` | `any` |  |
 
@@ -1718,16 +1726,9 @@ for _, item := range eventCoupons.([]any) {
 
 ```go
 result, err := client.EventCoupon(nil).Create(map[string]any{
-    "cents_off": 1,
     "code": "example_code",
-    "currency": "example_currency",
     "discount": "example_discount",
     "event_id": "example_event_id",
-    "id": "example_id",
-    "percent_off": 1,
-    "remaining_count": 1,
-    "valid_end_at": "example_valid_end_at",
-    "valid_start_at": "example_valid_start_at",
 }, nil)
 if err != nil {
     panic(err)
@@ -1775,9 +1776,7 @@ for _, item := range eventTags.([]any) {
 
 ```go
 result, err := client.EventTag(nil).Create(map[string]any{
-    "id": "example_id",
     "name": "example_name",
-    "tag_id": "example_tag_id",
 }, nil)
 if err != nil {
     panic(err)
@@ -1810,9 +1809,7 @@ Create an instance: `eventTagAssignment := client.EventTagAssignment(nil)`
 
 ```go
 result, err := client.EventTagAssignment(nil).Create(map[string]any{
-    "applied_count": 1,
     "event_ids": []any{},
-    "skipped_count": 1,
     "tag": "example_tag",
 }, nil)
 if err != nil {
@@ -1850,6 +1847,7 @@ Create an instance: `guest := client.Guest(nil)`
 | `guests` | `[]any` |  |
 | `id` | `string` |  |
 | `invited_at` | `any` | When the guest was invited to the event. |
+| `is_ticket_key_invalidated` | `bool` | True when `id` is a ticket key whose ticket has been removed, transferred or refunded. |
 | `joined_at` | `any` | When the guest first clicked the virtual join link (luma.com/join/...). |
 | `message` | `any` | Optional. |
 | `phone_number` | `any` |  |
@@ -1867,7 +1865,7 @@ Create an instance: `guest := client.Guest(nil)`
 | `user_id` | `string` |  |
 | `user_last_name` | `any` |  |
 | `user_name` | `any` |  |
-| `utm_source` | `any` | The UTM source parameter captured when the guest registered (from the `?utm_source=` query parameter). |
+| `utm_source` | `any` | Use `attribution_params.utm_source` instead. |
 
 #### Example: Load
 
@@ -1896,30 +1894,8 @@ for _, item := range guests.([]any) {
 
 ```go
 result, err := client.Guest(nil).Create(map[string]any{
-    "approval_status": "example_approval_status",
-    "attribution_params": "example_attribution_params",
-    "check_in_qr_code": "example_check_in_qr_code",
-    "eth_address": "example_eth_address",
     "event_id": "example_event_id",
-    "event_ticket_orders": []any{},
-    "event_tickets": []any{},
-    "guest_id": "example_guest_id",
     "guests": []any{},
-    "id": "example_id",
-    "invited_at": "example_invited_at",
-    "joined_at": "example_joined_at",
-    "phone_number": "example_phone_number",
-    "registered_at": "example_registered_at",
-    "registration_answers": "example_registration_answers",
-    "skipped": []any{},
-    "solana_address": "example_solana_address",
-    "status": "example_status",
-    "user_email": "example_user_email",
-    "user_first_name": "example_user_first_name",
-    "user_id": "example_user_id",
-    "user_last_name": "example_user_last_name",
-    "user_name": "example_user_name",
-    "utm_source": "example_utm_source",
 }, nil)
 if err != nil {
     panic(err)
@@ -1953,7 +1929,6 @@ Create an instance: `guestInvite := client.GuestInvite(nil)`
 result, err := client.GuestInvite(nil).Create(map[string]any{
     "event_id": "example_event_id",
     "guests": []any{},
-    "skipped": []any{},
 }, nil)
 if err != nil {
     panic(err)
@@ -2043,8 +2018,6 @@ Create an instance: `imageUpload := client.ImageUpload(nil)`
 
 ```go
 result, err := client.ImageUpload(nil).Create(map[string]any{
-    "file_url": "example_file_url",
-    "upload_url": "example_upload_url",
 }, nil)
 if err != nil {
     panic(err)
@@ -2081,10 +2054,7 @@ Create an instance: `member := client.Member(nil)`
 ```go
 result, err := client.Member(nil).Create(map[string]any{
     "email": "example_email",
-    "membership_id": "example_membership_id",
     "membership_tier_id": "example_membership_tier_id",
-    "status": "example_status",
-    "user_id": "example_user_id",
 }, nil)
 if err != nil {
     panic(err)
@@ -2217,25 +2187,7 @@ for _, item := range organizationCalendars.([]any) {
 
 ```go
 result, err := client.OrganizationCalendar(nil).Create(map[string]any{
-    "avatar_url": "example_avatar_url",
-    "coordinate": "example_coordinate",
-    "cover_image_url": "example_cover_image_url",
-    "description": "example_description",
-    "id": "example_id",
-    "instagram_handle": "example_instagram_handle",
-    "is_personal": true,
-    "launch_status": "example_launch_status",
-    "linkedin_handle": "example_linkedin_handle",
-    "location": "example_location",
     "name": "example_name",
-    "slug": "example_slug",
-    "social_image_url": "example_social_image_url",
-    "tiktok_handle": "example_tiktok_handle",
-    "tint_color": "example_tint_color",
-    "twitter_handle": "example_twitter_handle",
-    "url": "example_url",
-    "website": "example_website",
-    "youtube_handle": "example_youtube_handle",
 }, nil)
 if err != nil {
     panic(err)
@@ -2265,6 +2217,7 @@ Create an instance: `organizationEvent := client.OrganizationEvent(nil)`
 | `coordinate` | `any` | Latitude and longitude of the event location. |
 | `cover_url` | `string` |  |
 | `created_at` | `string` | ISO 8601 Datetime. |
+| `created_by_api_key_id` | `any` | The API key that created the event. |
 | `display_price` | `any` | The starting ticket price shown on the event card. |
 | `duration_interval` | `string` | ISO 8601 Duration. |
 | `end_at` | `string` | ISO 8601 Datetime. |
@@ -2287,8 +2240,8 @@ Create an instance: `organizationEvent := client.OrganizationEvent(nil)`
 | `start_at` | `string` | ISO 8601 Datetime. |
 | `timezone` | `string` | IANA Timezone, e.g. |
 | `url` | `string` |  |
-| `user_api_id` | `string` | Use `user_id` instead. |
-| `user_id` | `string` |  |
+| `user_api_id` | `any` | Use `user_id` instead. |
+| `user_id` | `any` | The user who created the event. |
 | `visibility` | `string` |  |
 | `waitlist_status` | `string` | `enabled` if the event has a waitlist. |
 | `zoom_meeting_url` | `any` | Use `meeting_url` instead. |
@@ -2398,9 +2351,11 @@ Create an instance: `ticketType := client.TicketType(nil)`
 | `is_flexible` | `bool` | Pay-what-you-want pricing: guests choose an amount of at least `min_cents`. |
 | `is_hidden` | `bool` |  |
 | `max_capacity` | `any` |  |
+| `max_per_guest` | `any` | Luma Pro calendars only. |
 | `min_cents` | `any` | Minimum amount for pay-what-you-want pricing, in the currency's minor unit. |
 | `name` | `string` |  |
 | `require_approval` | `bool` |  |
+| `tint_color` | `any` | Color for this ticket type, as a 3 or 6-digit hex code like `#bb2dc7`. |
 | `type` | `string` |  |
 | `valid_end_at` | `any` |  |
 | `valid_start_at` | `any` |  |
@@ -2433,8 +2388,6 @@ for _, item := range ticketTypes.([]any) {
 ```go
 result, err := client.TicketType(nil).Create(map[string]any{
     "event_id": "example_event_id",
-    "event_ticket_type_id": "example_event_ticket_type_id",
-    "id": "example_id",
     "name": "example_name",
     "type": "example_type",
 }, nil)
@@ -2529,11 +2482,7 @@ for _, item := range webhooks.([]any) {
 
 ```go
 result, err := client.Webhook(nil).Create(map[string]any{
-    "created_at": "example_created_at",
     "event_types": []any{},
-    "id": "example_id",
-    "secret": "example_secret",
-    "status": "example_status",
     "url": "example_url",
 }, nil)
 if err != nil {
@@ -2544,12 +2493,11 @@ fmt.Println(result.(sdk.Entity).Data()) // the created entity's record
 
 ## Features
 
-This SDK ships 8 optional features. Each is **inactive until you
-switch it on**, so an SDK you have not configured behaves exactly as if none of
-them existed — no retries, no cache, no logging, no measurable overhead.
+This SDK ships 9 optional features.
+Each is **inactive until you switch it on**, so an SDK you have not
+configured behaves exactly as if none of them existed, with no measurable overhead.
 
-Activate a feature by name in the client options, alongside the options shown
-above:
+Activate a feature by name in the `feature` client option:
 
 | Feature | What it does |
 |---|---|
@@ -2559,10 +2507,11 @@ above:
 | [`paging`](#paging) | Paging |
 | [`ratelimit`](#ratelimit) | Rate limiting |
 | [`retry`](#retry) | Retry |
+| [`secrets`](#secrets) | Secrets |
 | [`test`](#test) | Test transport |
 | [`timeout`](#timeout) | Timeout |
 
-> **Order matters for `ratelimit`, `retry`, `timeout`.** These wrap the
+> **Order matters for `ratelimit`, `retry`, `secrets`, `timeout`.** These wrap the
 > transport, so each one wraps whatever is already installed: the order you
 > activate them in IS the nesting order. Activating them as an ordered list
 > rather than a map is what fixes that order.
@@ -2653,6 +2602,24 @@ Set `feature.retry.active` to enable it, then override any of the options above.
 transport features decides what it sees. A feature activated later wraps one
 activated earlier.
 
+### secrets
+
+Secrets.
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `cache` | `true` |
+| `exchange` | `{active: false, method: 'POST', path: 'auth/token', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, statuses: [401]}` |
+| `name` | `'apikey'` |
+| `providers` | `[]` |
+
+Set `feature.secrets.active` to enable it, then override any of the options above.
+
+`secrets` wraps the transport, so its position among the other
+transport features decides what it sees. A feature activated later wraps one
+activated earlier.
+
 ### test
 
 Test transport.
@@ -2703,7 +2670,8 @@ guarantee.
 
 These values round-trip unchanged — read them, modify them, send them back. If
 the API adds a `discriminator` to the definition, regenerating will type them.
-Every other field is typed normally.
+A field with two variants is an open value here too; every other field is
+typed normally.
 
 ## Advanced
 
@@ -2720,16 +2688,12 @@ feature hook before executing:
 PrePoint → PreSpec → PreRequest → PreResponse → PreResult → PreDone
 ```
 
-- **PrePoint**: Resolves which API endpoint to call based on the
-  operation name and entity configuration.
-- **PreSpec**: Builds the HTTP spec — URL, method, headers, body —
-  from the resolved point and the caller's parameters.
-- **PreRequest**: Sends the HTTP request. Features can intercept here
-  to replace the transport (as TestFeature does with mocks).
+- **PrePoint**: Resolves which API endpoint to call based on the operation name and entity configuration.
+- **PreSpec**: Builds the HTTP spec — URL, method, headers, body — from the resolved point and the caller's parameters.
+- **PreRequest**: Sends the HTTP request. Features can intercept here to replace the transport.
 - **PreResponse**: Parses the raw HTTP response.
 - **PreResult**: Extracts the business data from the parsed response.
-- **PreDone**: Final stage before returning to the caller. Entity
-  state (match, data) is updated here.
+- **PreDone**: Final stage before returning to the caller. Entity state (match, data) is updated here.
 
 If any stage errors, the pipeline short-circuits and the error surfaces
 to the caller — see [Error handling](#error-handling) for how that looks
@@ -2749,6 +2713,7 @@ The SDK ships with built-in features:
 - **PagingFeature**: Paging
 - **RatelimitFeature**: Rate limiting
 - **RetryFeature**: Retry
+- **SecretsFeature**: Secrets
 - **TestFeature**: Test transport
 - **TimeoutFeature**: Timeout
 
@@ -2759,7 +2724,9 @@ were added, so later features can override earlier ones.
 
 The Go SDK uses `map[string]any` throughout rather than typed structs.
 This mirrors the dynamic nature of the API and keeps the SDK
-flexible — no code generation is needed when the API schema changes.
+flexible: code that works with the maps needs no regeneration when the
+API schema changes. The typed models in `entity/types.go` follow the
+schema only when the SDK is regenerated.
 
 An operation returns the entity, and its `Data()` returns the record. Use
 `core.ToMapAny()` to safely cast that record, or data nested in it, to
@@ -2772,7 +2739,7 @@ github.com/voxgig-sdk/luma-sdk/go/
 ├── luma.go        # Root package — type aliases and constructors
 ├── core/               # SDK core — client, types, pipeline
 ├── entity/             # Entity implementations
-├── feature/            # Built-in features (Base, Test, Log)
+├── feature/            # Feature implementations
 ├── utility/            # Utility functions and struct library
 └── test/               # Test suites
 ```
@@ -2800,7 +2767,8 @@ but no stored state.
 ### Direct vs entity access
 
 The entity interface handles URL construction, parameter placement,
-and response parsing automatically. Use it for standard CRUD operations.
+and response parsing automatically. Use it for the operations each
+entity declares.
 
 `Direct()` gives full control over the HTTP request. Use it for
 non-standard endpoints, bulk operations, or any path not modelled as

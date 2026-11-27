@@ -44,7 +44,7 @@ const live_runner_1 = require("../../live-runner");
 const live_entity_1 = require("../../live-entity");
 const __1 = require("../../..");
 const utility_1 = require("../../utility");
-(0, utility_1.loadEnvLocal)(__dirname + '/../../../.env.local');
+(0, utility_1.loadEnvLocal)(__dirname + '/../../../../.env.local');
 (0, node_test_1.describe)('ImageUploadEntity', async () => {
     // Per-test live pacing. Delay is read from sdk-test-control.json's
     // `test.live.delayMs`; only sleeps when LUMA_TEST_LIVE=TRUE.
@@ -54,14 +54,6 @@ const utility_1 = require("../../utility");
         const ent = testsdk.ImageUpload();
         (0, node_assert_1.default)(null != ent);
     });
-    (0, node_test_1.test)('validate', async (t) => {
-        if (null == __1.config.feature?.validate) {
-            t.skip('feature not present in this SDK: validate');
-            return;
-        }
-        const client = __1.LumaSDK.test(undefined, { feature: { validate: { active: true } } });
-        await node_assert_1.default.rejects(client.ImageUpload().create({ "file_url": 1, "upload_url": "x" }), (err) => 'validate_failed' === err.code);
-    });
     (0, node_test_1.test)('basic', async (t) => {
         const live = 'TRUE' === process.env.LUMA_TEST_LIVE;
         for (const op of ['create']) {
@@ -70,7 +62,7 @@ const utility_1 = require("../../utility");
         }
         const setup = basicSetup();
         if (setup.live) {
-            return (0, live_entity_1.runLiveEntity)(setup, { "active": true, "alias": { "field": {} }, "fields": { "content_type": { "a": true, "h": "Content Type", "n": "content_type", "r": false, "t": "`$ANY`", "key$": "content_type", "index$": 0 }, "file_url": { "a": true, "h": "File Url", "n": "file_url", "r": true, "t": "`$STRING`", "key$": "file_url", "index$": 1 }, "upload_url": { "a": true, "h": "Upload Url", "n": "upload_url", "r": true, "sh": "You'll upload your image here using a PUT request.", "t": "`$STRING`", "key$": "upload_url", "index$": 2 } }, "name": "image_upload", "op": { "create": { "input": "data", "name": "create", "points": [{ "a": true, "bf": ["content_type"], "co": { "id": "POST /v1/images/create-upload-url", "source": "openapi3", "version": 2 }, "g": {}, "k": "http", "m": "POST", "o": "/v1/images/create-upload-url", "q": {}, "r": {}, "rs": { "kind": "json", "media": "application/json" }, "s": [{ "lit": "v1" }, { "lit": "images" }, { "lit": "create-upload-url" }], "t": { "req": "`reqdata`", "res": "`body`" }, "index$": 0 }], "key$": "create" } }, "relations": { "ancestors": [] }, "key$": "image_upload", "name__orig": "image_upload", "Name": "ImageUpload", "name_": "image_upload", "name-": "image-upload", "NAME": "IMAGE_UPLOAD", "index$": 23 }, { "active": true, "entity": "image_upload", "key$": "BasicImageUploadFlow", "kind": "basic", "name": "BasicImageUploadFlow", "param": {}, "step": [{ "a": true, "d": {}, "i": { "ref": "image_upload_ref01" }, "m": {}, "o": "create", "s": [], "v": [], "index$": 0 }] }, 'ImageUpload', { "POST /v1/images/create-upload-url": { "protocol": "http", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "properties": { "content_type": { "anyOf": [{ "type": "string", "enum": ["image/jpeg", "image/png"] }, { "type": "null" }], "key$": "content_type" } }, "index$": 1 } } } }, "parameters": [] } }, { strict: LIVE_STRICT, t });
+            return (0, live_entity_1.runLiveEntity)(setup, { "active": true, "alias": { "field": {} }, "fields": { "content_type": { "a": true, "h": "Content Type", "n": "content_type", "r": false, "t": "`$ANY`", "key$": "content_type", "index$": 0 }, "file_url": { "a": true, "h": "File Url", "n": "file_url", "r": true, "t": "`$STRING`", "key$": "file_url", "index$": 1 }, "upload_url": { "a": true, "h": "Upload Url", "n": "upload_url", "r": true, "sh": "You'll upload your image here using a PUT request.", "t": "`$STRING`", "key$": "upload_url", "index$": 2 } }, "name": "image_upload", "op": { "create": { "input": "data", "name": "create", "points": [{ "a": true, "bf": ["content_type"], "co": { "id": "POST /v1/images/create-upload-url", "source": "openapi3", "version": 2 }, "g": {}, "k": "http", "m": "POST", "o": "/v1/images/create-upload-url", "q": {}, "r": {}, "rs": { "kind": "json", "media": "application/json" }, "s": [{ "lit": "v1" }, { "lit": "images" }, { "lit": "create-upload-url" }], "t": { "req": "`reqdata`", "res": "`body`" }, "index$": 0 }], "key$": "create" } }, "relations": { "ancestors": [] }, "fact": { "desc": { "cell": "", "code": "", "codecell": "", "flat": "", "inline": "", "label": "", "link": "", "raw": "", "text": "", "vendor": true } }, "key$": "image_upload", "name__orig": "image_upload", "Name": "ImageUpload", "name_": "image_upload", "name-": "image-upload", "NAME": "IMAGE_UPLOAD", "index$": 24 }, { "active": true, "entity": "image_upload", "key$": "BasicImageUploadFlow", "kind": "basic", "name": "BasicImageUploadFlow", "param": {}, "step": [{ "a": true, "d": {}, "i": { "ref": "image_upload_ref01" }, "m": {}, "o": "create", "s": [], "v": [], "index$": 0 }] }, 'ImageUpload', { "POST /v1/images/create-upload-url": { "protocol": "http", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "properties": { "content_type": { "anyOf": [{ "type": "string", "enum": ["image/jpeg", "image/png"] }, { "type": "null" }], "key$": "content_type" } } } } } }, "parameters": [] } }, { strict: LIVE_STRICT, t }, 'TRUE' === process.env.VOXGIG_GETONLY_GUARD ? { "image_upload.create.0": "GET-only live run: needs POST /v1/images/create-upload-url" } : {});
         }
         const client = setup.client;
         const struct = setup.struct;

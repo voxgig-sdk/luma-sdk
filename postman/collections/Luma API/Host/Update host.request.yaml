@@ -1,0 +1,21 @@
+$kind: http-request
+id: d7a9b260-1ba0-5b1b-b40e-a9f9357d9328
+description: |-
+  The `update` operation of **host**.
+
+  SDK: `client.Host().update({ access_level: "example", email: "example", event_id: "example" })`
+url: "{{base}}/v1/events/hosts/update"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "event_id": "{{event_id}}",
+      "email": "example",
+      "access_level": "none",
+      "is_visible": true
+    }
+order: 2000

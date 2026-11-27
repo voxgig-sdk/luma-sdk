@@ -52,8 +52,18 @@ class HostEntityTest extends TestCase
                 return;
             }
         }
+        if (!empty($setup["live"]) && getenv('VOXGIG_GETONLY_GUARD') === "TRUE") {
+            fwrite(STDOUT, 'LIVE STEP {"id":"host.create.0","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/events/hosts/add"}' . "\n");
+            fwrite(STDOUT, 'LIVE STEP {"id":"host.update.1","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/events/hosts/update"}' . "\n");
+            fwrite(STDOUT, 'LIVE STEP {"id":"host.remove.2","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/events/hosts/remove"}' . "\n");
+            $this->markTestSkipped('Live coverage incomplete: host.create.0 excluded (GET-only live run: needs POST /v1/events/hosts/add); host.update.1 excluded (GET-only live run: needs POST /v1/events/hosts/update); host.remove.2 excluded (GET-only live run: needs POST /v1/events/hosts/remove)');
+        }
+
         $client = $setup["client"];
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // CREATE
         $host_ref01_ent = $client->Host(null);
         $host_ref01_data = Helpers::to_map(Vs::getprop(
@@ -63,6 +73,9 @@ class HostEntityTest extends TestCase
         $host_ref01_data = Helpers::to_map(is_object($host_ref01_data_result) && method_exists($host_ref01_data_result, 'data_get') ? $host_ref01_data_result->data_get() : $host_ref01_data_result);
         $this->assertNotNull($host_ref01_data);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // UPDATE
         $host_ref01_data_up0_up = [
         ];
@@ -76,6 +89,9 @@ class HostEntityTest extends TestCase
         $this->assertNotNull($host_ref01_resdata_up0);
         $this->assertEquals($host_ref01_resdata_up0[$host_ref01_markdef_up0_name], $host_ref01_markdef_up0_value);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
 
     }
 }

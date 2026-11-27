@@ -18,10 +18,12 @@ main: kit: entity: entity_lookup: {
           g: {
             query: [
               {
+                explode: true
                 k: "query"
                 n: "slug"
                 or: "slug"
                 r: true
+                style: "form"
                 t: "`$STRING`"
               }
             ]

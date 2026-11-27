@@ -1,5 +1,6 @@
 # Flows
 
+@"./BasicApiKeyFlow.aontu"
 @"./BasicCalendarAdminFlow.aontu"
 @"./BasicCalendarCouponFlow.aontu"
 @"./BasicCalendarEventApprovalFlow.aontu"

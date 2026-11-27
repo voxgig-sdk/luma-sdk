@@ -48,7 +48,7 @@ class TestCalendarAdminEntity:
         assert ent is not None
 
     def test_should_stream(self):
-        # Feature #4: the entity stream(action, ...) method runs the op
+        # The entity stream(action, ...) method runs the op
         # pipeline and yields result items. With the streaming feature active
         # it yields the feature's incremental output; otherwise it falls back
         # to the materialised list so stream always yields.
@@ -134,8 +134,14 @@ class TestCalendarAdminEntity:
             if _skip:
                 pytest.skip(_reason or "skipped via sdk-test-control.json")
                 return
+        if setup["live"] and os.environ.get("VOXGIG_GETONLY_GUARD") == "TRUE":
+            print("LIVE STEP {\"id\":\"calendar_admin.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/admins/add\"}")
+            return self._run_get_only_flow(setup)
+
         client = setup["client"]
 
+        if setup["live"]:
+            runner.live_pace()
         # CREATE
         calendar_admin_ref01_ent = client.CalendarAdmin(None)
         calendar_admin_ref01_data = helpers.to_map(vs.getprop(
@@ -145,6 +151,8 @@ class TestCalendarAdminEntity:
         assert calendar_admin_ref01_data is not None
         assert calendar_admin_ref01_data["id"] is not None
 
+        if setup["live"]:
+            runner.live_pace()
         # LIST
         calendar_admin_ref01_match = {}
 
@@ -155,6 +163,26 @@ class TestCalendarAdminEntity:
             runner.entity_list_to_data(calendar_admin_ref01_list_result),
             {"id": calendar_admin_ref01_data["id"]})
         assert not vs.isempty(found_item)
+
+
+    def _run_get_only_flow(self, setup):
+        client = setup["client"]
+
+        # Bootstrap entity data from existing test data.
+        calendar_admin_ref01_data_raw = vs.items(helpers.to_map(
+            vs.getpath(setup["data"], "existing.calendar_admin")))
+        calendar_admin_ref01_data = None
+        if len(calendar_admin_ref01_data_raw) > 0:
+            calendar_admin_ref01_data = helpers.to_map(calendar_admin_ref01_data_raw[0][1])
+
+        if setup["live"]:
+            runner.live_pace()
+        # LIST
+        calendar_admin_ref01_ent = client.CalendarAdmin(None)
+        calendar_admin_ref01_match = {}
+
+        calendar_admin_ref01_list_result = calendar_admin_ref01_ent.list(calendar_admin_ref01_match, None)
+        assert isinstance(calendar_admin_ref01_list_result, list)
 
 
 

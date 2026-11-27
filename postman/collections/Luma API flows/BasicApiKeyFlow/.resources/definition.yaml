@@ -1,0 +1,4 @@
+$kind: collection
+id: "73feda22-448e-5a62-a36e-95724bee14a9"
+description: "The `BasicApiKeyFlow` flow of **api_key**."
+order: 1000

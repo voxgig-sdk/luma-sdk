@@ -88,6 +88,13 @@ main: kit: entity: guest: {
       sh: "When the guest was invited to the event."
       t: "`$ANY`"
     }
+    is_ticket_key_invalidated: {
+      h: "Is Ticket Key Invalidated"
+      n: "is_ticket_key_invalidated"
+      r: true
+      sh: "True when `id` is a ticket key whose ticket has been removed, transferred or refunded."
+      t: "`$BOOLEAN`"
+    }
     joined_at: {
       h: "Joined At"
       n: "joined_at"
@@ -234,10 +241,11 @@ main: kit: entity: guest: {
       ]
     }
     utm_source: {
+      de: true
       h: "Utm Source"
       n: "utm_source"
       r: true
-      sh: "The UTM source parameter captured when the guest registered (from the `?utm_source=` query parameter)."
+      sh: "Use `attribution_params.utm_source` instead."
       t: [
         "`$ONE`"
         [
@@ -311,45 +319,57 @@ main: kit: entity: guest: {
           g: {
             query: [
               {
+                explode: true
                 k: "query"
                 n: "approval_status"
                 or: "approval_status"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
               {
+                explode: true
                 k: "query"
                 n: "event_id"
                 or: "event_id"
                 r: true
+                style: "form"
                 t: "`$STRING`"
               }
               {
+                explode: true
                 k: "query"
                 n: "pagination_cursor"
                 or: "pagination_cursor"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
               {
+                explode: true
                 k: "query"
                 n: "pagination_limit"
                 or: "pagination_limit"
                 r: false
+                style: "form"
                 t: "`$NUMBER`"
               }
               {
+                explode: true
                 k: "query"
                 n: "sort_column"
                 or: "sort_column"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
               {
+                explode: true
                 k: "query"
                 n: "sort_direction"
                 or: "sort_direction"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
             ]
@@ -398,17 +418,21 @@ main: kit: entity: guest: {
           g: {
             query: [
               {
+                explode: true
                 k: "query"
                 n: "event_id"
                 or: "event_id"
                 r: true
+                style: "form"
                 t: "`$STRING`"
               }
               {
+                explode: true
                 k: "query"
                 n: "id"
                 or: "id"
                 r: true
+                style: "form"
                 t: "`$STRING`"
               }
             ]

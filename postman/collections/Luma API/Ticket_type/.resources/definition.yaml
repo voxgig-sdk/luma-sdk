@@ -1,0 +1,25 @@
+$kind: collection
+id: "715632db-50dd-5217-8f61-b95b2b018b21"
+description: |-
+  The **ticket_type** entity. Its requests address one record by `{{ticket_type_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `cents` | any |  |  |
+  | `currency` | string |  |  |
+  | `description` | string |  |  |
+  | `event_id` | string | yes |  |
+  | `event_ticket_type_id` | string | yes |  |
+  | `id` | string | yes |  |
+  | `is_flexible` | boolean |  |  |
+  | `is_hidden` | boolean |  |  |
+  | `max_capacity` | number |  |  |
+  | `max_per_guest` | number |  |  |
+  | `min_cents` | any |  |  |
+  | `name` | string | yes |  |
+  | `require_approval` | boolean |  |  |
+  | `tint_color` | any |  |  |
+  | `type` | string | yes |  |
+  | `valid_end_at` | any |  |  |
+  | `valid_start_at` | any |  |  |
+order: 33000

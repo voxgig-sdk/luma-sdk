@@ -1,0 +1,4 @@
+$kind: collection
+id: "1f25595c-f5f4-546a-beb9-f3c8789107a9"
+description: "The `BasicGuestInviteFlow` flow of **guest_invite**."
+order: 22000

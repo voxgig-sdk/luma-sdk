@@ -54,6 +54,9 @@ describe("EntityLookupEntity", function()
       entity_lookup_ref01_data = helpers.to_map(entity_lookup_ref01_data_raw[1][2])
     end
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- LOAD
     local entity_lookup_ref01_ent = client:EntityLookup(nil)
     local entity_lookup_ref01_match_dt0 = {}

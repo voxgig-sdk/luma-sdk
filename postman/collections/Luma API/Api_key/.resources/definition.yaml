@@ -1,0 +1,16 @@
+$kind: collection
+id: cfceef1b-acf3-5d17-8d50-d3f92319b676
+description: |-
+  The **api_key** entity. Its requests address one record by `{{api_key_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `acting_user` | any | yes |  |
+  | `calendar` | any | yes |  |
+  | `created_at` | string | yes |  |
+  | `id` | string | yes |  |
+  | `last_used_at` | any | yes |  |
+  | `masked_key` | string | yes |  |
+  | `name` | string | yes |  |
+  | `scope` | any | yes |  |
+order: 1000

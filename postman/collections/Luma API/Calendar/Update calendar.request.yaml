@@ -1,0 +1,41 @@
+$kind: http-request
+id: "760f3e7f-35e9-5ad4-a642-a08558768dd0"
+description: |-
+  The `update` operation of **calendar**.
+
+  SDK: `client.Calendar().update({ avatar_url: "example", calendar_id: "example", description: "example" })`
+url: "{{base}}/v1/calendars/update"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "calendar_id": "{{calendar_id}}",
+      "name": "example",
+      "launch_status": "launched",
+      "slug": "example",
+      "description": "example",
+      "avatar_url": "https://example.com",
+      "tint_color": "example",
+      "website": "example",
+      "instagram_handle": "example",
+      "twitter_handle": "example",
+      "youtube_handle": "example",
+      "tiktok_handle": "example",
+      "linkedin_handle": "example",
+      "location": {
+        "type": "example",
+        "place_id": "example"
+      },
+      "event_defaults": {
+        "visibility": "public",
+        "show_guest_list": true,
+        "feedback_email": {
+          "enabled": true
+        }
+      }
+    }
+order: 2000

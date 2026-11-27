@@ -1,0 +1,12 @@
+$kind: collection
+id: "1b835401-2791-5c2b-8be3-98d91fc1219b"
+description: |-
+  The **contact_tag** entity. Its requests address one record by `{{contact_tag_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `color` | any |  |  |
+  | `id` | string | yes |  |
+  | `name` | string | yes |  |
+  | `tag_id` | string | yes |  |
+order: 11000

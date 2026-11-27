@@ -1,0 +1,71 @@
+$kind: http-request
+id: "1cb945fe-419a-552e-9208-c53f799f9346"
+description: |-
+  The `update` operation of **event**.
+
+  SDK: `client.Event().update({ can_register_for_multiple_tickets: true, confirmation_email_md: "example", cover_url: "example" })`
+url: "{{base}}/v1/events/update"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "event_id": "{{event_id}}",
+      "suppress_email": true,
+      "suppress_notifications": true,
+      "tax_config": {
+        "tax_percent": 1,
+        "tax_name": "example"
+      },
+      "confirmation_email_md": "example",
+      "pending_approval_email_md": "example",
+      "declined_email_md": "example",
+      "can_register_for_multiple_tickets": true,
+      "cover_url": "example",
+      "create_meeting": "zoom",
+      "meeting_owner_email": "user@example.com",
+      "description_md": "example",
+      "end_at": "2026-01-01T00:00:00Z",
+      "font": "alternate",
+      "geo_address_json": {
+        "type": "example",
+        "address": "example"
+      },
+      "location_visibility": "public",
+      "max_capacity": 1,
+      "meeting_url": "example",
+      "name": "example",
+      "name_requirement": "full-name",
+      "phone_number_requirement": "optional",
+      "registration_open": true,
+      "registration_questions": [
+        {
+          "id": "example",
+          "label": "example",
+          "required": true,
+          "source": {
+            "type": "example",
+            "calendar_api_id": "example",
+            "question_id": "example"
+          },
+          "question_type": "example"
+        }
+      ],
+      "reminders_disabled": true,
+      "feedback_email": {
+        "enabled": true,
+        "delay": "example"
+      },
+      "show_guest_list": true,
+      "slug": "example",
+      "start_at": "2026-01-01T00:00:00Z",
+      "theme": "standard",
+      "timezone": "example",
+      "tint_color": "example",
+      "visibility": "public",
+      "waitlist_status": "disabled"
+    }
+order: 3000

@@ -52,8 +52,19 @@ class EventEntityTest extends TestCase
                 return;
             }
         }
+        if (!empty($setup["live"]) && getenv('VOXGIG_GETONLY_GUARD') === "TRUE") {
+            fwrite(STDOUT, 'LIVE STEP {"id":"event.create.0","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/events/create"}' . "\n");
+            fwrite(STDOUT, 'LIVE STEP {"id":"event.update.1","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/events/update"}' . "\n");
+            fwrite(STDOUT, 'LIVE STEP {"id":"event.load.2","state":"excluded","attempted":false,"reason":"GET-only live run: reads a record only event.create.0 gives"}' . "\n");
+            fwrite(STDOUT, 'LIVE STEP {"id":"event.remove.3","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/events/cancel"}' . "\n");
+            $this->markTestSkipped('Live coverage incomplete: event.create.0 excluded (GET-only live run: needs POST /v1/events/create); event.update.1 excluded (GET-only live run: needs POST /v1/events/update); event.load.2 excluded (GET-only live run: reads a record only event.create.0 gives); event.remove.3 excluded (GET-only live run: needs POST /v1/events/cancel)');
+        }
+
         $client = $setup["client"];
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // CREATE
         $event_ref01_ent = $client->Event(null);
         $event_ref01_data = Helpers::to_map(Vs::getprop(
@@ -64,6 +75,9 @@ class EventEntityTest extends TestCase
         $this->assertNotNull($event_ref01_data);
         $this->assertNotNull($event_ref01_data["id"]);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // UPDATE
         $event_ref01_data_up0_up = [
             "id" => $event_ref01_data["id"],
@@ -76,9 +90,12 @@ class EventEntityTest extends TestCase
         $event_ref01_resdata_up0_result = $event_ref01_ent->update($event_ref01_data_up0_up, null);
         $event_ref01_resdata_up0 = Helpers::to_map(is_object($event_ref01_resdata_up0_result) && method_exists($event_ref01_resdata_up0_result, 'data_get') ? $event_ref01_resdata_up0_result->data_get() : $event_ref01_resdata_up0_result);
         $this->assertNotNull($event_ref01_resdata_up0);
-        $this->assertEquals($event_ref01_resdata_up0["id"], $event_ref01_data_up0_up["id"]);
+        $this->assertTrue(Runner::live_same_id($event_ref01_resdata_up0["id"] ?? null, $event_ref01_data_up0_up["id"]));
         $this->assertEquals($event_ref01_resdata_up0[$event_ref01_markdef_up0_name], $event_ref01_markdef_up0_value);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // LOAD
         $event_ref01_match_dt0 = [
             "id" => $event_ref01_data["id"],
@@ -86,8 +103,11 @@ class EventEntityTest extends TestCase
         $event_ref01_data_dt0_loaded = $event_ref01_ent->load($event_ref01_match_dt0, null);
         $event_ref01_data_dt0_load_result = Helpers::to_map(is_object($event_ref01_data_dt0_loaded) && method_exists($event_ref01_data_dt0_loaded, 'data_get') ? $event_ref01_data_dt0_loaded->data_get() : $event_ref01_data_dt0_loaded);
         $this->assertNotNull($event_ref01_data_dt0_load_result);
-        $this->assertEquals($event_ref01_data_dt0_load_result["id"], $event_ref01_data["id"]);
+        $this->assertTrue(Runner::live_same_id($event_ref01_data_dt0_load_result["id"] ?? null, $event_ref01_data["id"]));
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // REMOVE
         $event_ref01_match_rm0 = [
             "id" => $event_ref01_data["id"],

@@ -48,7 +48,7 @@ class TestWebhookEntity:
         assert ent is not None
 
     def test_should_stream(self):
-        # Feature #4: the entity stream(action, ...) method runs the op
+        # The entity stream(action, ...) method runs the op
         # pipeline and yields result items. With the streaming feature active
         # it yields the feature's incremental output; otherwise it falls back
         # to the materialised list so stream always yields.
@@ -134,8 +134,17 @@ class TestWebhookEntity:
             if _skip:
                 pytest.skip(_reason or "skipped via sdk-test-control.json")
                 return
+        if setup["live"] and os.environ.get("VOXGIG_GETONLY_GUARD") == "TRUE":
+            print("LIVE STEP {\"id\":\"webhook.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v2/webhooks/create\"}")
+            print("LIVE STEP {\"id\":\"webhook.update.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v2/webhooks/update\"}")
+            print("LIVE STEP {\"id\":\"webhook.remove.4\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/webhooks/delete\"}")
+            print("LIVE STEP {\"id\":\"webhook.list.5\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: checks a removal this run does not make\"}")
+            return self._run_get_only_flow(setup)
+
         client = setup["client"]
 
+        if setup["live"]:
+            runner.live_pace()
         # CREATE
         webhook_ref01_ent = client.Webhook(None)
         webhook_ref01_data = helpers.to_map(vs.getprop(
@@ -145,6 +154,8 @@ class TestWebhookEntity:
         assert webhook_ref01_data is not None
         assert webhook_ref01_data["id"] is not None
 
+        if setup["live"]:
+            runner.live_pace()
         # LIST
         webhook_ref01_match = {}
 
@@ -156,6 +167,8 @@ class TestWebhookEntity:
             {"id": webhook_ref01_data["id"]})
         assert not vs.isempty(found_item)
 
+        if setup["live"]:
+            runner.live_pace()
         # UPDATE
         webhook_ref01_data_up0_up = {
             "id": webhook_ref01_data["id"],
@@ -167,9 +180,11 @@ class TestWebhookEntity:
 
         webhook_ref01_resdata_up0 = helpers.to_map(runner.entity_data(webhook_ref01_ent.update(webhook_ref01_data_up0_up, None)))
         assert webhook_ref01_resdata_up0 is not None
-        assert webhook_ref01_resdata_up0["id"] == webhook_ref01_data_up0_up["id"]
+        assert runner.live_same_id(webhook_ref01_resdata_up0.get("id"), webhook_ref01_data_up0_up["id"])
         assert webhook_ref01_resdata_up0[webhook_ref01_markdef_up0_name] == webhook_ref01_markdef_up0_value
 
+        if setup["live"]:
+            runner.live_pace()
         # LOAD
         webhook_ref01_match_dt0 = {
             "id": webhook_ref01_data["id"],
@@ -177,14 +192,18 @@ class TestWebhookEntity:
         webhook_ref01_data_dt0_loaded = webhook_ref01_ent.load(webhook_ref01_match_dt0, None)
         webhook_ref01_data_dt0_load_result = helpers.to_map(runner.entity_data(webhook_ref01_data_dt0_loaded))
         assert webhook_ref01_data_dt0_load_result is not None
-        assert webhook_ref01_data_dt0_load_result["id"] == webhook_ref01_data["id"]
+        assert runner.live_same_id(webhook_ref01_data_dt0_load_result.get("id"), webhook_ref01_data["id"])
 
+        if setup["live"]:
+            runner.live_pace()
         # REMOVE
         webhook_ref01_match_rm0 = {
             "id": webhook_ref01_data["id"],
         }
         webhook_ref01_ent.remove(webhook_ref01_match_rm0, None)
 
+        if setup["live"]:
+            runner.live_pace()
         # LIST
         webhook_ref01_match_rt0 = {}
 
@@ -195,6 +214,43 @@ class TestWebhookEntity:
             runner.entity_list_to_data(webhook_ref01_list_rt0_result),
             {"id": webhook_ref01_data["id"]})
         assert vs.isempty(not_found_item)
+
+
+    def _run_get_only_flow(self, setup):
+        client = setup["client"]
+        if setup["live"]:
+            _live_id = None if setup.get("synthetic_only") else setup["idmap"].get("webhook01")
+            runner.live_pace()
+            runner.live_existing(setup, LIVE_STRICT, "webhook",
+                                 lambda: client.Webhook(None).list({}, None),
+                                 "id", _live_id)
+
+        # Bootstrap entity data from existing test data.
+        webhook_ref01_data_raw = vs.items(helpers.to_map(
+            vs.getpath(setup["data"], "existing.webhook")))
+        webhook_ref01_data = None
+        if len(webhook_ref01_data_raw) > 0:
+            webhook_ref01_data = helpers.to_map(webhook_ref01_data_raw[0][1])
+
+        if setup["live"]:
+            runner.live_pace()
+        # LIST
+        webhook_ref01_ent = client.Webhook(None)
+        webhook_ref01_match = {}
+
+        webhook_ref01_list_result = webhook_ref01_ent.list(webhook_ref01_match, None)
+        assert isinstance(webhook_ref01_list_result, list)
+
+        if setup["live"]:
+            runner.live_pace()
+        # LOAD
+        webhook_ref01_match_dt0 = {
+            "id": webhook_ref01_data["id"],
+        }
+        webhook_ref01_data_dt0_loaded = webhook_ref01_ent.load(webhook_ref01_match_dt0, None)
+        webhook_ref01_data_dt0_load_result = helpers.to_map(runner.entity_data(webhook_ref01_data_dt0_loaded))
+        assert webhook_ref01_data_dt0_load_result is not None
+        assert runner.live_same_id(webhook_ref01_data_dt0_load_result.get("id"), webhook_ref01_data["id"])
 
 
 

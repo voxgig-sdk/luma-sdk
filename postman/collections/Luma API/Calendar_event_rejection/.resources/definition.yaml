@@ -1,0 +1,11 @@
+$kind: collection
+id: "42353e63-cf1b-5b37-b14f-38a7823aaea9"
+description: |-
+  The **calendar_event_rejection** entity. Its requests address one record by `{{calendar_event_rejection_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `calendar_event_id` | string | yes |  |
+  | `message` | string |  |  |
+  | `notify_submitter` | boolean |  |  |
+order: 7000

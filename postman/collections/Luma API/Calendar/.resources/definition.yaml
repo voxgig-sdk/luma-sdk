@@ -1,0 +1,29 @@
+$kind: collection
+id: "1b9bd8f0-b8bf-5d85-b890-4abf4322edc5"
+description: |-
+  The **calendar** entity. Its requests address one record by `{{calendar_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `avatar_url` | string | yes |  |
+  | `calendar_id` | string | yes |  |
+  | `coordinate` | any | yes |  |
+  | `cover_image_url` | string | yes |  |
+  | `description` | string | yes |  |
+  | `event_defaults` | object | yes |  |
+  | `id` | string | yes |  |
+  | `instagram_handle` | string | yes |  |
+  | `is_personal` | boolean | yes |  |
+  | `launch_status` | string | yes |  |
+  | `linkedin_handle` | string | yes |  |
+  | `location` | any | yes |  |
+  | `name` | string | yes |  |
+  | `slug` | string | yes |  |
+  | `social_image_url` | string | yes |  |
+  | `tiktok_handle` | string | yes |  |
+  | `tint_color` | any | yes |  |
+  | `twitter_handle` | string | yes |  |
+  | `url` | string | yes |  |
+  | `website` | string | yes |  |
+  | `youtube_handle` | string | yes |  |
+order: 2000

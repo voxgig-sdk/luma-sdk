@@ -51,8 +51,14 @@ class TestCalendarEventApprovalEntity:
             if _skip:
                 pytest.skip(_reason or "skipped via sdk-test-control.json")
                 return
+        if setup["live"] and os.environ.get("VOXGIG_GETONLY_GUARD") == "TRUE":
+            print("LIVE STEP {\"id\":\"calendar_event_approval.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/events/approve\"}")
+            pytest.skip("Live coverage incomplete: calendar_event_approval.create.0 excluded (GET-only live run: needs POST /v1/calendars/events/approve)")
+
         client = setup["client"]
 
+        if setup["live"]:
+            runner.live_pace()
         # CREATE
         calendar_event_approval_ref01_ent = client.CalendarEventApproval(None)
         calendar_event_approval_ref01_data = helpers.to_map(vs.getprop(

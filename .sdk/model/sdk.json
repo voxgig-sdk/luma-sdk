@@ -1,15 +1,6 @@
 {
-  "NAME": "LUMA",
-  "Name": "Luma",
   "def": "luma-openapi.json",
   "main": {
-    "api": {
-      "entity": {},
-      "guide": {}
-    },
-    "custom": {
-      "plurals": {}
-    },
     "def": {
       "desc": ""
     },
@@ -33,6 +24,7 @@
         "repr": "auto"
       },
       "contributor": {},
+      "copies": "overwrite",
       "doc": {
         "active": true,
         "assets": {
@@ -123,6 +115,139 @@
         "target": {}
       },
       "entity": {
+        "api_key": {
+          "active": true,
+          "alias": {
+            "field": {}
+          },
+          "fields": {
+            "acting_user": {
+              "a": true,
+              "h": "Acting User",
+              "n": "acting_user",
+              "r": true,
+              "sh": "The user this key’s requests act as: the calendar owner, for a personal calendar’s key.",
+              "t": "`$ANY`"
+            },
+            "calendar": {
+              "a": true,
+              "h": "Calendar",
+              "n": "calendar",
+              "r": true,
+              "sh": "The calendar this request acts on: the key’s calendar, or for an organization key the calendar in the `x-luma-calendar-id` header.",
+              "t": "`$ANY`"
+            },
+            "created_at": {
+              "a": true,
+              "fo": "date-time",
+              "h": "Created At",
+              "n": "created_at",
+              "r": true,
+              "sh": "ISO 8601 Datetime.",
+              "t": "`$STRING`"
+            },
+            "id": {
+              "a": true,
+              "h": "Id",
+              "n": "id",
+              "r": true,
+              "sh": "API key ID, this usually starts with apik-",
+              "t": "`$STRING`"
+            },
+            "last_used_at": {
+              "a": true,
+              "h": "Last Used At",
+              "n": "last_used_at",
+              "r": true,
+              "sh": "When the key was last used, updated at most every 15 minutes.",
+              "t": "`$ANY`"
+            },
+            "masked_key": {
+              "a": true,
+              "h": "Masked Key",
+              "n": "masked_key",
+              "r": true,
+              "sh": "The key with all but its prefix (like `luma_sk_`) and last characters hidden.",
+              "t": "`$STRING`"
+            },
+            "name": {
+              "a": true,
+              "h": "Name",
+              "n": "name",
+              "r": true,
+              "t": [
+                "`$ONE`",
+                [
+                  "`$STRING`",
+                  "`$NULL`"
+                ]
+              ]
+            },
+            "scope": {
+              "a": true,
+              "h": "Scope",
+              "n": "scope",
+              "r": true,
+              "sh": "What the key can access: a single calendar, or every calendar in an organization.",
+              "t": "`$ANY`",
+              "union": {
+                "branches": 2,
+                "count": 1,
+                "depth": 0
+              }
+            }
+          },
+          "id": {
+            "field": "id",
+            "name": "id"
+          },
+          "name": "api_key",
+          "op": {
+            "load": {
+              "active": true,
+              "input": "data",
+              "name": "load",
+              "points": [
+                {
+                  "a": true,
+                  "co": {
+                    "id": "GET /v1/api-keys/get-self",
+                    "source": "openapi3",
+                    "version": 2
+                  },
+                  "g": {},
+                  "k": "http",
+                  "m": "GET",
+                  "o": "/v1/api-keys/get-self",
+                  "q": {},
+                  "r": {},
+                  "rs": {
+                    "kind": "json",
+                    "media": "application/json"
+                  },
+                  "s": [
+                    {
+                      "lit": "v1"
+                    },
+                    {
+                      "lit": "api-keys"
+                    },
+                    {
+                      "lit": "get-self"
+                    }
+                  ],
+                  "t": {
+                    "req": "`reqdata`",
+                    "res": "`body`"
+                  }
+                }
+              ]
+            }
+          },
+          "relations": {
+            "ancestors": []
+          }
+        },
         "calendar": {
           "active": true,
           "alias": {
@@ -198,6 +323,20 @@
                   "`$NULL`"
                 ]
               ]
+            },
+            "event_defaults": {
+              "a": true,
+              "h": "Event Defaults",
+              "n": "event_defaults",
+              "op": {
+                "update": {
+                  "req": false,
+                  "type": "`$OBJECT`"
+                }
+              },
+              "r": true,
+              "sh": "Settings new events on this calendar start with.",
+              "t": "`$OBJECT`"
             },
             "id": {
               "a": true,
@@ -473,6 +612,7 @@
           "name": "calendar",
           "op": {
             "load": {
+              "active": true,
               "input": "data",
               "name": "load",
               "points": [
@@ -512,6 +652,7 @@
               ]
             },
             "update": {
+              "active": true,
               "input": "data",
               "name": "update",
               "points": [
@@ -521,6 +662,7 @@
                     "avatar_url",
                     "calendar_id",
                     "description",
+                    "event_defaults",
                     "instagram_handle",
                     "launch_status",
                     "linkedin_handle",
@@ -661,6 +803,7 @@
           "name": "calendar_admin",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -706,6 +849,7 @@
               ]
             },
             "list": {
+              "active": true,
               "input": "data",
               "name": "list",
               "points": [
@@ -847,7 +991,7 @@
                 }
               },
               "r": true,
-              "sh": "Number of times the coupon can be used.",
+              "sh": "Number of times the coupon can be used, up to 100000.",
               "t": "`$INTEGER`"
             },
             "valid_end_at": {
@@ -892,6 +1036,7 @@
           "name": "calendar_coupon",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -941,6 +1086,7 @@
               ]
             },
             "list": {
+              "active": true,
               "input": "data",
               "name": "list",
               "points": [
@@ -955,18 +1101,22 @@
                     "query": [
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "pagination_cursor",
                         "or": "pagination_cursor",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "pagination_limit",
                         "or": "pagination_limit",
                         "r": false,
+                        "style": "form",
                         "t": "`$NUMBER`"
                       }
                     ]
@@ -1002,6 +1152,7 @@
               ]
             },
             "update": {
+              "active": true,
               "input": "data",
               "name": "update",
               "points": [
@@ -1097,6 +1248,7 @@
           "name": "calendar_event",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -1152,6 +1304,7 @@
               ]
             },
             "list": {
+              "active": true,
               "input": "data",
               "name": "list",
               "points": [
@@ -1166,74 +1319,92 @@
                     "query": [
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "access",
                         "or": "access",
                         "r": false,
+                        "style": "form",
                         "t": "`$ARRAY`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "after",
                         "or": "after",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "before",
                         "or": "before",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "pagination_cursor",
                         "or": "pagination_cursor",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "pagination_limit",
                         "or": "pagination_limit",
                         "r": false,
+                        "style": "form",
                         "t": "`$NUMBER`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "platform",
                         "or": "platforms",
                         "r": false,
+                        "style": "form",
                         "t": "`$ARRAY`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "sort_column",
                         "or": "sort_column",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "sort_direction",
                         "or": "sort_direction",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "status",
                         "or": "status",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       }
                     ]
@@ -1269,6 +1440,7 @@
               ]
             },
             "load": {
+              "active": true,
               "input": "data",
               "name": "load",
               "points": [
@@ -1283,34 +1455,42 @@
                     "query": [
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "event_api_id",
                         "or": "event_api_id",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "event_id",
                         "or": "event_id",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "platform",
                         "or": "platform",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "url",
                         "or": "url",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       }
                     ]
@@ -1368,6 +1548,7 @@
           "name": "calendar_event_approval",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -1451,6 +1632,7 @@
           "name": "calendar_event_rejection",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -1647,6 +1829,7 @@
           "name": "contact",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -1693,6 +1876,7 @@
               ]
             },
             "list": {
+              "active": true,
               "input": "data",
               "name": "list",
               "points": [
@@ -1707,10 +1891,12 @@
                     "query": [
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "calendar_membership_tier_id",
                         "or": "calendar_membership_tier_id",
                         "r": false,
+                        "style": "form",
                         "t": [
                           "`$ONE`",
                           [
@@ -1721,34 +1907,42 @@
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "membership_status",
                         "or": "membership_status",
                         "r": false,
+                        "style": "form",
                         "t": "`$ANY`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "pagination_cursor",
                         "or": "pagination_cursor",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "pagination_limit",
                         "or": "pagination_limit",
                         "r": false,
+                        "style": "form",
                         "t": "`$NUMBER`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "query",
                         "or": "query",
                         "r": false,
+                        "style": "form",
                         "t": [
                           "`$ONE`",
                           [
@@ -1759,26 +1953,32 @@
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "sort_column",
                         "or": "sort_column",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "sort_direction",
                         "or": "sort_direction",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "tag",
                         "or": "tags",
                         "r": false,
+                        "style": "form",
                         "t": "`$ANY`"
                       }
                     ]
@@ -1814,6 +2014,7 @@
               ]
             },
             "remove": {
+              "active": true,
               "input": "data",
               "name": "remove",
               "points": [
@@ -1890,6 +2091,7 @@
           "name": "contact_block",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -1966,6 +2168,7 @@
           "name": "contact_restore",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -2072,6 +2275,7 @@
           "name": "contact_tag",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -2118,6 +2322,7 @@
               ]
             },
             "list": {
+              "active": true,
               "input": "data",
               "name": "list",
               "points": [
@@ -2160,6 +2365,7 @@
               ]
             },
             "remove": {
+              "active": true,
               "input": "data",
               "name": "remove",
               "points": [
@@ -2205,6 +2411,7 @@
               ]
             },
             "update": {
+              "active": true,
               "input": "data",
               "name": "update",
               "points": [
@@ -2306,6 +2513,7 @@
           "name": "contact_tag_assignment",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -2353,6 +2561,7 @@
               ]
             },
             "remove": {
+              "active": true,
               "input": "data",
               "name": "remove",
               "points": [
@@ -2461,6 +2670,7 @@
           "name": "cover_image",
           "op": {
             "list": {
+              "active": true,
               "input": "data",
               "name": "list",
               "points": [
@@ -2475,26 +2685,32 @@
                     "query": [
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "pagination_cursor",
                         "or": "pagination_cursor",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "pagination_limit",
                         "or": "pagination_limit",
                         "r": false,
+                        "style": "form",
                         "t": "`$NUMBER`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "query",
                         "or": "query",
                         "r": true,
+                        "style": "form",
                         "t": "`$STRING`"
                       }
                     ]
@@ -2544,6 +2760,7 @@
           "name": "entity_lookup",
           "op": {
             "load": {
+              "active": true,
               "input": "data",
               "name": "load",
               "points": [
@@ -2558,10 +2775,12 @@
                     "query": [
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "slug",
                         "or": "slug",
                         "r": true,
+                        "style": "form",
                         "t": "`$STRING`"
                       }
                     ]
@@ -2638,7 +2857,7 @@
               "h": "Create Meeting",
               "n": "create_meeting",
               "r": false,
-              "sh": "Create a new Zoom meeting or Google Meet with the Zoom or Google account the user has connected to Luma, and use its join link as the event's `meeting_url`.",
+              "sh": "Create a new Zoom meeting or Google Meet with a connected Zoom or Google account and use its join link as the event's `meeting_url`.",
               "t": "`$STRING`"
             },
             "declined_email_md": {
@@ -2678,7 +2897,7 @@
               "a": true,
               "h": "Feedback Email",
               "n": "feedback_email",
-              "r": true,
+              "r": false,
               "sh": "Settings for the post-event feedback email sent to guests.",
               "t": "`$OBJECT`"
             },
@@ -2731,6 +2950,15 @@
                   "`$NULL`"
                 ]
               ]
+            },
+            "meeting_owner_email": {
+              "a": true,
+              "fo": "email",
+              "h": "Meeting Owner Email",
+              "n": "meeting_owner_email",
+              "r": false,
+              "sh": "Whose connected Zoom or Google account creates the meeting for `create_meeting`.",
+              "t": "`$STRING`"
             },
             "meeting_url": {
               "a": true,
@@ -2926,6 +3154,7 @@
           "name": "event",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -2944,6 +3173,7 @@
                     "geo_address_json",
                     "location_visibility",
                     "max_capacity",
+                    "meeting_owner_email",
                     "meeting_url",
                     "name",
                     "name_requirement",
@@ -2996,6 +3226,7 @@
               ]
             },
             "load": {
+              "active": true,
               "input": "data",
               "name": "load",
               "points": [
@@ -3010,10 +3241,12 @@
                     "query": [
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "event_id",
                         "or": "event_id",
                         "r": true,
+                        "style": "form",
                         "t": "`$STRING`"
                       }
                     ]
@@ -3050,6 +3283,7 @@
               ]
             },
             "remove": {
+              "active": true,
               "input": "data",
               "name": "remove",
               "points": [
@@ -3094,6 +3328,7 @@
               ]
             },
             "update": {
+              "active": true,
               "input": "data",
               "name": "update",
               "points": [
@@ -3113,6 +3348,7 @@
                     "geo_address_json",
                     "location_visibility",
                     "max_capacity",
+                    "meeting_owner_email",
                     "meeting_url",
                     "name",
                     "name_requirement",
@@ -3340,6 +3576,7 @@
           "name": "event_blast",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -3389,6 +3626,7 @@
               ]
             },
             "list": {
+              "active": true,
               "input": "data",
               "name": "list",
               "points": [
@@ -3403,10 +3641,12 @@
                     "query": [
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "event_id",
                         "or": "event_id",
                         "r": true,
+                        "style": "form",
                         "t": "`$STRING`"
                       }
                     ]
@@ -3446,6 +3686,7 @@
               ]
             },
             "load": {
+              "active": true,
               "input": "data",
               "name": "load",
               "points": [
@@ -3460,10 +3701,12 @@
                     "query": [
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "blast_id",
                         "or": "blast_id",
                         "r": true,
+                        "style": "form",
                         "t": "`$STRING`"
                       }
                     ]
@@ -3503,6 +3746,7 @@
               ]
             },
             "remove": {
+              "active": true,
               "input": "data",
               "name": "remove",
               "points": [
@@ -3548,6 +3792,7 @@
               ]
             },
             "update": {
+              "active": true,
               "input": "data",
               "name": "update",
               "points": [
@@ -3643,6 +3888,7 @@
           "name": "event_cancel_request",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -3795,7 +4041,7 @@
                 }
               },
               "r": true,
-              "sh": "Number of times the coupon can be used.",
+              "sh": "Number of times the coupon can be used, up to 100000.",
               "t": "`$INTEGER`"
             },
             "valid_end_at": {
@@ -3840,6 +4086,7 @@
           "name": "event_coupon",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -3891,6 +4138,7 @@
               ]
             },
             "list": {
+              "active": true,
               "input": "data",
               "name": "list",
               "points": [
@@ -3905,26 +4153,32 @@
                     "query": [
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "event_id",
                         "or": "event_id",
                         "r": true,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "pagination_cursor",
                         "or": "pagination_cursor",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "pagination_limit",
                         "or": "pagination_limit",
                         "r": false,
+                        "style": "form",
                         "t": "`$NUMBER`"
                       }
                     ]
@@ -3964,6 +4218,7 @@
               ]
             },
             "update": {
+              "active": true,
               "input": "data",
               "name": "update",
               "points": [
@@ -4073,6 +4328,7 @@
           "name": "event_tag",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -4119,6 +4375,7 @@
               ]
             },
             "list": {
+              "active": true,
               "input": "data",
               "name": "list",
               "points": [
@@ -4161,6 +4418,7 @@
               ]
             },
             "remove": {
+              "active": true,
               "input": "data",
               "name": "remove",
               "points": [
@@ -4206,6 +4464,7 @@
               ]
             },
             "update": {
+              "active": true,
               "input": "data",
               "name": "update",
               "points": [
@@ -4299,6 +4558,7 @@
           "name": "event_tag_assignment",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -4345,6 +4605,7 @@
               ]
             },
             "remove": {
+              "active": true,
               "input": "data",
               "name": "remove",
               "points": [
@@ -4494,6 +4755,14 @@
               "r": true,
               "sh": "When the guest was invited to the event.",
               "t": "`$ANY`"
+            },
+            "is_ticket_key_invalidated": {
+              "a": true,
+              "h": "Is Ticket Key Invalidated",
+              "n": "is_ticket_key_invalidated",
+              "r": true,
+              "sh": "True when `id` is a ticket key whose ticket has been removed, transferred or refunded.",
+              "t": "`$BOOLEAN`"
             },
             "joined_at": {
               "a": true,
@@ -4659,10 +4928,11 @@
             },
             "utm_source": {
               "a": true,
+              "de": true,
               "h": "Utm Source",
               "n": "utm_source",
               "r": true,
-              "sh": "The UTM source parameter captured when the guest registered (from the `?utm_source=` query parameter).",
+              "sh": "Use `attribution_params.utm_source` instead.",
               "t": [
                 "`$ONE`",
                 [
@@ -4679,6 +4949,7 @@
           "name": "guest",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -4729,6 +5000,7 @@
               ]
             },
             "list": {
+              "active": true,
               "input": "data",
               "name": "list",
               "points": [
@@ -4743,50 +5015,62 @@
                     "query": [
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "approval_status",
                         "or": "approval_status",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "event_id",
                         "or": "event_id",
                         "r": true,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "pagination_cursor",
                         "or": "pagination_cursor",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "pagination_limit",
                         "or": "pagination_limit",
                         "r": false,
+                        "style": "form",
                         "t": "`$NUMBER`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "sort_column",
                         "or": "sort_column",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "sort_direction",
                         "or": "sort_direction",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       }
                     ]
@@ -4826,6 +5110,7 @@
               ]
             },
             "load": {
+              "active": true,
               "input": "data",
               "name": "load",
               "points": [
@@ -4840,18 +5125,22 @@
                     "query": [
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "event_id",
                         "or": "event_id",
                         "r": true,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "id",
                         "or": "id",
                         "r": true,
+                        "style": "form",
                         "t": "`$STRING`"
                       }
                     ]
@@ -4892,6 +5181,7 @@
               ]
             },
             "update": {
+              "active": true,
               "input": "data",
               "name": "update",
               "points": [
@@ -4988,6 +5278,7 @@
           "name": "guest_invite",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -5117,6 +5408,7 @@
           "name": "guest_ticket",
           "op": {
             "update": {
+              "active": true,
               "input": "data",
               "name": "update",
               "points": [
@@ -5221,6 +5513,7 @@
           "name": "host",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -5270,6 +5563,7 @@
               ]
             },
             "remove": {
+              "active": true,
               "input": "data",
               "name": "remove",
               "points": [
@@ -5316,6 +5610,7 @@
               ]
             },
             "update": {
+              "active": true,
               "input": "data",
               "name": "update",
               "points": [
@@ -5400,6 +5695,7 @@
           "name": "image_upload",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -5513,6 +5809,7 @@
           "name": "member",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -5561,6 +5858,7 @@
               ]
             },
             "update": {
+              "active": true,
               "input": "data",
               "name": "update",
               "points": [
@@ -5693,6 +5991,7 @@
           "name": "membership_tier",
           "op": {
             "list": {
+              "active": true,
               "input": "data",
               "name": "list",
               "points": [
@@ -5707,18 +6006,22 @@
                     "query": [
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "pagination_cursor",
                         "or": "pagination_cursor",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "pagination_limit",
                         "or": "pagination_limit",
                         "r": false,
+                        "style": "form",
                         "t": "`$NUMBER`"
                       }
                     ]
@@ -5841,6 +6144,7 @@
           "name": "organization_admin",
           "op": {
             "list": {
+              "active": true,
               "input": "data",
               "name": "list",
               "points": [
@@ -6223,6 +6527,7 @@
           "name": "organization_calendar",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -6280,6 +6585,7 @@
               ]
             },
             "list": {
+              "active": true,
               "input": "data",
               "name": "list",
               "points": [
@@ -6294,18 +6600,22 @@
                     "query": [
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "pagination_cursor",
                         "or": "pagination_cursor",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "pagination_limit",
                         "or": "pagination_limit",
                         "r": false,
+                        "style": "form",
                         "t": "`$NUMBER`"
                       }
                     ]
@@ -6407,6 +6717,20 @@
               "r": true,
               "sh": "ISO 8601 Datetime.",
               "t": "`$STRING`"
+            },
+            "created_by_api_key_id": {
+              "a": true,
+              "h": "Created By Api Key Id",
+              "n": "created_by_api_key_id",
+              "r": true,
+              "sh": "The API key that created the event.",
+              "t": [
+                "`$ONE`",
+                [
+                  "`$STRING`",
+                  "`$NULL`"
+                ]
+              ]
             },
             "display_price": {
               "a": true,
@@ -6623,14 +6947,27 @@
               "n": "user_api_id",
               "r": true,
               "sh": "Use `user_id` instead.",
-              "t": "`$STRING`"
+              "t": [
+                "`$ONE`",
+                [
+                  "`$STRING`",
+                  "`$NULL`"
+                ]
+              ]
             },
             "user_id": {
               "a": true,
               "h": "User Id",
               "n": "user_id",
               "r": true,
-              "t": "`$STRING`"
+              "sh": "The user who created the event.",
+              "t": [
+                "`$ONE`",
+                [
+                  "`$STRING`",
+                  "`$NULL`"
+                ]
+              ]
             },
             "visibility": {
               "a": true,
@@ -6670,6 +7007,7 @@
           "name": "organization_event",
           "op": {
             "list": {
+              "active": true,
               "input": "data",
               "name": "list",
               "points": [
@@ -6684,42 +7022,52 @@
                     "query": [
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "after",
                         "or": "after",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "before",
                         "or": "before",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "pagination_cursor",
                         "or": "pagination_cursor",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "pagination_limit",
                         "or": "pagination_limit",
                         "r": false,
+                        "style": "form",
                         "t": "`$NUMBER`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "sort_direction",
                         "or": "sort_direction",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       }
                     ]
@@ -6785,6 +7133,7 @@
           "name": "organization_event_transfer",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -6886,6 +7235,7 @@
           "name": "place",
           "op": {
             "list": {
+              "active": true,
               "input": "data",
               "name": "list",
               "points": [
@@ -6900,10 +7250,12 @@
                     "query": [
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "query",
                         "or": "query",
                         "r": true,
+                        "style": "form",
                         "t": "`$STRING`"
                       }
                     ]
@@ -7030,6 +7382,20 @@
                 ]
               ]
             },
+            "max_per_guest": {
+              "a": true,
+              "h": "Max Per Guest",
+              "n": "max_per_guest",
+              "r": false,
+              "sh": "Luma Pro calendars only.",
+              "t": [
+                "`$ONE`",
+                [
+                  "`$NUMBER`",
+                  "`$NULL`"
+                ]
+              ]
+            },
             "min_cents": {
               "a": true,
               "h": "Min Cents",
@@ -7057,6 +7423,14 @@
               "n": "require_approval",
               "r": false,
               "t": "`$BOOLEAN`"
+            },
+            "tint_color": {
+              "a": true,
+              "h": "Tint Color",
+              "n": "tint_color",
+              "r": false,
+              "sh": "Color for this ticket type, as a 3 or 6-digit hex code like `#bb2dc7`.",
+              "t": "`$ANY`"
             },
             "type": {
               "a": true,
@@ -7103,6 +7477,7 @@
           "name": "ticket_type",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -7116,9 +7491,11 @@
                     "is_flexible",
                     "is_hidden",
                     "max_capacity",
+                    "max_per_guest",
                     "min_cents",
                     "name",
                     "require_approval",
+                    "tint_color",
                     "type",
                     "valid_end_at",
                     "valid_start_at"
@@ -7160,6 +7537,7 @@
               ]
             },
             "list": {
+              "active": true,
               "input": "data",
               "name": "list",
               "points": [
@@ -7174,18 +7552,22 @@
                     "query": [
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "event_id",
                         "or": "event_id",
                         "r": true,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "include_hidden",
                         "or": "include_hidden",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       }
                     ]
@@ -7225,6 +7607,7 @@
               ]
             },
             "load": {
+              "active": true,
               "input": "data",
               "name": "load",
               "points": [
@@ -7239,10 +7622,12 @@
                     "query": [
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "event_ticket_type_id",
                         "or": "event_ticket_type_id",
                         "r": true,
+                        "style": "form",
                         "t": "`$STRING`"
                       }
                     ]
@@ -7282,6 +7667,7 @@
               ]
             },
             "remove": {
+              "active": true,
               "input": "data",
               "name": "remove",
               "points": [
@@ -7327,6 +7713,7 @@
               ]
             },
             "update": {
+              "active": true,
               "input": "data",
               "name": "update",
               "points": [
@@ -7340,9 +7727,11 @@
                     "is_flexible",
                     "is_hidden",
                     "max_capacity",
+                    "max_per_guest",
                     "min_cents",
                     "name",
                     "require_approval",
+                    "tint_color",
                     "type",
                     "valid_end_at",
                     "valid_start_at"
@@ -7462,6 +7851,7 @@
           "name": "user",
           "op": {
             "load": {
+              "active": true,
               "input": "data",
               "name": "load",
               "points": [
@@ -7576,6 +7966,7 @@
           "name": "webhook",
           "op": {
             "create": {
+              "active": true,
               "input": "data",
               "name": "create",
               "points": [
@@ -7619,6 +8010,7 @@
               ]
             },
             "list": {
+              "active": true,
               "input": "data",
               "name": "list",
               "points": [
@@ -7633,18 +8025,22 @@
                     "query": [
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "pagination_cursor",
                         "or": "pagination_cursor",
                         "r": false,
+                        "style": "form",
                         "t": "`$STRING`"
                       },
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "pagination_limit",
                         "or": "pagination_limit",
                         "r": false,
+                        "style": "form",
                         "t": "`$NUMBER`"
                       }
                     ]
@@ -7677,6 +8073,7 @@
               ]
             },
             "load": {
+              "active": true,
               "input": "data",
               "name": "load",
               "points": [
@@ -7691,10 +8088,12 @@
                     "query": [
                       {
                         "a": true,
+                        "explode": true,
                         "k": "query",
                         "n": "id",
                         "or": "id",
                         "r": true,
+                        "style": "form",
                         "t": "`$STRING`"
                       }
                     ]
@@ -7731,6 +8130,7 @@
               ]
             },
             "remove": {
+              "active": true,
               "input": "data",
               "name": "remove",
               "points": [
@@ -7773,6 +8173,7 @@
               ]
             },
             "update": {
+              "active": true,
               "input": "data",
               "name": "update",
               "points": [
@@ -7872,6 +8273,10 @@
               "active": true,
               "await": false
             },
+            "PrePoint": {
+              "active": false,
+              "await": false
+            },
             "PreRequest": {
               "active": true,
               "await": false
@@ -7899,6 +8304,10 @@
             "SetData": {
               "active": false,
               "await": false
+            },
+            "SetMatch": {
+              "active": false,
+              "await": false
             }
           },
           "name": "debug",
@@ -7924,6 +8333,9 @@
               "deps": {}
             },
             "php": {
+              "deps": {}
+            },
+            "postman": {
               "deps": {}
             },
             "py": {
@@ -7983,6 +8395,14 @@
               "active": false,
               "await": false
             },
+            "PreDone": {
+              "active": false,
+              "await": false
+            },
+            "PrePoint": {
+              "active": false,
+              "await": false
+            },
             "PreRequest": {
               "active": true,
               "await": false
@@ -8003,7 +8423,15 @@
               "active": false,
               "await": false
             },
+            "PreUnexpected": {
+              "active": false,
+              "await": false
+            },
             "SetData": {
+              "active": false,
+              "await": false
+            },
+            "SetMatch": {
               "active": false,
               "await": false
             }
@@ -8031,6 +8459,9 @@
               "deps": {}
             },
             "php": {
+              "deps": {}
+            },
+            "postman": {
               "deps": {}
             },
             "py": {
@@ -8113,6 +8544,10 @@
             "SetData": {
               "active": false,
               "await": false
+            },
+            "SetMatch": {
+              "active": false,
+              "await": false
             }
           },
           "name": "metrics",
@@ -8138,6 +8573,9 @@
               "deps": {}
             },
             "php": {
+              "deps": {}
+            },
+            "postman": {
               "deps": {}
             },
             "py": {
@@ -8192,6 +8630,14 @@
               "active": false,
               "await": false
             },
+            "PreDone": {
+              "active": false,
+              "await": false
+            },
+            "PrePoint": {
+              "active": false,
+              "await": false
+            },
             "PreRequest": {
               "active": true,
               "await": false
@@ -8212,7 +8658,15 @@
               "active": false,
               "await": false
             },
+            "PreUnexpected": {
+              "active": false,
+              "await": false
+            },
             "SetData": {
+              "active": false,
+              "await": false
+            },
+            "SetMatch": {
               "active": false,
               "await": false
             }
@@ -8240,6 +8694,9 @@
               "deps": {}
             },
             "php": {
+              "deps": {}
+            },
+            "postman": {
               "deps": {}
             },
             "py": {
@@ -8290,6 +8747,14 @@
               "active": false,
               "await": false
             },
+            "PreDone": {
+              "active": false,
+              "await": false
+            },
+            "PrePoint": {
+              "active": false,
+              "await": false
+            },
             "PreRequest": {
               "active": false,
               "await": false
@@ -8310,7 +8775,15 @@
               "active": false,
               "await": false
             },
+            "PreUnexpected": {
+              "active": false,
+              "await": false
+            },
             "SetData": {
+              "active": false,
+              "await": false
+            },
+            "SetMatch": {
               "active": false,
               "await": false
             }
@@ -8338,6 +8811,9 @@
               "deps": {}
             },
             "php": {
+              "deps": {}
+            },
+            "postman": {
               "deps": {}
             },
             "py": {
@@ -8399,6 +8875,14 @@
               "active": false,
               "await": false
             },
+            "PreDone": {
+              "active": false,
+              "await": false
+            },
+            "PrePoint": {
+              "active": false,
+              "await": false
+            },
             "PreRequest": {
               "active": false,
               "await": false
@@ -8419,7 +8903,15 @@
               "active": false,
               "await": false
             },
+            "PreUnexpected": {
+              "active": false,
+              "await": false
+            },
             "SetData": {
+              "active": false,
+              "await": false
+            },
+            "SetMatch": {
               "active": false,
               "await": false
             }
@@ -8449,6 +8941,9 @@
             "php": {
               "deps": {}
             },
+            "postman": {
+              "deps": {}
+            },
             "py": {
               "deps": {}
             },
@@ -8459,6 +8954,1012 @@
           "title": "Retry",
           "transport": "wrap",
           "version": "0.0.1"
+        },
+        "secrets": {
+          "active": true,
+          "base": "node_modules/@voxgig/sdkgen/project/.sdk",
+          "config": {
+            "options": {
+              "active": false,
+              "cache": true,
+              "exchange": {
+                "active": false,
+                "method": "POST",
+                "path": "auth/token",
+                "refresh": "",
+                "request": "refresh_token",
+                "response": "access_token",
+                "retries": 1,
+                "statuses": [
+                  401
+                ]
+              },
+              "name": "apikey",
+              "providers": []
+            },
+            "optspec": {},
+            "strict": false
+          },
+          "deps": {
+            "rust": {
+              "rustls": {
+                "active": true,
+                "default": false,
+                "features": [
+                  "std",
+                  "ring",
+                  "tls12"
+                ],
+                "kind": "prod",
+                "version": "0.23"
+              },
+              "webpki-roots": {
+                "active": true,
+                "kind": "prod",
+                "version": "0.26"
+              }
+            }
+          },
+          "description": "Secret access: resolve the API credential through a provider chain, and exchange a refresh token for short-lived access tokens",
+          "hook": {
+            "GetData": {
+              "active": false,
+              "await": false
+            },
+            "GetMatch": {
+              "active": false,
+              "await": false
+            },
+            "PostConstruct": {
+              "active": false,
+              "await": false
+            },
+            "PostConstructEntity": {
+              "active": false,
+              "await": false
+            },
+            "PostOperation": {
+              "active": false,
+              "await": false
+            },
+            "PreDone": {
+              "active": false,
+              "await": false
+            },
+            "PrePoint": {
+              "active": false,
+              "await": false
+            },
+            "PreRequest": {
+              "active": false,
+              "await": false
+            },
+            "PreResponse": {
+              "active": false,
+              "await": false
+            },
+            "PreResult": {
+              "active": false,
+              "await": false
+            },
+            "PreSpec": {
+              "active": true,
+              "await": true
+            },
+            "PreTarget": {
+              "active": false,
+              "await": false
+            },
+            "PreUnexpected": {
+              "active": false,
+              "await": false
+            },
+            "SetData": {
+              "active": false,
+              "await": false
+            },
+            "SetMatch": {
+              "active": false,
+              "await": false
+            }
+          },
+          "name": "secrets",
+          "needs": {
+            "sekreto": true
+          },
+          "origname": "",
+          "package": "@voxgig/sdkgen",
+          "plugin": {
+            "aws": {
+              "active": false,
+              "def": {
+                "c": {
+                  "sek_plugin_awsparams": "feature/secrets/plugins/aws.c",
+                  "sek_plugin_awssecrets": "feature/secrets/plugins/aws.c"
+                },
+                "clojure": {
+                  "voxgig.sekreto.plugins.aws/awsparams": "feature/secrets/voxgig/sekreto/plugins/aws.clj",
+                  "voxgig.sekreto.plugins.aws/awssecrets": "feature/secrets/voxgig/sekreto/plugins/aws.clj"
+                },
+                "cpp": {
+                  "awsparams": "feature/secrets/plugins/Aws.cpp",
+                  "awssecrets": "feature/secrets/plugins/Aws.cpp"
+                },
+                "csharp": {
+                  "AwsPlugins.Params": "feature/secrets/plugins/Aws.cs",
+                  "AwsPlugins.Secrets": "feature/secrets/plugins/Aws.cs"
+                },
+                "dart": {
+                  "awsparams": "lib/feature/secrets/sekreto/plugins/aws.dart",
+                  "awssecrets": "lib/feature/secrets/sekreto/plugins/aws.dart"
+                },
+                "elixir": {
+                  "Sekreto.Plugins.Aws.awsparams": "lib/projectname/feature/secrets/sekreto/plugins/aws.ex",
+                  "Sekreto.Plugins.Aws.awssecrets": "lib/projectname/feature/secrets/sekreto/plugins/aws.ex"
+                },
+                "go": {
+                  "aws.Params": "feature/secrets/plugins/aws/aws.go",
+                  "aws.Secrets": "feature/secrets/plugins/aws/aws.go"
+                },
+                "java": {
+                  "Aws.PARAMS": "feature/secrets/sekreto/plugins/Aws.java",
+                  "Aws.SECRETS": "feature/secrets/sekreto/plugins/Aws.java"
+                },
+                "js": {
+                  "awsparams": "src/feature/secrets/sekreto/plugins/aws.js",
+                  "awssecrets": "src/feature/secrets/sekreto/plugins/aws.js"
+                },
+                "kotlin": {
+                  "awsparams": "feature/secrets/sekreto/plugins/Aws.kt",
+                  "awssecrets": "feature/secrets/sekreto/plugins/Aws.kt"
+                },
+                "lean": {
+                  "Sekreto.awsparams": "src/feature/secrets/sekreto/plugins/SekretoPlugins/Aws.lean",
+                  "Sekreto.awssecrets": "src/feature/secrets/sekreto/plugins/SekretoPlugins/Aws.lean"
+                },
+                "lua": {
+                  "awsparams": "feature/secrets/sekreto/plugins/aws.lua",
+                  "awssecrets": "feature/secrets/sekreto/plugins/aws.lua"
+                },
+                "ocaml": {
+                  "Aws.paramsplugin": "feature/secrets/plugins/aws.ml",
+                  "Aws.secretsplugin": "feature/secrets/plugins/aws.ml"
+                },
+                "perl": {
+                  "awsparams": "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Aws.pm",
+                  "awssecrets": "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Aws.pm"
+                },
+                "php": {
+                  "awsparams": "feature/secrets/sekreto/plugins/aws.php",
+                  "awssecrets": "feature/secrets/sekreto/plugins/aws.php"
+                },
+                "py": {
+                  "awsparams": "pkg/feature/secrets/voxgig_sekreto/plugins/aws.py",
+                  "awssecrets": "pkg/feature/secrets/voxgig_sekreto/plugins/aws.py"
+                },
+                "rb": {
+                  "VoxgigSekreto::Plugins::AWSPARAMS": "feature/secrets/voxgig_sekreto/plugins/aws.rb",
+                  "VoxgigSekreto::Plugins::AWSSECRETS": "feature/secrets/voxgig_sekreto/plugins/aws.rb"
+                },
+                "rust": {
+                  "aws::params": "feature/secrets/plugins/aws.rs",
+                  "aws::secrets": "feature/secrets/plugins/aws.rs"
+                },
+                "scala": {
+                  "com.voxgig.sekreto.plugins.awsparams": "feature/secrets/sekreto/plugins/Aws.scala",
+                  "com.voxgig.sekreto.plugins.awssecrets": "feature/secrets/sekreto/plugins/Aws.scala"
+                },
+                "swift": {
+                  "awsparams": "Sources/ProjectNameSDK/feature/secrets/plugins/Aws.swift",
+                  "awssecrets": "Sources/ProjectNameSDK/feature/secrets/plugins/Aws.swift"
+                },
+                "ts": {
+                  "awsparams": "src/feature/secrets/sekreto/plugins/aws.ts",
+                  "awssecrets": "src/feature/secrets/sekreto/plugins/aws.ts"
+                },
+                "zig": {
+                  "awsparams": "feature/secrets/plugins/aws.zig",
+                  "awssecrets": "feature/secrets/plugins/aws.zig"
+                }
+              },
+              "deps": {},
+              "name": "aws",
+              "needs": {
+                "crypto": true,
+                "fetch": true
+              },
+              "path": [
+                "src/feature/secrets/sekreto/plugins/aws.ts",
+                "src/feature/secrets/sekreto/plugins/sigv4.ts",
+                "feature/secrets/plugins/aws/aws.go",
+                "feature/secrets/plugins/aws/sigv4.go",
+                "feature/secrets/plugins/aws.rs",
+                "feature/secrets/plugins/aws/sigv4.rs",
+                "feature/secrets/plugins/aws/crypto.rs",
+                "feature/secrets/voxgig_sekreto/plugins/aws.py",
+                "feature/secrets/voxgig_sekreto/plugins/sigv4.py",
+                "src/feature/secrets/sekreto/plugins/aws.js",
+                "src/feature/secrets/sekreto/plugins/sigv4.js",
+                "feature/secrets/voxgig_sekreto/plugins/aws.rb",
+                "feature/secrets/voxgig_sekreto/plugins/sigv4.rb",
+                "feature/secrets/sekreto/plugins/aws.php",
+                "feature/secrets/sekreto/plugins/sigv4.php",
+                "feature/secrets/plugins/Aws.cs",
+                "feature/secrets/plugins/Sigv4.cs",
+                "feature/secrets/sekreto/plugins/Aws.java",
+                "feature/secrets/sekreto/plugins/Aws.scala",
+                "feature/secrets/sekreto/plugins/Aws.kt",
+                "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Aws.pm",
+                "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Sigv4.pm",
+                "lib/feature/secrets/sekreto/plugins/aws.dart",
+                "lib/feature/secrets/sekreto/plugins/sigv4.dart",
+                "lib/feature/secrets/sekreto/plugins/crypto.dart",
+                "feature/secrets/voxgig/sekreto/plugins/aws.clj",
+                "feature/secrets/voxgig/sekreto/plugins/sigv4.clj",
+                "feature/secrets/sekreto/plugins/aws.ex",
+                "feature/secrets/sekreto/plugins/sigv4.ex",
+                "feature/secrets/plugins/Aws.swift",
+                "feature/secrets/plugins/Sigv4.swift",
+                "feature/secrets/plugins/Crypto.swift",
+                "src/feature/secrets/sekreto/plugins/SekretoPlugins/Aws.lean",
+                "src/feature/secrets/sekreto/plugins/SekretoPlugins/Sigv4.lean",
+                "src/feature/secrets/sekreto/plugins/SekretoPlugins/Crypto.lean",
+                "src/feature/secrets/sekreto/plugins/SekretoPlugins/Clock.lean",
+                "feature/secrets/plugins/aws.c",
+                "feature/secrets/plugins/sigv4.c",
+                "feature/secrets/plugins/sha256.c",
+                "feature/secrets/sekreto/plugins/aws.lua",
+                "feature/secrets/sekreto/plugins/sigv4.lua",
+                "feature/secrets/plugins/aws.zig",
+                "feature/secrets/plugins/sigv4.zig",
+                "feature/secrets/plugins/aws.ml",
+                "feature/secrets/plugins/Aws.cpp",
+                "feature/secrets/plugins/Aws.hpp",
+                "feature/secrets/plugins/Sigv4.cpp",
+                "feature/secrets/plugins/Sigv4.hpp"
+              ],
+              "stub": {},
+              "title": "AWS Secrets Manager and Parameter Store (SigV4 signing)"
+            },
+            "cloud": {
+              "active": false,
+              "def": {
+                "c": {
+                  "sek_plugin_azuresecrets": "feature/secrets/plugins/azuresecrets.c",
+                  "sek_plugin_gcpsecrets": "feature/secrets/plugins/gcpsecrets.c"
+                },
+                "clojure": {
+                  "voxgig.sekreto.plugins.azuresecrets/azuresecrets": "feature/secrets/voxgig/sekreto/plugins/azuresecrets.clj",
+                  "voxgig.sekreto.plugins.gcpsecrets/gcpsecrets": "feature/secrets/voxgig/sekreto/plugins/gcpsecrets.clj"
+                },
+                "cpp": {
+                  "azuresecrets": "feature/secrets/plugins/Azuresecrets.cpp",
+                  "gcpsecrets": "feature/secrets/plugins/Gcpsecrets.cpp"
+                },
+                "csharp": {
+                  "AzureSecrets.Plugin": "feature/secrets/plugins/AzureSecrets.cs",
+                  "GcpSecrets.Plugin": "feature/secrets/plugins/GcpSecrets.cs"
+                },
+                "dart": {
+                  "azuresecrets": "lib/feature/secrets/sekreto/plugins/azuresecrets.dart",
+                  "gcpsecrets": "lib/feature/secrets/sekreto/plugins/gcpsecrets.dart"
+                },
+                "elixir": {
+                  "Sekreto.Plugins.Azuresecrets.azuresecrets": "lib/projectname/feature/secrets/sekreto/plugins/azuresecrets.ex",
+                  "Sekreto.Plugins.Gcpsecrets.gcpsecrets": "lib/projectname/feature/secrets/sekreto/plugins/gcpsecrets.ex"
+                },
+                "go": {
+                  "azuresecrets.Plugin": "feature/secrets/plugins/azuresecrets/azuresecrets.go",
+                  "gcpsecrets.Plugin": "feature/secrets/plugins/gcpsecrets/gcpsecrets.go"
+                },
+                "java": {
+                  "Azuresecrets.PLUGIN": "feature/secrets/sekreto/plugins/Azuresecrets.java",
+                  "Gcpsecrets.PLUGIN": "feature/secrets/sekreto/plugins/Gcpsecrets.java"
+                },
+                "js": {
+                  "azuresecrets": "src/feature/secrets/sekreto/plugins/azuresecrets.js",
+                  "gcpsecrets": "src/feature/secrets/sekreto/plugins/gcpsecrets.js"
+                },
+                "kotlin": {
+                  "azuresecrets": "feature/secrets/sekreto/plugins/Azuresecrets.kt",
+                  "gcpsecrets": "feature/secrets/sekreto/plugins/Gcpsecrets.kt"
+                },
+                "lean": {
+                  "Sekreto.azuresecrets": "src/feature/secrets/sekreto/plugins/SekretoPlugins/Azuresecrets.lean",
+                  "Sekreto.gcpsecrets": "src/feature/secrets/sekreto/plugins/SekretoPlugins/Gcpsecrets.lean"
+                },
+                "lua": {
+                  "azuresecrets": "feature/secrets/sekreto/plugins/azuresecrets.lua",
+                  "gcpsecrets": "feature/secrets/sekreto/plugins/gcpsecrets.lua"
+                },
+                "ocaml": {
+                  "Azuresecrets.plugin": "feature/secrets/plugins/azuresecrets.ml",
+                  "Gcpsecrets.plugin": "feature/secrets/plugins/gcpsecrets.ml"
+                },
+                "perl": {
+                  "azuresecrets": "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Azuresecrets.pm",
+                  "gcpsecrets": "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Gcpsecrets.pm"
+                },
+                "php": {
+                  "azuresecrets": "feature/secrets/sekreto/plugins/azuresecrets.php",
+                  "gcpsecrets": "feature/secrets/sekreto/plugins/gcpsecrets.php"
+                },
+                "py": {
+                  "azuresecrets": "pkg/feature/secrets/voxgig_sekreto/plugins/azuresecrets.py",
+                  "gcpsecrets": "pkg/feature/secrets/voxgig_sekreto/plugins/gcpsecrets.py"
+                },
+                "rb": {
+                  "VoxgigSekreto::Plugins::AZURESECRETS": "feature/secrets/voxgig_sekreto/plugins/azuresecrets.rb",
+                  "VoxgigSekreto::Plugins::GCPSECRETS": "feature/secrets/voxgig_sekreto/plugins/gcpsecrets.rb"
+                },
+                "rust": {
+                  "azuresecrets::plugin": "feature/secrets/plugins/azuresecrets.rs",
+                  "gcpsecrets::plugin": "feature/secrets/plugins/gcpsecrets.rs"
+                },
+                "scala": {
+                  "com.voxgig.sekreto.plugins.azuresecrets": "feature/secrets/sekreto/plugins/Azuresecrets.scala",
+                  "com.voxgig.sekreto.plugins.gcpsecrets": "feature/secrets/sekreto/plugins/Gcpsecrets.scala"
+                },
+                "swift": {
+                  "azuresecrets": "Sources/ProjectNameSDK/feature/secrets/plugins/Azuresecrets.swift",
+                  "gcpsecrets": "Sources/ProjectNameSDK/feature/secrets/plugins/Gcpsecrets.swift"
+                },
+                "ts": {
+                  "azuresecrets": "src/feature/secrets/sekreto/plugins/azuresecrets.ts",
+                  "gcpsecrets": "src/feature/secrets/sekreto/plugins/gcpsecrets.ts"
+                },
+                "zig": {
+                  "azuresecrets": "feature/secrets/plugins/azuresecrets.zig",
+                  "gcpsecrets": "feature/secrets/plugins/gcpsecrets.zig"
+                }
+              },
+              "deps": {},
+              "name": "cloud",
+              "needs": {
+                "fetch": true
+              },
+              "path": [
+                "src/feature/secrets/sekreto/plugins/gcpsecrets.ts",
+                "src/feature/secrets/sekreto/plugins/azuresecrets.ts",
+                "feature/secrets/plugins/gcpsecrets/gcpsecrets.go",
+                "feature/secrets/plugins/azuresecrets/azuresecrets.go",
+                "feature/secrets/plugins/gcpsecrets.rs",
+                "feature/secrets/plugins/azuresecrets.rs",
+                "feature/secrets/voxgig_sekreto/plugins/gcpsecrets.py",
+                "feature/secrets/voxgig_sekreto/plugins/azuresecrets.py",
+                "src/feature/secrets/sekreto/plugins/gcpsecrets.js",
+                "src/feature/secrets/sekreto/plugins/azuresecrets.js",
+                "feature/secrets/voxgig_sekreto/plugins/gcpsecrets.rb",
+                "feature/secrets/voxgig_sekreto/plugins/azuresecrets.rb",
+                "feature/secrets/sekreto/plugins/gcpsecrets.php",
+                "feature/secrets/sekreto/plugins/azuresecrets.php",
+                "feature/secrets/plugins/GcpSecrets.cs",
+                "feature/secrets/plugins/AzureSecrets.cs",
+                "feature/secrets/sekreto/plugins/Gcpsecrets.java",
+                "feature/secrets/sekreto/plugins/Azuresecrets.java",
+                "feature/secrets/sekreto/plugins/Gcpsecrets.scala",
+                "feature/secrets/sekreto/plugins/Azuresecrets.scala",
+                "feature/secrets/sekreto/plugins/Gcpsecrets.kt",
+                "feature/secrets/sekreto/plugins/Azuresecrets.kt",
+                "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Gcpsecrets.pm",
+                "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Azuresecrets.pm",
+                "lib/feature/secrets/sekreto/plugins/gcpsecrets.dart",
+                "lib/feature/secrets/sekreto/plugins/azuresecrets.dart",
+                "feature/secrets/sekreto/plugins/gcpsecrets.ex",
+                "feature/secrets/sekreto/plugins/azuresecrets.ex",
+                "feature/secrets/voxgig/sekreto/plugins/gcpsecrets.clj",
+                "feature/secrets/voxgig/sekreto/plugins/azuresecrets.clj",
+                "feature/secrets/plugins/Gcpsecrets.swift",
+                "feature/secrets/plugins/Azuresecrets.swift",
+                "src/feature/secrets/sekreto/plugins/SekretoPlugins/Gcpsecrets.lean",
+                "src/feature/secrets/sekreto/plugins/SekretoPlugins/Azuresecrets.lean",
+                "feature/secrets/plugins/gcpsecrets.c",
+                "feature/secrets/plugins/azuresecrets.c",
+                "feature/secrets/sekreto/plugins/gcpsecrets.lua",
+                "feature/secrets/sekreto/plugins/azuresecrets.lua",
+                "feature/secrets/plugins/gcpsecrets.zig",
+                "feature/secrets/plugins/azuresecrets.zig",
+                "feature/secrets/plugins/gcpsecrets.ml",
+                "feature/secrets/plugins/azuresecrets.ml",
+                "feature/secrets/plugins/Gcpsecrets.cpp",
+                "feature/secrets/plugins/Gcpsecrets.hpp",
+                "feature/secrets/plugins/Azuresecrets.cpp",
+                "feature/secrets/plugins/Azuresecrets.hpp"
+              ],
+              "stub": {},
+              "title": "GCP Secret Manager and Azure Key Vault"
+            },
+            "minivault": {
+              "active": false,
+              "def": {
+                "c": {
+                  "sek_plugin_minivault": "feature/secrets/plugins/minivault.c"
+                },
+                "clojure": {
+                  "voxgig.sekreto.plugins.minivault/minivault": "feature/secrets/voxgig/sekreto/plugins/minivault.clj"
+                },
+                "cpp": {
+                  "minivault": "feature/secrets/plugins/Minivault.cpp"
+                },
+                "csharp": {
+                  "MiniVault.Plugin": "feature/secrets/plugins/MiniVault.cs"
+                },
+                "elixir": {
+                  "Sekreto.Plugins.Minivault.minivault": "lib/projectname/feature/secrets/sekreto/plugins/minivault.ex"
+                },
+                "go": {
+                  "minivault.Plugin": "feature/secrets/plugins/minivault/minivault.go"
+                },
+                "java": {
+                  "Minivault.PLUGIN": "feature/secrets/sekreto/plugins/Minivault.java"
+                },
+                "js": {
+                  "minivault": "src/feature/secrets/sekreto/plugins/minivault.js"
+                },
+                "kotlin": {
+                  "minivault": "feature/secrets/sekreto/plugins/Minivault.kt"
+                },
+                "lua": {
+                  "minivault": "feature/secrets/sekreto/plugins/minivault.lua"
+                },
+                "ocaml": {
+                  "Minivault.plugin": "feature/secrets/plugins/minivault.ml"
+                },
+                "perl": {
+                  "minivault": "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Minivault.pm"
+                },
+                "php": {
+                  "minivault": "feature/secrets/sekreto/plugins/minivault.php"
+                },
+                "py": {
+                  "minivault": "pkg/feature/secrets/voxgig_sekreto/plugins/minivault.py"
+                },
+                "rb": {
+                  "VoxgigSekreto::Plugins::MINIVAULT": "feature/secrets/voxgig_sekreto/plugins/minivault.rb"
+                },
+                "rust": {
+                  "minivault::minivault": "feature/secrets/plugins/minivault.rs"
+                },
+                "scala": {
+                  "com.voxgig.sekreto.plugins.minivault": "feature/secrets/sekreto/plugins/Minivault.scala"
+                },
+                "ts": {
+                  "minivault": "src/feature/secrets/sekreto/plugins/minivault.ts"
+                },
+                "zig": {
+                  "minivault": "feature/secrets/plugins/minivault.zig"
+                }
+              },
+              "deps": {
+                "rust": {
+                  "ring": {
+                    "active": true,
+                    "version": "0.17"
+                  }
+                }
+              },
+              "name": "minivault",
+              "needs": {
+                "crypto": true,
+                "fs": true
+              },
+              "path": [
+                "src/feature/secrets/sekreto/plugins/minivault.ts",
+                "src/feature/secrets/sekreto/plugins/minivault.js",
+                "pkg/feature/secrets/voxgig_sekreto/plugins/minivault.py",
+                "feature/secrets/voxgig_sekreto/plugins/minivault.rb",
+                "feature/secrets/sekreto/plugins/minivault.php",
+                "feature/secrets/plugins/minivault/minivault.go",
+                "feature/secrets/plugins/minivault/format.go",
+                "feature/secrets/plugins/minivault.rs",
+                "feature/secrets/plugins/minivault/format.rs",
+                "feature/secrets/plugins/MiniVault.cs",
+                "feature/secrets/sekreto/plugins/Minivault.java",
+                "feature/secrets/sekreto/plugins/Minivault.scala",
+                "feature/secrets/sekreto/plugins/Minivault.kt",
+                "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Minivault.pm",
+                "feature/secrets/plugins/minivault.c",
+                "feature/secrets/plugins/Minivault.cpp",
+                "feature/secrets/plugins/Minivault.hpp",
+                "feature/secrets/voxgig/sekreto/plugins/minivault.clj",
+                "lib/projectname/feature/secrets/sekreto/plugins/minivault.ex",
+                "feature/secrets/sekreto/plugins/minivault.lua",
+                "feature/secrets/native/sekretovault.c",
+                "feature/secrets/plugins/minivault.ml",
+                "feature/secrets/plugins/minivault_stubs.c",
+                "feature/secrets/plugins/minivault.zig"
+              ],
+              "stub": {
+                "lua": [
+                  "feature/secrets/native/sekretovault.c"
+                ],
+                "ocaml": [
+                  "feature/secrets/plugins/minivault_stubs.c"
+                ]
+              },
+              "title": "The local encrypted vault (AES-256-GCM, one file)"
+            },
+            "saas": {
+              "active": false,
+              "def": {
+                "c": {
+                  "sek_plugin_doppler": "feature/secrets/plugins/doppler.c",
+                  "sek_plugin_infisical": "feature/secrets/plugins/infisical.c",
+                  "sek_plugin_onepassword": "feature/secrets/plugins/onepassword.c"
+                },
+                "clojure": {
+                  "voxgig.sekreto.plugins.doppler/doppler": "feature/secrets/voxgig/sekreto/plugins/doppler.clj",
+                  "voxgig.sekreto.plugins.infisical/infisical": "feature/secrets/voxgig/sekreto/plugins/infisical.clj",
+                  "voxgig.sekreto.plugins.onepassword/onepassword": "feature/secrets/voxgig/sekreto/plugins/onepassword.clj"
+                },
+                "cpp": {
+                  "doppler": "feature/secrets/plugins/Doppler.cpp",
+                  "infisical": "feature/secrets/plugins/Infisical.cpp",
+                  "onepassword": "feature/secrets/plugins/Onepassword.cpp"
+                },
+                "csharp": {
+                  "Doppler.Plugin": "feature/secrets/plugins/Doppler.cs",
+                  "Infisical.Plugin": "feature/secrets/plugins/Infisical.cs",
+                  "OnePassword.Plugin": "feature/secrets/plugins/OnePassword.cs"
+                },
+                "dart": {
+                  "doppler": "lib/feature/secrets/sekreto/plugins/doppler.dart",
+                  "infisical": "lib/feature/secrets/sekreto/plugins/infisical.dart",
+                  "onepassword": "lib/feature/secrets/sekreto/plugins/onepassword.dart"
+                },
+                "elixir": {
+                  "Sekreto.Plugins.Doppler.doppler": "lib/projectname/feature/secrets/sekreto/plugins/doppler.ex",
+                  "Sekreto.Plugins.Infisical.infisical": "lib/projectname/feature/secrets/sekreto/plugins/infisical.ex",
+                  "Sekreto.Plugins.Onepassword.onepassword": "lib/projectname/feature/secrets/sekreto/plugins/onepassword.ex"
+                },
+                "go": {
+                  "doppler.Plugin": "feature/secrets/plugins/doppler/doppler.go",
+                  "infisical.Plugin": "feature/secrets/plugins/infisical/infisical.go",
+                  "onepassword.Plugin": "feature/secrets/plugins/onepassword/onepassword.go"
+                },
+                "java": {
+                  "Doppler.PLUGIN": "feature/secrets/sekreto/plugins/Doppler.java",
+                  "Infisical.PLUGIN": "feature/secrets/sekreto/plugins/Infisical.java",
+                  "Onepassword.PLUGIN": "feature/secrets/sekreto/plugins/Onepassword.java"
+                },
+                "js": {
+                  "doppler": "src/feature/secrets/sekreto/plugins/doppler.js",
+                  "infisical": "src/feature/secrets/sekreto/plugins/infisical.js",
+                  "onepassword": "src/feature/secrets/sekreto/plugins/onepassword.js"
+                },
+                "kotlin": {
+                  "doppler": "feature/secrets/sekreto/plugins/Doppler.kt",
+                  "infisical": "feature/secrets/sekreto/plugins/Infisical.kt",
+                  "onepassword": "feature/secrets/sekreto/plugins/Onepassword.kt"
+                },
+                "lean": {
+                  "Sekreto.doppler": "src/feature/secrets/sekreto/plugins/SekretoPlugins/Doppler.lean",
+                  "Sekreto.infisical": "src/feature/secrets/sekreto/plugins/SekretoPlugins/Infisical.lean",
+                  "Sekreto.onepassword": "src/feature/secrets/sekreto/plugins/SekretoPlugins/Onepassword.lean"
+                },
+                "lua": {
+                  "doppler": "feature/secrets/sekreto/plugins/doppler.lua",
+                  "infisical": "feature/secrets/sekreto/plugins/infisical.lua",
+                  "onepassword": "feature/secrets/sekreto/plugins/onepassword.lua"
+                },
+                "ocaml": {
+                  "Doppler.plugin": "feature/secrets/plugins/doppler.ml",
+                  "Infisical.plugin": "feature/secrets/plugins/infisical.ml",
+                  "Onepassword.plugin": "feature/secrets/plugins/onepassword.ml"
+                },
+                "perl": {
+                  "doppler": "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Doppler.pm",
+                  "infisical": "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Infisical.pm",
+                  "onepassword": "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Onepassword.pm"
+                },
+                "php": {
+                  "doppler": "feature/secrets/sekreto/plugins/doppler.php",
+                  "infisical": "feature/secrets/sekreto/plugins/infisical.php",
+                  "onepassword": "feature/secrets/sekreto/plugins/onepassword.php"
+                },
+                "py": {
+                  "doppler": "pkg/feature/secrets/voxgig_sekreto/plugins/doppler.py",
+                  "infisical": "pkg/feature/secrets/voxgig_sekreto/plugins/infisical.py",
+                  "onepassword": "pkg/feature/secrets/voxgig_sekreto/plugins/onepassword.py"
+                },
+                "rb": {
+                  "VoxgigSekreto::Plugins::DOPPLER": "feature/secrets/voxgig_sekreto/plugins/doppler.rb",
+                  "VoxgigSekreto::Plugins::INFISICAL": "feature/secrets/voxgig_sekreto/plugins/infisical.rb",
+                  "VoxgigSekreto::Plugins::ONEPASSWORD": "feature/secrets/voxgig_sekreto/plugins/onepassword.rb"
+                },
+                "rust": {
+                  "doppler::plugin": "feature/secrets/plugins/doppler.rs",
+                  "infisical::plugin": "feature/secrets/plugins/infisical.rs",
+                  "onepassword::plugin": "feature/secrets/plugins/onepassword.rs"
+                },
+                "scala": {
+                  "com.voxgig.sekreto.plugins.doppler": "feature/secrets/sekreto/plugins/Doppler.scala",
+                  "com.voxgig.sekreto.plugins.infisical": "feature/secrets/sekreto/plugins/Infisical.scala",
+                  "com.voxgig.sekreto.plugins.onepassword": "feature/secrets/sekreto/plugins/Onepassword.scala"
+                },
+                "swift": {
+                  "doppler": "Sources/ProjectNameSDK/feature/secrets/plugins/Doppler.swift",
+                  "infisical": "Sources/ProjectNameSDK/feature/secrets/plugins/Infisical.swift",
+                  "onepassword": "Sources/ProjectNameSDK/feature/secrets/plugins/Onepassword.swift"
+                },
+                "ts": {
+                  "doppler": "src/feature/secrets/sekreto/plugins/doppler.ts",
+                  "infisical": "src/feature/secrets/sekreto/plugins/infisical.ts",
+                  "onepassword": "src/feature/secrets/sekreto/plugins/onepassword.ts"
+                },
+                "zig": {
+                  "doppler": "feature/secrets/plugins/doppler.zig",
+                  "infisical": "feature/secrets/plugins/infisical.zig",
+                  "onepassword": "feature/secrets/plugins/onepassword.zig"
+                }
+              },
+              "deps": {},
+              "name": "saas",
+              "needs": {
+                "fetch": true
+              },
+              "path": [
+                "src/feature/secrets/sekreto/plugins/onepassword.ts",
+                "src/feature/secrets/sekreto/plugins/doppler.ts",
+                "src/feature/secrets/sekreto/plugins/infisical.ts",
+                "feature/secrets/plugins/onepassword/onepassword.go",
+                "feature/secrets/plugins/doppler/doppler.go",
+                "feature/secrets/plugins/infisical/infisical.go",
+                "feature/secrets/plugins/onepassword.rs",
+                "feature/secrets/plugins/doppler.rs",
+                "feature/secrets/plugins/infisical.rs",
+                "feature/secrets/voxgig_sekreto/plugins/onepassword.py",
+                "feature/secrets/voxgig_sekreto/plugins/doppler.py",
+                "feature/secrets/voxgig_sekreto/plugins/infisical.py",
+                "src/feature/secrets/sekreto/plugins/onepassword.js",
+                "src/feature/secrets/sekreto/plugins/doppler.js",
+                "src/feature/secrets/sekreto/plugins/infisical.js",
+                "feature/secrets/voxgig_sekreto/plugins/onepassword.rb",
+                "feature/secrets/voxgig_sekreto/plugins/doppler.rb",
+                "feature/secrets/voxgig_sekreto/plugins/infisical.rb",
+                "feature/secrets/sekreto/plugins/onepassword.php",
+                "feature/secrets/sekreto/plugins/doppler.php",
+                "feature/secrets/sekreto/plugins/infisical.php",
+                "feature/secrets/plugins/OnePassword.cs",
+                "feature/secrets/plugins/Doppler.cs",
+                "feature/secrets/plugins/Infisical.cs",
+                "feature/secrets/sekreto/plugins/Onepassword.java",
+                "feature/secrets/sekreto/plugins/Doppler.java",
+                "feature/secrets/sekreto/plugins/Infisical.java",
+                "feature/secrets/sekreto/plugins/Onepassword.scala",
+                "feature/secrets/sekreto/plugins/Doppler.scala",
+                "feature/secrets/sekreto/plugins/Infisical.scala",
+                "feature/secrets/sekreto/plugins/Onepassword.kt",
+                "feature/secrets/sekreto/plugins/Doppler.kt",
+                "feature/secrets/sekreto/plugins/Infisical.kt",
+                "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Onepassword.pm",
+                "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Doppler.pm",
+                "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Infisical.pm",
+                "lib/feature/secrets/sekreto/plugins/onepassword.dart",
+                "lib/feature/secrets/sekreto/plugins/doppler.dart",
+                "lib/feature/secrets/sekreto/plugins/infisical.dart",
+                "feature/secrets/voxgig/sekreto/plugins/onepassword.clj",
+                "feature/secrets/voxgig/sekreto/plugins/doppler.clj",
+                "feature/secrets/voxgig/sekreto/plugins/infisical.clj",
+                "feature/secrets/sekreto/plugins/onepassword.ex",
+                "feature/secrets/sekreto/plugins/doppler.ex",
+                "feature/secrets/sekreto/plugins/infisical.ex",
+                "feature/secrets/plugins/Onepassword.swift",
+                "feature/secrets/plugins/Doppler.swift",
+                "feature/secrets/plugins/Infisical.swift",
+                "src/feature/secrets/sekreto/plugins/SekretoPlugins/Onepassword.lean",
+                "src/feature/secrets/sekreto/plugins/SekretoPlugins/Doppler.lean",
+                "src/feature/secrets/sekreto/plugins/SekretoPlugins/Infisical.lean",
+                "feature/secrets/plugins/onepassword.c",
+                "feature/secrets/plugins/doppler.c",
+                "feature/secrets/plugins/infisical.c",
+                "feature/secrets/sekreto/plugins/onepassword.lua",
+                "feature/secrets/sekreto/plugins/doppler.lua",
+                "feature/secrets/sekreto/plugins/infisical.lua",
+                "feature/secrets/plugins/onepassword.zig",
+                "feature/secrets/plugins/doppler.zig",
+                "feature/secrets/plugins/infisical.zig",
+                "feature/secrets/plugins/onepassword.ml",
+                "feature/secrets/plugins/doppler.ml",
+                "feature/secrets/plugins/infisical.ml",
+                "feature/secrets/plugins/Onepassword.cpp",
+                "feature/secrets/plugins/Onepassword.hpp",
+                "feature/secrets/plugins/Doppler.cpp",
+                "feature/secrets/plugins/Doppler.hpp",
+                "feature/secrets/plugins/Infisical.cpp",
+                "feature/secrets/plugins/Infisical.hpp"
+              ],
+              "stub": {},
+              "title": "1Password, Doppler and Infisical"
+            },
+            "secretspec": {
+              "active": false,
+              "def": {
+                "c": {
+                  "sek_plugin_secretspec": "feature/secrets/plugins/secretspec.c"
+                },
+                "clojure": {
+                  "voxgig.sekreto.plugins.secretspec/secretspec": "feature/secrets/voxgig/sekreto/plugins/secretspec.clj"
+                },
+                "cpp": {
+                  "secretspec": "feature/secrets/plugins/Secretspec.cpp"
+                },
+                "csharp": {
+                  "SecretSpec.Plugin": "feature/secrets/plugins/SecretSpec.cs"
+                },
+                "dart": {
+                  "secretspec": "lib/feature/secrets/sekreto/plugins/secretspec.dart"
+                },
+                "elixir": {
+                  "Sekreto.Plugins.Secretspec.secretspec": "lib/projectname/feature/secrets/sekreto/plugins/secretspec.ex"
+                },
+                "go": {
+                  "secretspec.Plugin": "feature/secrets/plugins/secretspec/secretspec.go"
+                },
+                "java": {
+                  "Secretspec.PLUGIN": "feature/secrets/sekreto/plugins/Secretspec.java"
+                },
+                "js": {
+                  "secretspec": "src/feature/secrets/sekreto/plugins/secretspec.js"
+                },
+                "kotlin": {
+                  "secretspec": "feature/secrets/sekreto/plugins/Secretspec.kt"
+                },
+                "lean": {
+                  "Sekreto.secretspec": "src/feature/secrets/sekreto/plugins/SekretoPlugins/Secretspec.lean"
+                },
+                "lua": {
+                  "secretspec": "feature/secrets/sekreto/plugins/secretspec.lua"
+                },
+                "ocaml": {
+                  "Secretspec.plugin": "feature/secrets/plugins/secretspec.ml"
+                },
+                "perl": {
+                  "secretspec": "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Secretspec.pm"
+                },
+                "php": {
+                  "secretspec": "feature/secrets/sekreto/plugins/secretspec.php"
+                },
+                "py": {
+                  "secretspec": "pkg/feature/secrets/voxgig_sekreto/plugins/secretspec.py"
+                },
+                "rb": {
+                  "VoxgigSekreto::Plugins::SECRETSPEC": "feature/secrets/voxgig_sekreto/plugins/secretspec.rb"
+                },
+                "rust": {
+                  "secretspec::plugin": "feature/secrets/plugins/secretspec.rs"
+                },
+                "scala": {
+                  "com.voxgig.sekreto.plugins.secretspec": "feature/secrets/sekreto/plugins/Secretspec.scala"
+                },
+                "swift": {
+                  "secretspec": "Sources/ProjectNameSDK/feature/secrets/plugins/Secretspec.swift"
+                },
+                "ts": {
+                  "secretspec": "src/feature/secrets/sekreto/plugins/secretspec.ts"
+                },
+                "zig": {
+                  "secretspec": "feature/secrets/plugins/secretspec.zig"
+                }
+              },
+              "deps": {},
+              "name": "secretspec",
+              "needs": {
+                "fs": true
+              },
+              "path": [
+                "src/feature/secrets/sekreto/plugins/secretspec.ts",
+                "feature/secrets/plugins/secretspec/secretspec.go",
+                "feature/secrets/plugins/secretspec.rs",
+                "feature/secrets/voxgig_sekreto/plugins/secretspec.py",
+                "src/feature/secrets/sekreto/plugins/secretspec.js",
+                "feature/secrets/voxgig_sekreto/plugins/secretspec.rb",
+                "feature/secrets/sekreto/plugins/secretspec.php",
+                "feature/secrets/plugins/SecretSpec.cs",
+                "feature/secrets/sekreto/plugins/Secretspec.java",
+                "feature/secrets/sekreto/plugins/Secretspec.scala",
+                "feature/secrets/sekreto/plugins/Secretspec.kt",
+                "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Secretspec.pm",
+                "lib/feature/secrets/sekreto/plugins/secretspec.dart",
+                "feature/secrets/voxgig/sekreto/plugins/secretspec.clj",
+                "feature/secrets/sekreto/plugins/secretspec.ex",
+                "feature/secrets/plugins/Secretspec.swift",
+                "src/feature/secrets/sekreto/plugins/SekretoPlugins/Secretspec.lean",
+                "feature/secrets/plugins/secretspec.c",
+                "feature/secrets/sekreto/plugins/secretspec.lua",
+                "feature/secrets/plugins/secretspec.zig",
+                "feature/secrets/plugins/secretspec.ml",
+                "feature/secrets/plugins/Secretspec.cpp",
+                "feature/secrets/plugins/Secretspec.hpp"
+              ],
+              "stub": {},
+              "title": "secretspec CLI bridge (child process)"
+            },
+            "vault": {
+              "active": false,
+              "def": {
+                "c": {
+                  "sek_plugin_boru": "feature/secrets/plugins/boru.c",
+                  "sek_plugin_hashicorp": "feature/secrets/plugins/hashicorp.c"
+                },
+                "clojure": {
+                  "voxgig.sekreto.plugins.boru/boru": "feature/secrets/voxgig/sekreto/plugins/boru.clj",
+                  "voxgig.sekreto.plugins.hashicorp/hashicorp": "feature/secrets/voxgig/sekreto/plugins/hashicorp.clj"
+                },
+                "cpp": {
+                  "boru": "feature/secrets/plugins/Boru.cpp",
+                  "hashicorp": "feature/secrets/plugins/Hashicorp.cpp"
+                },
+                "csharp": {
+                  "Boru.Plugin": "feature/secrets/plugins/Boru.cs",
+                  "Hashicorp.Plugin": "feature/secrets/plugins/Hashicorp.cs"
+                },
+                "dart": {
+                  "boru": "lib/feature/secrets/sekreto/plugins/boru.dart",
+                  "hashicorp": "lib/feature/secrets/sekreto/plugins/hashicorp.dart"
+                },
+                "elixir": {
+                  "Sekreto.Plugins.Boru.boru": "lib/projectname/feature/secrets/sekreto/plugins/boru.ex",
+                  "Sekreto.Plugins.Hashicorp.hashicorp": "lib/projectname/feature/secrets/sekreto/plugins/hashicorp.ex"
+                },
+                "go": {
+                  "boru.Plugin": "feature/secrets/plugins/boru/boru.go",
+                  "hashicorp.Plugin": "feature/secrets/plugins/hashicorp/hashicorp.go"
+                },
+                "java": {
+                  "Boru.PLUGIN": "feature/secrets/sekreto/plugins/Boru.java",
+                  "Hashicorp.PLUGIN": "feature/secrets/sekreto/plugins/Hashicorp.java"
+                },
+                "js": {
+                  "boru": "src/feature/secrets/sekreto/plugins/boru.js",
+                  "hashicorp": "src/feature/secrets/sekreto/plugins/hashicorp.js"
+                },
+                "kotlin": {
+                  "boru": "feature/secrets/sekreto/plugins/Boru.kt",
+                  "hashicorp": "feature/secrets/sekreto/plugins/Hashicorp.kt"
+                },
+                "lean": {
+                  "Sekreto.boru": "src/feature/secrets/sekreto/plugins/SekretoPlugins/Boru.lean",
+                  "Sekreto.hashicorp": "src/feature/secrets/sekreto/plugins/SekretoPlugins/Hashicorp.lean"
+                },
+                "lua": {
+                  "boru": "feature/secrets/sekreto/plugins/boru.lua",
+                  "hashicorp": "feature/secrets/sekreto/plugins/hashicorp.lua"
+                },
+                "ocaml": {
+                  "Boru.plugin": "feature/secrets/plugins/boru.ml",
+                  "Hashicorp.plugin": "feature/secrets/plugins/hashicorp.ml"
+                },
+                "perl": {
+                  "boru": "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Boru.pm",
+                  "hashicorp": "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Hashicorp.pm"
+                },
+                "php": {
+                  "boru": "feature/secrets/sekreto/plugins/boru.php",
+                  "hashicorp": "feature/secrets/sekreto/plugins/hashicorp.php"
+                },
+                "py": {
+                  "boru": "pkg/feature/secrets/voxgig_sekreto/plugins/boru.py",
+                  "hashicorp": "pkg/feature/secrets/voxgig_sekreto/plugins/hashicorp.py"
+                },
+                "rb": {
+                  "VoxgigSekreto::Plugins::BORU": "feature/secrets/voxgig_sekreto/plugins/boru.rb",
+                  "VoxgigSekreto::Plugins::HASHICORP": "feature/secrets/voxgig_sekreto/plugins/hashicorp.rb"
+                },
+                "rust": {
+                  "boru::plugin": "feature/secrets/plugins/boru.rs",
+                  "hashicorp::plugin": "feature/secrets/plugins/hashicorp.rs"
+                },
+                "scala": {
+                  "com.voxgig.sekreto.plugins.boru": "feature/secrets/sekreto/plugins/Boru.scala",
+                  "com.voxgig.sekreto.plugins.hashicorp": "feature/secrets/sekreto/plugins/Hashicorp.scala"
+                },
+                "swift": {
+                  "boru": "Sources/ProjectNameSDK/feature/secrets/plugins/Boru.swift",
+                  "hashicorp": "Sources/ProjectNameSDK/feature/secrets/plugins/Hashicorp.swift"
+                },
+                "ts": {
+                  "boru": "src/feature/secrets/sekreto/plugins/boru.ts",
+                  "hashicorp": "src/feature/secrets/sekreto/plugins/hashicorp.ts"
+                },
+                "zig": {
+                  "boru": "feature/secrets/plugins/boru.zig",
+                  "hashicorp": "feature/secrets/plugins/hashicorp.zig"
+                }
+              },
+              "deps": {},
+              "name": "vault",
+              "needs": {
+                "fetch": true,
+                "fs": true
+              },
+              "path": [
+                "src/feature/secrets/sekreto/plugins/hashicorp.ts",
+                "src/feature/secrets/sekreto/plugins/boru.ts",
+                "feature/secrets/plugins/hashicorp/hashicorp.go",
+                "feature/secrets/plugins/boru/boru.go",
+                "feature/secrets/plugins/hashicorp.rs",
+                "feature/secrets/plugins/boru.rs",
+                "feature/secrets/voxgig_sekreto/plugins/hashicorp.py",
+                "feature/secrets/voxgig_sekreto/plugins/boru.py",
+                "src/feature/secrets/sekreto/plugins/hashicorp.js",
+                "src/feature/secrets/sekreto/plugins/boru.js",
+                "feature/secrets/voxgig_sekreto/plugins/hashicorp.rb",
+                "feature/secrets/voxgig_sekreto/plugins/boru.rb",
+                "feature/secrets/sekreto/plugins/hashicorp.php",
+                "feature/secrets/sekreto/plugins/boru.php",
+                "feature/secrets/plugins/Hashicorp.cs",
+                "feature/secrets/plugins/Boru.cs",
+                "feature/secrets/sekreto/plugins/Hashicorp.java",
+                "feature/secrets/sekreto/plugins/Boru.java",
+                "feature/secrets/sekreto/plugins/Hashicorp.scala",
+                "feature/secrets/sekreto/plugins/Boru.scala",
+                "feature/secrets/sekreto/plugins/Hashicorp.kt",
+                "feature/secrets/sekreto/plugins/Boru.kt",
+                "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Hashicorp.pm",
+                "feature/secrets/plugins/Voxgig/Sekreto/Plugins/Boru.pm",
+                "lib/feature/secrets/sekreto/plugins/hashicorp.dart",
+                "lib/feature/secrets/sekreto/plugins/boru.dart",
+                "feature/secrets/sekreto/plugins/hashicorp.ex",
+                "feature/secrets/sekreto/plugins/boru.ex",
+                "feature/secrets/voxgig/sekreto/plugins/hashicorp.clj",
+                "feature/secrets/voxgig/sekreto/plugins/boru.clj",
+                "feature/secrets/plugins/Hashicorp.swift",
+                "feature/secrets/plugins/Boru.swift",
+                "src/feature/secrets/sekreto/plugins/SekretoPlugins/Hashicorp.lean",
+                "src/feature/secrets/sekreto/plugins/SekretoPlugins/Boru.lean",
+                "feature/secrets/plugins/hashicorp.c",
+                "feature/secrets/plugins/boru.c",
+                "feature/secrets/sekreto/plugins/hashicorp.lua",
+                "feature/secrets/sekreto/plugins/boru.lua",
+                "feature/secrets/plugins/hashicorp.zig",
+                "feature/secrets/plugins/boru.zig",
+                "feature/secrets/plugins/hashicorp.ml",
+                "feature/secrets/plugins/boru.ml",
+                "feature/secrets/plugins/Hashicorp.cpp",
+                "feature/secrets/plugins/Hashicorp.hpp",
+                "feature/secrets/plugins/Boru.cpp",
+                "feature/secrets/plugins/Boru.hpp"
+              ],
+              "stub": {},
+              "title": "HashiCorp Vault and boru"
+            }
+          },
+          "spec": {
+            "authexchange": "exchange"
+          },
+          "target": {
+            "go": {
+              "deps": {}
+            },
+            "go-cli": {
+              "deps": {}
+            },
+            "go-mcp": {
+              "deps": {}
+            },
+            "js": {
+              "deps": {}
+            },
+            "lua": {
+              "deps": {}
+            },
+            "php": {
+              "deps": {}
+            },
+            "postman": {
+              "deps": {}
+            },
+            "py": {
+              "deps": {}
+            },
+            "ts": {
+              "deps": {}
+            }
+          },
+          "title": "Secrets",
+          "transport": "wrap",
+          "version": "0.1.0"
         },
         "test": {
           "active": true,
@@ -8495,6 +9996,10 @@
               "active": false,
               "await": false
             },
+            "PreDone": {
+              "active": false,
+              "await": false
+            },
             "PrePoint": {
               "active": true,
               "await": false
@@ -8516,6 +10021,10 @@
               "await": false
             },
             "PreTarget": {
+              "active": false,
+              "await": false
+            },
+            "PreUnexpected": {
               "active": false,
               "await": false
             },
@@ -8551,6 +10060,9 @@
               "deps": {}
             },
             "php": {
+              "deps": {}
+            },
+            "postman": {
               "deps": {}
             },
             "py": {
@@ -8601,6 +10113,14 @@
               "active": false,
               "await": false
             },
+            "PreDone": {
+              "active": false,
+              "await": false
+            },
+            "PrePoint": {
+              "active": false,
+              "await": false
+            },
             "PreRequest": {
               "active": false,
               "await": false
@@ -8621,7 +10141,15 @@
               "active": false,
               "await": false
             },
+            "PreUnexpected": {
+              "active": false,
+              "await": false
+            },
             "SetData": {
+              "active": false,
+              "await": false
+            },
+            "SetMatch": {
               "active": false,
               "await": false
             }
@@ -8651,6 +10179,9 @@
             "php": {
               "deps": {}
             },
+            "postman": {
+              "deps": {}
+            },
             "py": {
               "deps": {}
             },
@@ -8664,6 +10195,36 @@
         }
       },
       "flow": {
+        "BasicApiKeyFlow": {
+          "active": true,
+          "entity": "api_key",
+          "key$": "BasicApiKeyFlow",
+          "kind": "basic",
+          "name": "BasicApiKeyFlow",
+          "param": {},
+          "step": [
+            {
+              "a": true,
+              "d": {},
+              "i": {
+                "ref": "api_key_ref01",
+                "srcdatavar": "api_key_ref01_data",
+                "suffix": "_dt0"
+              },
+              "m": {},
+              "o": "load",
+              "s": [],
+              "v": [
+                {
+                  "apply": "TextFieldMark",
+                  "def": {
+                    "mark": "Mark01-api_key_ref01"
+                  }
+                }
+              ]
+            }
+          ]
+        },
         "BasicCalendarAdminFlow": {
           "active": true,
           "entity": "calendar_admin",
@@ -8873,7 +10434,7 @@
                 "ref": "calendar_ref01",
                 "srcdatavar": "calendar_ref01_data",
                 "suffix": "_up0",
-                "textfield": "calendar_id"
+                "textfield": "avatar_url"
               },
               "m": {},
               "o": "update",
@@ -10028,7 +11589,7 @@
                 "ref": "ticket_type_ref01",
                 "srcdatavar": "ticket_type_ref01_data",
                 "suffix": "_up0",
-                "textfield": "description"
+                "textfield": "currency"
               },
               "m": {},
               "o": "update",
@@ -10233,6 +11794,9 @@
           ]
         }
       },
+      "http": {
+        "useragent": ""
+      },
       "info": {
         "contact": {
           "name": "Luma Support",
@@ -10320,6 +11884,7 @@
       },
       "publisher": {
         "name": "",
+        "official": false,
         "security": "",
         "url": ""
       },
@@ -10338,6 +11903,7 @@
           "comment": {
             "line": "//"
           },
+          "consumes": "",
           "deps": {},
           "ext": "go",
           "feature": {
@@ -10368,6 +11934,7 @@
             "sekreto": true
           },
           "publish": {
+            "recipe": true,
             "registry": {
               "active": false,
               "name": "",
@@ -10396,7 +11963,8 @@
             "test/runner_test.go",
             "test/struct_runner_test.go"
           ],
-          "title": "Golang"
+          "surface": "",
+          "title": "Go"
         },
         "go-cli": {
           "active": true,
@@ -10408,6 +11976,7 @@
           "comment": {
             "line": "//"
           },
+          "consumes": "go",
           "deps": {},
           "ext": "go",
           "feature": {
@@ -10450,6 +12019,7 @@
           },
           "provides": {},
           "publish": {
+            "recipe": false,
             "registry": {
               "active": false,
               "name": "",
@@ -10474,6 +12044,7 @@
             "version": "0.0.1"
           },
           "superseded": [],
+          "surface": "cli",
           "title": "Go CLI"
         },
         "go-mcp": {
@@ -10486,6 +12057,7 @@
           "comment": {
             "line": "//"
           },
+          "consumes": "go",
           "deps": {},
           "ext": "go",
           "feature": {
@@ -10528,6 +12100,7 @@
           },
           "provides": {},
           "publish": {
+            "recipe": false,
             "registry": {
               "active": false,
               "name": "",
@@ -10552,6 +12125,7 @@
             "version": "0.0.1"
           },
           "superseded": [],
+          "surface": "mcp",
           "title": "Go MCP server",
           "tool": {
             "write": false
@@ -10567,6 +12141,7 @@
           "comment": {
             "line": "//"
           },
+          "consumes": "",
           "deps": {
             "dotenv": {
               "active": true,
@@ -10601,6 +12176,7 @@
             "sekreto": true
           },
           "publish": {
+            "recipe": true,
             "registry": {
               "active": false,
               "name": "npm",
@@ -10627,6 +12203,7 @@
           "superseded": [
             "test/runner.js"
           ],
+          "surface": "",
           "title": "JavaScript"
         },
         "lua": {
@@ -10639,6 +12216,7 @@
           "comment": {
             "line": "--"
           },
+          "consumes": "",
           "deps": {
             "dkjson": {
               "active": true,
@@ -10673,6 +12251,7 @@
             "sekreto": true
           },
           "publish": {
+            "recipe": true,
             "registry": {
               "active": false,
               "name": "luarocks",
@@ -10700,6 +12279,7 @@
           "superseded": [
             "test/struct_runner.lua"
           ],
+          "surface": "",
           "title": "Lua"
         },
         "php": {
@@ -10712,6 +12292,7 @@
           "comment": {
             "line": "//"
           },
+          "consumes": "",
           "deps": {},
           "ext": "php",
           "feature": {
@@ -10740,6 +12321,7 @@
             "sekreto": true
           },
           "publish": {
+            "recipe": true,
             "registry": {
               "active": false,
               "name": "packagist",
@@ -10767,7 +12349,90 @@
           "superseded": [
             "test/StructRunner.php"
           ],
+          "surface": "",
           "title": "PHP"
+        },
+        "postman": {
+          "active": true,
+          "author": {
+            "name": "",
+            "url": ""
+          },
+          "base": "node_modules/@voxgig/sdkgen-infrapack/.sdk",
+          "comment": {
+            "line": "#"
+          },
+          "consumes": "",
+          "deps": {},
+          "ext": "yaml",
+          "feature": {
+            "fullset": [],
+            "trim": true
+          },
+          "module": {
+            "goversion": "",
+            "name": "luma",
+            "package": "",
+            "path": ""
+          },
+          "name": "postman",
+          "origname": "",
+          "output": {
+            "adopt": false,
+            "create": true,
+            "path": "",
+            "repo": "",
+            "root": false,
+            "sdkrel": ""
+          },
+          "package": "@voxgig/sdkgen-infrapack",
+          "phase": {
+            "agentguide": {
+              "active": false
+            },
+            "entity": {
+              "active": false
+            },
+            "feature": {
+              "active": false
+            },
+            "readme": {
+              "active": false
+            },
+            "test": {
+              "active": false
+            }
+          },
+          "provides": {},
+          "publish": {
+            "recipe": true,
+            "registry": {
+              "active": false,
+              "name": "",
+              "package": "",
+              "state": "pending",
+              "url": "",
+              "vault": {
+                "alias": "",
+                "env": "",
+                "recipe": ""
+              }
+            },
+            "tag": {
+              "active": true,
+              "prefix": "",
+              "vault": {
+                "alias": "github",
+                "recipe": "github"
+              },
+              "via": "root"
+            },
+            "version": "0.0.1"
+          },
+          "srcfeature": false,
+          "superseded": [],
+          "surface": "",
+          "title": "Postman collections"
         },
         "py": {
           "active": true,
@@ -10779,6 +12444,7 @@
           "comment": {
             "line": "#"
           },
+          "consumes": "",
           "deps": {
             "requests": {
               "active": true,
@@ -10813,6 +12479,7 @@
             "sekreto": true
           },
           "publish": {
+            "recipe": true,
             "registry": {
               "active": false,
               "name": "pypi",
@@ -10840,6 +12507,7 @@
           "superseded": [
             "test/struct_runner.py"
           ],
+          "surface": "",
           "title": "Python"
         },
         "ts": {
@@ -10852,6 +12520,7 @@
           "comment": {
             "line": "//"
           },
+          "consumes": "",
           "deps": {
             "@types/node": {
               "active": true,
@@ -10891,6 +12560,7 @@
             "sekreto": true
           },
           "publish": {
+            "recipe": true,
             "registry": {
               "active": false,
               "name": "npm",
@@ -10922,6 +12592,7 @@
             "src/feature/secrets/sekreto/provider/Registry.ts",
             "src/feature/secrets/sekreto/provider/http.ts"
           ],
+          "surface": "",
           "title": "TypeScript"
         }
       },
@@ -10946,8 +12617,5 @@
     }
   },
   "name": "luma",
-  "name-": "luma",
-  "name_": "luma",
-  "name__orig": "luma",
   "origin": "voxgig-sdk"
 }

@@ -114,17 +114,21 @@ main: kit: entity: webhook: {
           g: {
             query: [
               {
+                explode: true
                 k: "query"
                 n: "pagination_cursor"
                 or: "pagination_cursor"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
               {
+                explode: true
                 k: "query"
                 n: "pagination_limit"
                 or: "pagination_limit"
                 r: false
+                style: "form"
                 t: "`$NUMBER`"
               }
             ]
@@ -165,10 +169,12 @@ main: kit: entity: webhook: {
           g: {
             query: [
               {
+                explode: true
                 k: "query"
                 n: "id"
                 or: "id"
                 r: true
+                style: "form"
                 t: "`$STRING`"
               }
             ]

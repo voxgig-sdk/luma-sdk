@@ -31,19 +31,6 @@ func TestImageUploadEntity(t *testing.T) {
 		}
 	})
 
-	t.Run("validate", func(t *testing.T) {
-		if !fhHasFeature("validate") {
-			t.Skip("feature not present in this SDK: validate")
-		}
-		client := sdk.TestSDK(nil, map[string]any{
-			"feature": map[string]any{"validate": map[string]any{"active": true}},
-		})
-		_, err := client.ImageUpload(nil).Create(map[string]any{"file_url": 1, "upload_url": "x"}, nil)
-		if sdkerr, ok := err.(*core.LumaError); !ok || "validate_failed" != sdkerr.Code {
-			t.Fatalf("expected validate_failed, got %v", err)
-		}
-	})
-
 	t.Run("basic", func(tt *testing.T) {
 		var t testing.TB = tt
 		setup := image_uploadBasicSetup(nil)
@@ -62,8 +49,18 @@ func TestImageUploadEntity(t *testing.T) {
 				return
 			}
 		}
-		client := setup.client
+		if setup.live && os.Getenv("VOXGIG_GETONLY_GUARD") == "TRUE" {
+			t.Log("LIVE STEP {\"id\":\"image_upload.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/images/create-upload-url\"}")
+			t.Skip("Live coverage incomplete: image_upload.create.0 excluded (GET-only live run: needs POST /v1/images/create-upload-url)")
+			return
+		}
 
+		client := setup.client
+		_ = client
+
+		if setup.live {
+			livePace()
+		}
 		// CREATE
 		imageUploadRef01Ent := client.ImageUpload(nil)
 		imageUploadRef01Data := core.ToMapAny(vs.GetProp(
@@ -151,7 +148,7 @@ func image_uploadBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

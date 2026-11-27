@@ -15,11 +15,25 @@
 
 This guide introduces the API, the client libraries, and the companion tools in this repository. Start with the API capabilities, choose a client for your application, and use the linked reference when you need exact request and response details.
 
-The selected API surface contains 34 entities and 74 HTTP routes. There are 6 SDK targets and 2 companion tools.
+The selected API surface contains 35 entities and 75 HTTP routes. There are 7 SDK targets and 2 companion tools.
 
 An entity groups related API operations. An operation can have several routes with different inputs or authentication requirements. The SDK exposes the entity and its operations using the conventions of the selected language.
 
 ## What the API provides
+
+### ApiKey
+
+Results: Successful response.
+
+SDK operations: `load`.
+
+Key fields to recognise:
+
+- `acting_user`: The user this key’s requests act as: the calendar owner, for a personal calendar’s key. Null for team calendar and organization keys.
+- `calendar`: The calendar this request acts on: the key’s calendar, or for an organization key the calendar in the `x-luma-calendar-id` header. Null for an organization key without that header.
+- `created_at`: ISO 8601 Datetime. For example, 2022-10-19T03:27:13.673Z
+- `id`: API key ID, this usually starts with apik-
+- `last_used_at`: When the key was last used, updated at most every 15 minutes.
 
 ### Calendar
 
@@ -33,7 +47,7 @@ Key fields to recognise:
 - `calendar_id`: Calendar ID, this usually starts with cal-.
 - `coordinate`: Latitude and longitude of the calendar&#39;s primary location (for example city calendars). Null when the calendar isn&#39;t tied to a place.
 - `description`: Short description of the calendar.
-- `instagram_handle`: Instagram handle or profile URL (for example
+- `event_defaults`: Settings new events on this calendar start with. Changing them doesn&#39;t affect existing events.
 
 ### CalendarAdmin
 
@@ -56,7 +70,7 @@ Key fields to recognise:
 
 - `code`: This code is case insensitive.
 - `event_ticket_type_id`: The ticket type this coupon is restricted to, if any. Set for unlock (access) codes that reveal a hidden ticket type.
-- `remaining_count`: Number of times the coupon can be used.
+- `remaining_count`: Number of times the coupon can be used, up to 100000.
 
 ### CalendarEvent
 
@@ -177,7 +191,7 @@ Key fields to recognise:
 - `can_register_for_multiple_tickets`: Whether a guest can register for multiple tickets in one registration (Group Registration). When `true`, each ticket counts toward `max_capacity`.
 - `confirmation_email_md`: Your message in the confirmation email, sent when a registration is confirmed, including when you approve a guest. Supports Markdown formatting. Leave this field out to keep the current message or use the default email for a new event. To remove your message, use an empty string (`&quot;&quot;`). Guests will still receive the standard email.
 - `cover_url`: Specify an image that has been uploaded to the Luma CDN.
-- `create_meeting`: Create a new Zoom meeting or Google Meet with the Zoom or Google account the user has connected to Luma, and use its join link as the event&#39;s `meeting_url`.
+- `create_meeting`: Create a new Zoom meeting or Google Meet with a connected Zoom or Google account and use its join link as the event&#39;s `meeting_url`.
 - `declined_email_md`: Your message in the email sent when you decline a guest&#39;s registration. Supports Markdown formatting. Leave this field out to keep the current message or use the default email for a new event. To remove your message, use an empty string (`&quot;&quot;`). Guests will still receive the standard email.
 
 ### EventBlast
@@ -218,7 +232,7 @@ Key fields to recognise:
 - `code`: This code is case insensitive.
 - `event_id`: Event ID, this usually starts with evt-
 - `event_ticket_type_id`: The ticket type this coupon is restricted to, if any. Set for unlock (access) codes that reveal a hidden ticket type.
-- `remaining_count`: Number of times the coupon can be used.
+- `remaining_count`: Number of times the coupon can be used, up to 100000.
 
 ### EventTag
 
@@ -427,6 +441,7 @@ Use this map to locate a capability. Consult the entity reference before supplyi
 
 | Entity | SDK operation | HTTP route | Authentication |
 | --- | --- | --- | --- |
+| ApiKey | `load` | `GET /v1/api-keys/get-self` | Required |
 | Calendar | `load` | `GET /v1/calendars/get` | Required |
 | Calendar | `update` | `POST /v1/calendars/update` | Required |
 | CalendarAdmin | `create` | `POST /v1/calendars/admins/add` | Required |
@@ -526,10 +541,11 @@ Choose the language already used by your application or service. The clients rep
 
 | Client | Repository directory | Distribution |
 | --- | --- | --- |
-| Golang | `go/` | Build from source |
+| Go | `go/` | Build from source |
 | JavaScript | `js/` | Build from source |
 | Lua | `lua/` | Build from source |
 | PHP | `php/` | Build from source |
+| Postman collections | `postman/` | Build from source |
 | Python | `py/` | Build from source |
 | TypeScript | `ts/` | Build from source |
 
@@ -553,7 +569,7 @@ Use the MCP server to expose supported API operations to an MCP client.
 Repository directory: `go-mcp/`. Not published. Build from the go-mcp directory.
 
 - `luma_list`: List records for an entity. Supported entities: `calendar_admin`, `calendar_coupon`, `calendar_event`, `contact`, `contact_tag`, `cover_image`, `event_blast`, `event_coupon`, `event_tag`, `guest`, `membership_tier`, `organization_admin`, `organization_calendar`, `organization_event`, `place`, `ticket_type`, `webhook`.
-- `luma_load`: Load one record for an entity. Supported entities: `calendar`, `calendar_event`, `entity_lookup`, `event`, `event_blast`, `guest`, `ticket_type`, `user`, `webhook`.
+- `luma_load`: Load one record for an entity. Supported entities: `api_key`, `calendar`, `calendar_event`, `entity_lookup`, `event`, `event_blast`, `guest`, `ticket_type`, `user`, `webhook`.
 
 ## Operational features
 
@@ -565,6 +581,7 @@ Features supply behaviour around API calls, such as request handling, diagnostic
 - `paging`: Pagination signals for list operations
 - `ratelimit`: Client-side rate limiting via a token bucket
 - `retry`: Automatic retry of transient failures with exponential backoff
+- `secrets`: Secret access: resolve the API credential through a provider chain, and exchange a refresh token for short-lived access tokens
 - `test`: In-memory mock transport for testing without a live server
 - `timeout`: Per-request timeout with transport abort
 

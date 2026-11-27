@@ -1,9 +1,30 @@
+export interface ApiKey {
+    acting_user: any;
+    calendar: any;
+    created_at: string;
+    id: string;
+    last_used_at: any;
+    masked_key: string;
+    name: string | null;
+    scope: any;
+}
+export interface ApiKeyLoadMatch {
+    acting_user?: any;
+    calendar?: any;
+    created_at?: string;
+    id: string;
+    last_used_at?: any;
+    masked_key?: string;
+    name?: string | null;
+    scope?: any;
+}
 export interface Calendar {
     avatar_url: string | null;
     calendar_id: string;
     coordinate: any;
     cover_image_url: string | null;
     description: string | null;
+    event_defaults: Record<string, any>;
     id: string;
     instagram_handle: string | null;
     is_personal: boolean;
@@ -26,6 +47,7 @@ export interface CalendarLoadMatch {
     coordinate?: any;
     cover_image_url?: string | null;
     description?: string | null;
+    event_defaults?: Record<string, any>;
     id: string;
     instagram_handle?: string | null;
     is_personal?: boolean;
@@ -45,22 +67,17 @@ export interface CalendarLoadMatch {
 export interface CalendarUpdateData {
     avatar_url?: string | null;
     calendar_id?: string;
-    coordinate?: any;
-    cover_image_url?: string | null;
     description?: string | null;
-    id?: string;
+    event_defaults?: Record<string, any>;
     instagram_handle?: string | null;
-    is_personal?: boolean;
     launch_status?: string;
     linkedin_handle?: string | null;
     location?: any;
     name?: string;
     slug?: string | null;
-    social_image_url?: string | null;
     tiktok_handle?: string | null;
     tint_color?: any;
     twitter_handle?: string | null;
-    url?: string;
     website?: string | null;
     youtube_handle?: string | null;
 }
@@ -85,14 +102,7 @@ export interface CalendarAdminListMatch {
     name?: string | null;
 }
 export interface CalendarAdminCreateData {
-    avatar_url: string;
-    email: string;
     emails: any[];
-    entries: any[];
-    first_name: string | null;
-    id: string;
-    last_name: string | null;
-    name: string | null;
 }
 export interface CalendarCoupon {
     cents_off: number | null;
@@ -111,25 +121,14 @@ export interface CalendarCouponListMatch {
     pagination_limit?: number;
 }
 export interface CalendarCouponCreateData {
-    cents_off: number | null;
     code: string;
-    currency: any;
     discount: any;
-    event_ticket_type_id?: string | null;
-    id: string;
-    percent_off: number | null;
-    remaining_count: number;
-    valid_end_at: any;
-    valid_start_at: any;
+    remaining_count?: number;
+    valid_end_at?: any;
+    valid_start_at?: any;
 }
 export interface CalendarCouponUpdateData {
-    cents_off?: number | null;
     code?: string;
-    currency?: any;
-    discount?: any;
-    event_ticket_type_id?: string | null;
-    id?: string;
-    percent_off?: number | null;
     remaining_count?: number;
     valid_end_at?: any;
     valid_start_at?: any;
@@ -158,10 +157,17 @@ export interface CalendarEventListMatch {
     status?: string;
 }
 export interface CalendarEventCreateData {
-    id: string;
-    status: string;
-    submitted_by: any;
-    tags: any[];
+    duration_interval?: any;
+    event_api_id?: any;
+    event_id?: any;
+    geo_address_json?: any;
+    host?: any;
+    name?: any;
+    platform?: any;
+    start_at?: any;
+    submission_mode?: any;
+    timezone?: any;
+    url?: any;
 }
 export interface CalendarEventApproval {
     calendar_event_id: string;
@@ -206,20 +212,8 @@ export interface ContactListMatch {
     tag?: any;
 }
 export interface ContactCreateData {
-    avatar_url: string;
     contacts: any[];
-    created_at: string;
-    email: string;
-    event_approved_count: number;
-    event_checked_in_count: number;
-    first_name: string | null;
-    id: string;
-    last_name: string | null;
-    membership: any;
-    name: string | null;
-    revenue_usd_cents: number;
     tags?: any;
-    user_id: string;
 }
 export interface ContactRemoveMatch {
     avatar_url?: string;
@@ -267,13 +261,10 @@ export interface ContactTagListMatch {
 }
 export interface ContactTagCreateData {
     color?: any;
-    id: string;
     name: string;
-    tag_id: string;
 }
 export interface ContactTagUpdateData {
     color?: any;
-    id?: string;
     name?: string;
     tag_id?: string;
 }
@@ -291,9 +282,7 @@ export interface ContactTagAssignment {
     user_ids?: any[];
 }
 export interface ContactTagAssignmentCreateData {
-    applied_count: number;
     emails?: any[];
-    skipped_count: number;
     tag: string;
     user_ids?: any[];
 }
@@ -330,12 +319,13 @@ export interface Event {
     description_md?: string;
     end_at?: string;
     event_id: string;
-    feedback_email: Record<string, any>;
+    feedback_email?: Record<string, any>;
     font?: any;
     geo_address_json?: any;
     id: string;
     location_visibility?: string;
     max_capacity?: number | null;
+    meeting_owner_email?: string;
     meeting_url?: string;
     name: string;
     name_requirement?: string;
@@ -368,13 +358,12 @@ export interface EventCreateData {
     declined_email_md?: string;
     description_md?: string;
     end_at?: string;
-    event_id: string;
-    feedback_email: Record<string, any>;
+    feedback_email?: Record<string, any>;
     font?: any;
     geo_address_json?: any;
-    id: string;
     location_visibility?: string;
     max_capacity?: number | null;
+    meeting_owner_email?: string;
     meeting_url?: string;
     name: string;
     name_requirement?: string;
@@ -386,9 +375,6 @@ export interface EventCreateData {
     show_guest_list?: boolean;
     slug?: string;
     start_at: string;
-    suppress_email?: boolean;
-    suppress_notifications?: boolean;
-    tax_config?: any;
     theme?: string;
     ticket_types?: any[];
     timezone: string;
@@ -408,9 +394,9 @@ export interface EventUpdateData {
     feedback_email?: Record<string, any>;
     font?: any;
     geo_address_json?: any;
-    id?: string;
     location_visibility?: string;
     max_capacity?: number | null;
+    meeting_owner_email?: string;
     meeting_url?: string;
     name?: string;
     name_requirement?: string;
@@ -426,7 +412,6 @@ export interface EventUpdateData {
     suppress_notifications?: boolean;
     tax_config?: any;
     theme?: string;
-    ticket_types?: any[];
     timezone?: string;
     tint_color?: string;
     visibility?: string;
@@ -447,6 +432,7 @@ export interface EventRemoveMatch {
     id: string;
     location_visibility?: string;
     max_capacity?: number | null;
+    meeting_owner_email?: string;
     meeting_url?: string;
     name?: string;
     name_requirement?: string;
@@ -491,35 +477,17 @@ export interface EventBlastListMatch {
     event_id: string;
 }
 export interface EventBlastCreateData {
-    blast_id: string;
-    can_edit: boolean;
-    can_reschedule: boolean;
     content_md: string;
-    email_open_count: number;
     event_id: string;
-    id: string;
-    recipient_count: number;
-    recipient_groups: any[];
-    scheduled_for: string;
-    sender: Record<string, any>;
-    sent_at: any;
-    status: string;
-    subject: string | null;
+    recipient_groups?: any[];
+    scheduled_for?: string;
+    subject?: string | null;
 }
 export interface EventBlastUpdateData {
     blast_id?: string;
-    can_edit?: boolean;
-    can_reschedule?: boolean;
     content_md?: string;
-    email_open_count?: number;
-    event_id?: string;
-    id?: string;
-    recipient_count?: number;
     recipient_groups?: any[];
     scheduled_for?: string;
-    sender?: Record<string, any>;
-    sent_at?: any;
-    status?: string;
     subject?: string | null;
 }
 export interface EventBlastRemoveMatch {
@@ -545,10 +513,7 @@ export interface EventCancelRequest {
     is_paid: boolean;
 }
 export interface EventCancelRequestCreateData {
-    cancellation_token: string;
     event_id: string;
-    guest_count: number;
-    is_paid: boolean;
 }
 export interface EventCoupon {
     cents_off: number | null;
@@ -569,27 +534,17 @@ export interface EventCouponListMatch {
     pagination_limit?: number;
 }
 export interface EventCouponCreateData {
-    cents_off: number | null;
     code: string;
-    currency: any;
     discount: any;
     event_id: string;
     event_ticket_type_id?: string | null;
-    id: string;
-    percent_off: number | null;
-    remaining_count: number;
-    valid_end_at: any;
-    valid_start_at: any;
+    remaining_count?: number;
+    valid_end_at?: any;
+    valid_start_at?: any;
 }
 export interface EventCouponUpdateData {
-    cents_off?: number | null;
     code?: string;
-    currency?: any;
-    discount?: any;
     event_id?: string;
-    event_ticket_type_id?: string | null;
-    id?: string;
-    percent_off?: number | null;
     remaining_count?: number;
     valid_end_at?: any;
     valid_start_at?: any;
@@ -608,13 +563,10 @@ export interface EventTagListMatch {
 }
 export interface EventTagCreateData {
     color?: any;
-    id: string;
     name: string;
-    tag_id: string;
 }
 export interface EventTagUpdateData {
     color?: any;
-    id?: string;
     name?: string;
     tag_id?: string;
 }
@@ -631,9 +583,7 @@ export interface EventTagAssignment {
     tag: string;
 }
 export interface EventTagAssignmentCreateData {
-    applied_count: number;
     event_ids: any[];
-    skipped_count: number;
     tag: string;
 }
 export interface EventTagAssignmentRemoveMatch {
@@ -654,6 +604,7 @@ export interface Guest {
     guests: any[];
     id: string;
     invited_at: any;
+    is_ticket_key_invalidated: boolean;
     joined_at: any;
     message?: any;
     phone_number: string | null;
@@ -686,66 +637,20 @@ export interface GuestListMatch {
     sort_direction?: string;
 }
 export interface GuestCreateData {
-    approval_status: string;
-    attribution_params: any;
-    check_in_qr_code: string;
-    eth_address: any;
+    approval_status?: string;
     event_id: string;
-    event_ticket_orders: any[];
-    event_tickets: any[];
-    guest_id: string;
     guests: any[];
-    id: string;
-    invited_at: any;
-    joined_at: any;
-    message?: any;
-    phone_number: string | null;
-    registered_at: any;
-    registration_answers: any;
     send_email?: boolean | null;
-    should_refund?: boolean;
-    skipped: any[];
-    solana_address: any;
-    status: string;
     ticket?: any;
     tickets?: any;
-    user_email: string;
-    user_first_name: string | null;
-    user_id: string;
-    user_last_name: string | null;
-    user_name: string | null;
-    utm_source: string | null;
 }
 export interface GuestUpdateData {
-    approval_status?: string;
-    attribution_params?: any;
-    check_in_qr_code?: string;
-    eth_address?: any;
     event_id?: string;
-    event_ticket_orders?: any[];
-    event_tickets?: any[];
     guest_id?: string;
-    guests?: any[];
-    id?: string;
-    invited_at?: any;
-    joined_at?: any;
     message?: any;
-    phone_number?: string | null;
-    registered_at?: any;
-    registration_answers?: any;
     send_email?: boolean | null;
     should_refund?: boolean;
-    skipped?: any[];
-    solana_address?: any;
     status?: string;
-    ticket?: any;
-    tickets?: any;
-    user_email?: string;
-    user_first_name?: string | null;
-    user_id?: string;
-    user_last_name?: string | null;
-    user_name?: string | null;
-    utm_source?: string | null;
 }
 export interface GuestInvite {
     event_id: string;
@@ -757,7 +662,6 @@ export interface GuestInviteCreateData {
     event_id: string;
     guests: any[];
     message?: any;
-    skipped: any[];
 }
 export interface GuestTicket {
     event_id: string;
@@ -771,7 +675,6 @@ export interface GuestTicket {
 export interface GuestTicketUpdateData {
     event_id?: string;
     guest_id?: string;
-    refunds?: any[];
     send_email?: boolean | null;
     should_refund?: boolean | null;
     ticket_ids_to_remove?: any[];
@@ -796,7 +699,6 @@ export interface HostUpdateData {
     email?: string;
     event_id?: string;
     is_visible?: boolean;
-    name?: string;
 }
 export interface HostRemoveMatch {
     access_level?: any;
@@ -812,8 +714,6 @@ export interface ImageUpload {
 }
 export interface ImageUploadCreateData {
     content_type?: any;
-    file_url: string;
-    upload_url: string;
 }
 export interface Member {
     email: string;
@@ -826,19 +726,11 @@ export interface Member {
 }
 export interface MemberCreateData {
     email: string;
-    membership_id: string;
     membership_tier_id: string;
     registration_answers?: any[];
     skip_payment?: boolean;
-    status: string;
-    user_id: string;
 }
 export interface MemberUpdateData {
-    email?: string;
-    membership_id?: string;
-    membership_tier_id?: string;
-    registration_answers?: any[];
-    skip_payment?: boolean;
     status?: string;
     user_id?: string;
 }
@@ -899,25 +791,19 @@ export interface OrganizationCalendarListMatch {
     pagination_limit?: number;
 }
 export interface OrganizationCalendarCreateData {
-    avatar_url: string | null;
-    coordinate: any;
-    cover_image_url: string | null;
-    description: string | null;
-    id: string;
-    instagram_handle: string | null;
-    is_personal: boolean;
-    launch_status: string;
-    linkedin_handle: string | null;
-    location: any;
+    avatar_url?: string | null;
+    description?: string | null;
+    instagram_handle?: string | null;
+    launch_status?: string;
+    linkedin_handle?: string | null;
+    location?: any;
     name: string;
-    slug: string | null;
-    social_image_url: string | null;
-    tiktok_handle: string | null;
-    tint_color: any;
-    twitter_handle: string | null;
-    url: string;
-    website: string | null;
-    youtube_handle: string | null;
+    slug?: string | null;
+    tiktok_handle?: string | null;
+    tint_color?: any;
+    twitter_handle?: string | null;
+    website?: string | null;
+    youtube_handle?: string | null;
 }
 export interface OrganizationEvent {
     api_id: string;
@@ -927,6 +813,7 @@ export interface OrganizationEvent {
     coordinate: any;
     cover_url: string;
     created_at: string;
+    created_by_api_key_id: string | null;
     display_price: any;
     duration_interval: string;
     end_at: string;
@@ -949,8 +836,8 @@ export interface OrganizationEvent {
     start_at: string;
     timezone: string;
     url: string;
-    user_api_id: string;
-    user_id: string;
+    user_api_id: string | null;
+    user_id: string | null;
     visibility: string;
     waitlist_status: string;
     zoom_meeting_url: string | null;
@@ -989,9 +876,11 @@ export interface TicketType {
     is_flexible?: boolean;
     is_hidden?: boolean;
     max_capacity?: number | null;
+    max_per_guest?: number | null;
     min_cents?: any;
     name: string;
     require_approval?: boolean;
+    tint_color?: any;
     type: string;
     valid_end_at?: any;
     valid_start_at?: any;
@@ -1008,14 +897,14 @@ export interface TicketTypeCreateData {
     currency?: string | null;
     description?: string;
     event_id: string;
-    event_ticket_type_id: string;
-    id: string;
     is_flexible?: boolean;
     is_hidden?: boolean;
     max_capacity?: number | null;
+    max_per_guest?: number | null;
     min_cents?: any;
     name: string;
     require_approval?: boolean;
+    tint_color?: any;
     type: string;
     valid_end_at?: any;
     valid_start_at?: any;
@@ -1024,15 +913,15 @@ export interface TicketTypeUpdateData {
     cents?: any;
     currency?: string | null;
     description?: string;
-    event_id?: string;
     event_ticket_type_id?: string;
-    id?: string;
     is_flexible?: boolean;
     is_hidden?: boolean;
     max_capacity?: number | null;
+    max_per_guest?: number | null;
     min_cents?: any;
     name?: string;
     require_approval?: boolean;
+    tint_color?: any;
     type?: string;
     valid_end_at?: any;
     valid_start_at?: any;
@@ -1047,9 +936,11 @@ export interface TicketTypeRemoveMatch {
     is_flexible?: boolean;
     is_hidden?: boolean;
     max_capacity?: number | null;
+    max_per_guest?: number | null;
     min_cents?: any;
     name?: string;
     require_approval?: boolean;
+    tint_color?: any;
     type?: string;
     valid_end_at?: any;
     valid_start_at?: any;
@@ -1086,20 +977,13 @@ export interface WebhookListMatch {
     pagination_limit?: number;
 }
 export interface WebhookCreateData {
-    created_at: string;
     event_types: any[];
-    id: string;
-    secret: string;
-    status: string;
     url: string;
 }
 export interface WebhookUpdateData {
-    created_at?: string;
     event_types?: any[];
     id?: string;
-    secret?: string;
     status?: string;
-    url?: string;
 }
 export interface WebhookRemoveMatch {
     created_at?: string;

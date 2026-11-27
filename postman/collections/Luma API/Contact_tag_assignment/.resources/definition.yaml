@@ -1,0 +1,13 @@
+$kind: collection
+id: cb614e63-c5ee-52b1-809e-6ea752e80136
+description: |-
+  The **contact_tag_assignment** entity. Its requests address one record by `{{contact_tag_assignment_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `applied_count` | number | yes |  |
+  | `emails` | array |  |  |
+  | `skipped_count` | number | yes |  |
+  | `tag` | string | yes |  |
+  | `user_ids` | array |  |  |
+order: 12000

@@ -33,7 +33,7 @@ class GuestInviteEntityTest extends TestCase
         $client = LumaSDK::test(null, ["feature" => ["validate" => ["active" => true]]]);
         $err = null;
         try {
-            $client->GuestInvite(null)->create(["event_id" => 1, "guests" => 'x', "skipped" => 'x'], null);
+            $client->GuestInvite(null)->create(["event_id" => 1, "guests" => 'x'], null);
         } catch (\Throwable $e) {
             $err = $e;
         }
@@ -52,8 +52,16 @@ class GuestInviteEntityTest extends TestCase
                 return;
             }
         }
+        if (!empty($setup["live"]) && getenv('VOXGIG_GETONLY_GUARD') === "TRUE") {
+            fwrite(STDOUT, 'LIVE STEP {"id":"guest_invite.create.0","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/events/guests/send-invites"}' . "\n");
+            $this->markTestSkipped('Live coverage incomplete: guest_invite.create.0 excluded (GET-only live run: needs POST /v1/events/guests/send-invites)');
+        }
+
         $client = $setup["client"];
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // CREATE
         $guest_invite_ref01_ent = $client->GuestInvite(null);
         $guest_invite_ref01_data = Helpers::to_map(Vs::getprop(

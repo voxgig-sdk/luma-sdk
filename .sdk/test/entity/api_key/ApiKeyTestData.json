@@ -1,0 +1,56 @@
+{
+  "existing": {
+    "api_key": {
+      "API_KEY00": {
+        "acting_user": "s50",
+        "calendar": "s51",
+        "created_at": "s52",
+        "id": "API_KEY00",
+        "last_used_at": "s54",
+        "masked_key": "s55",
+        "name": "s56",
+        "scope": "s57"
+      },
+      "API_KEY01": {
+        "acting_user": "sa0",
+        "calendar": "sa1",
+        "created_at": "sa2",
+        "id": "API_KEY01",
+        "last_used_at": "sa4",
+        "masked_key": "sa5",
+        "name": "sa6",
+        "scope": "sa7"
+      },
+      "API_KEY02": {
+        "acting_user": "sf0",
+        "calendar": "sf1",
+        "created_at": "sf2",
+        "id": "API_KEY02",
+        "last_used_at": "sf4",
+        "masked_key": "sf5",
+        "name": "sf6",
+        "scope": "sf7"
+      }
+    }
+  },
+  "new": {
+    "api_key": {
+      "api_key_ref01": {
+        "acting_user": "s140",
+        "calendar": "s141",
+        "created_at": "s142",
+        "last_used_at": "s144",
+        "masked_key": "s145",
+        "name": "s146",
+        "scope": "s147"
+      }
+    }
+  },
+  "requests": {
+    "GET /v1/api-keys/get-self": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
+  }
+}

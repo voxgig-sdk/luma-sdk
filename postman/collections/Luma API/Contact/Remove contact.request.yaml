@@ -1,0 +1,26 @@
+$kind: http-request
+id: "827f1221-47d0-5cd3-929c-e738b93c6ece"
+description: |-
+  The `remove` operation of **contact**.
+
+  SDK: `client.Contact().remove({ id: "example_id" })`
+url: "{{base}}/v1/calendars/contacts/remove"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "contact_id": "{{contact_id}}",
+      "email": "example"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code < 300) {
+        pm.collectionVariables.unset("contact_id")
+      }
+    language: text/javascript
+order: 3000

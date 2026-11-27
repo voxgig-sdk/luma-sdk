@@ -1,0 +1,20 @@
+$kind: http-request
+id: cf526c7d-cc43-5364-a6d7-3d14231278ea
+description: |-
+  The `update` operation of **contact_tag**.
+
+  SDK: `client.ContactTag().update({ color: "example", name: "example", tag_id: "example" })`
+url: "{{base}}/v1/calendars/contact-tags/update"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "tag_id": "example",
+      "name": "example",
+      "color": "cranberry"
+    }
+order: 3000

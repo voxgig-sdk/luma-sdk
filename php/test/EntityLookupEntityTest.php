@@ -62,6 +62,9 @@ class EntityLookupEntityTest extends TestCase
             $entity_lookup_ref01_data = Helpers::to_map($entity_lookup_ref01_data_raw[0][1]);
         }
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // LOAD
         $entity_lookup_ref01_ent = $client->EntityLookup(null);
         $entity_lookup_ref01_match_dt0 = [];

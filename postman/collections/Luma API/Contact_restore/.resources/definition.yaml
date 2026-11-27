@@ -1,0 +1,10 @@
+$kind: collection
+id: "538cdc9b-7037-5d39-bcc3-277cc83b9d04"
+description: |-
+  The **contact_restore** entity. Its requests address one record by `{{contact_restore_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `contact_id` | string |  |  |
+  | `email` | string |  |  |
+order: 10000

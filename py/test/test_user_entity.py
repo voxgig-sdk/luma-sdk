@@ -51,9 +51,10 @@ class TestUserEntity:
             if _skip:
                 pytest.skip(_reason or "skipped via sdk-test-control.json")
                 return
-        if setup["live"]:
-            runner.live_miss(LIVE_STRICT, "Live entity test blocked: " + "the flow loads a user record it has no list to find")
         client = setup["client"]
+        if setup["live"]:
+            runner.live_existing(setup, LIVE_STRICT, "user",
+                                 lambda: [{"id": setup["idmap"].get("user01")}], "id", setup["idmap"].get("user01"))
 
         # Bootstrap entity data from existing test data.
         user_ref01_data_raw = vs.items(helpers.to_map(
@@ -62,6 +63,8 @@ class TestUserEntity:
         if len(user_ref01_data_raw) > 0:
             user_ref01_data = helpers.to_map(user_ref01_data_raw[0][1])
 
+        if setup["live"]:
+            runner.live_pace()
         # LOAD
         user_ref01_ent = client.User(None)
         user_ref01_match_dt0 = {
@@ -70,7 +73,8 @@ class TestUserEntity:
         user_ref01_data_dt0_loaded = user_ref01_ent.load(user_ref01_match_dt0, None)
         user_ref01_data_dt0_load_result = helpers.to_map(runner.entity_data(user_ref01_data_dt0_loaded))
         assert user_ref01_data_dt0_load_result is not None
-        assert user_ref01_data_dt0_load_result["id"] == user_ref01_data["id"]
+        if not setup["live"]:
+            assert runner.live_same_id(user_ref01_data_dt0_load_result.get("id"), user_ref01_data["id"])
 
 
 

@@ -16,7 +16,7 @@ type LumaSDK struct {
 	rootctx  *Context
 }
 
-func NewLumaSDK(options map[string]any) *LumaSDK {
+func NewLumaSDK(options map[string]any) (*LumaSDK, error) {
 	sdk := &LumaSDK{
 		Mode:     "live",
 		Features: []Feature{},
@@ -34,7 +34,11 @@ func NewLumaSDK(options map[string]any) *LumaSDK {
 		"shared":  map[string]any{},
 	}, nil)
 
-	sdk.options = sdk.utility.MakeOptions(sdk.rootctx)
+	opts, err := sdk.utility.MakeOptions(sdk.rootctx)
+	if err != nil {
+		return nil, err
+	}
+	sdk.options = opts
 
 	if vs.GetPath(sdk.options, []any{"feature", "test", "active"}) == true {
 		sdk.Mode = "test"
@@ -44,8 +48,8 @@ func NewLumaSDK(options map[string]any) *LumaSDK {
 
 	// Add features in the resolved order (MakeOptions puts an explicit array
 	// order first, else defaults to test-first). Ordering matters: the `test`
-	// feature installs the base mock transport and the transport features
-	// (retry/cache/netsim/proxy/ratelimit) wrap whatever is current, so `test`
+	// feature installs the base mock transport and the features whose model
+	// declares `transport: 'wrap'` wrap whatever is current, so `test`
 	// must be added before them to sit at the base of the chain.
 	featureOpts := ToMapAny(vs.GetProp(sdk.options, "feature"))
 	if featureOpts != nil {
@@ -82,7 +86,7 @@ func NewLumaSDK(options map[string]any) *LumaSDK {
 
 	sdk.utility.FeatureHook(sdk.rootctx, "PostConstruct")
 
-	return sdk
+	return sdk, nil
 }
 
 // The client holds the credential in its options, so a print or a JSON dump
@@ -190,6 +194,20 @@ func (sdk *LumaSDK) Prepare(fetchargs map[string]any) (map[string]any, error) {
 				ctx.Spec.Headers[k] = v
 			}
 		}
+	}
+
+	// A raw request has no point to declare its response type, so it asks
+	// for the JSON it reads: an API that negotiates on Accept otherwise
+	// answers in its own default format. A caller's own accept wins.
+	hasAccept := false
+	for k := range ctx.Spec.Headers {
+		if strings.ToLower(k) == "accept" {
+			hasAccept = true
+			break
+		}
+	}
+	if !hasAccept {
+		ctx.Spec.Headers["accept"] = "application/json"
 	}
 
 	_, err := utility.PrepareAuth(ctx)
@@ -372,10 +390,18 @@ func (sdk *LumaSDK) Graphql(
 }
 
 
+// ApiKey returns a ApiKey entity bound to this client.
+// Idiomatic usage: client.ApiKey(nil).List(nil, nil) or
+// client.ApiKey(nil).Load(map[string]any{"id": ...}, nil).
+func (sdk *LumaSDK) ApiKey(data map[string]any) LumaEntityBase {
+	return NewApiKeyEntityFunc(sdk, data)
+}
+
+
 // Calendar returns a Calendar entity bound to this client.
 // Idiomatic usage: client.Calendar(nil).List(nil, nil) or
 // client.Calendar(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) Calendar(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) Calendar(data map[string]any) LumaEntityBase {
 	return NewCalendarEntityFunc(sdk, data)
 }
 
@@ -383,7 +409,7 @@ func (sdk *LumaSDK) Calendar(data map[string]any) LumaEntity {
 // CalendarAdmin returns a CalendarAdmin entity bound to this client.
 // Idiomatic usage: client.CalendarAdmin(nil).List(nil, nil) or
 // client.CalendarAdmin(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) CalendarAdmin(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) CalendarAdmin(data map[string]any) LumaEntityBase {
 	return NewCalendarAdminEntityFunc(sdk, data)
 }
 
@@ -391,7 +417,7 @@ func (sdk *LumaSDK) CalendarAdmin(data map[string]any) LumaEntity {
 // CalendarCoupon returns a CalendarCoupon entity bound to this client.
 // Idiomatic usage: client.CalendarCoupon(nil).List(nil, nil) or
 // client.CalendarCoupon(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) CalendarCoupon(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) CalendarCoupon(data map[string]any) LumaEntityBase {
 	return NewCalendarCouponEntityFunc(sdk, data)
 }
 
@@ -399,7 +425,7 @@ func (sdk *LumaSDK) CalendarCoupon(data map[string]any) LumaEntity {
 // CalendarEvent returns a CalendarEvent entity bound to this client.
 // Idiomatic usage: client.CalendarEvent(nil).List(nil, nil) or
 // client.CalendarEvent(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) CalendarEvent(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) CalendarEvent(data map[string]any) LumaEntityBase {
 	return NewCalendarEventEntityFunc(sdk, data)
 }
 
@@ -407,7 +433,7 @@ func (sdk *LumaSDK) CalendarEvent(data map[string]any) LumaEntity {
 // CalendarEventApproval returns a CalendarEventApproval entity bound to this client.
 // Idiomatic usage: client.CalendarEventApproval(nil).List(nil, nil) or
 // client.CalendarEventApproval(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) CalendarEventApproval(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) CalendarEventApproval(data map[string]any) LumaEntityBase {
 	return NewCalendarEventApprovalEntityFunc(sdk, data)
 }
 
@@ -415,7 +441,7 @@ func (sdk *LumaSDK) CalendarEventApproval(data map[string]any) LumaEntity {
 // CalendarEventRejection returns a CalendarEventRejection entity bound to this client.
 // Idiomatic usage: client.CalendarEventRejection(nil).List(nil, nil) or
 // client.CalendarEventRejection(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) CalendarEventRejection(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) CalendarEventRejection(data map[string]any) LumaEntityBase {
 	return NewCalendarEventRejectionEntityFunc(sdk, data)
 }
 
@@ -423,7 +449,7 @@ func (sdk *LumaSDK) CalendarEventRejection(data map[string]any) LumaEntity {
 // Contact returns a Contact entity bound to this client.
 // Idiomatic usage: client.Contact(nil).List(nil, nil) or
 // client.Contact(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) Contact(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) Contact(data map[string]any) LumaEntityBase {
 	return NewContactEntityFunc(sdk, data)
 }
 
@@ -431,7 +457,7 @@ func (sdk *LumaSDK) Contact(data map[string]any) LumaEntity {
 // ContactBlock returns a ContactBlock entity bound to this client.
 // Idiomatic usage: client.ContactBlock(nil).List(nil, nil) or
 // client.ContactBlock(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) ContactBlock(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) ContactBlock(data map[string]any) LumaEntityBase {
 	return NewContactBlockEntityFunc(sdk, data)
 }
 
@@ -439,7 +465,7 @@ func (sdk *LumaSDK) ContactBlock(data map[string]any) LumaEntity {
 // ContactRestore returns a ContactRestore entity bound to this client.
 // Idiomatic usage: client.ContactRestore(nil).List(nil, nil) or
 // client.ContactRestore(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) ContactRestore(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) ContactRestore(data map[string]any) LumaEntityBase {
 	return NewContactRestoreEntityFunc(sdk, data)
 }
 
@@ -447,7 +473,7 @@ func (sdk *LumaSDK) ContactRestore(data map[string]any) LumaEntity {
 // ContactTag returns a ContactTag entity bound to this client.
 // Idiomatic usage: client.ContactTag(nil).List(nil, nil) or
 // client.ContactTag(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) ContactTag(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) ContactTag(data map[string]any) LumaEntityBase {
 	return NewContactTagEntityFunc(sdk, data)
 }
 
@@ -455,7 +481,7 @@ func (sdk *LumaSDK) ContactTag(data map[string]any) LumaEntity {
 // ContactTagAssignment returns a ContactTagAssignment entity bound to this client.
 // Idiomatic usage: client.ContactTagAssignment(nil).List(nil, nil) or
 // client.ContactTagAssignment(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) ContactTagAssignment(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) ContactTagAssignment(data map[string]any) LumaEntityBase {
 	return NewContactTagAssignmentEntityFunc(sdk, data)
 }
 
@@ -463,7 +489,7 @@ func (sdk *LumaSDK) ContactTagAssignment(data map[string]any) LumaEntity {
 // CoverImage returns a CoverImage entity bound to this client.
 // Idiomatic usage: client.CoverImage(nil).List(nil, nil) or
 // client.CoverImage(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) CoverImage(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) CoverImage(data map[string]any) LumaEntityBase {
 	return NewCoverImageEntityFunc(sdk, data)
 }
 
@@ -471,7 +497,7 @@ func (sdk *LumaSDK) CoverImage(data map[string]any) LumaEntity {
 // EntityLookup returns a EntityLookup entity bound to this client.
 // Idiomatic usage: client.EntityLookup(nil).List(nil, nil) or
 // client.EntityLookup(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) EntityLookup(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) EntityLookup(data map[string]any) LumaEntityBase {
 	return NewEntityLookupEntityFunc(sdk, data)
 }
 
@@ -479,7 +505,7 @@ func (sdk *LumaSDK) EntityLookup(data map[string]any) LumaEntity {
 // Event returns a Event entity bound to this client.
 // Idiomatic usage: client.Event(nil).List(nil, nil) or
 // client.Event(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) Event(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) Event(data map[string]any) LumaEntityBase {
 	return NewEventEntityFunc(sdk, data)
 }
 
@@ -487,7 +513,7 @@ func (sdk *LumaSDK) Event(data map[string]any) LumaEntity {
 // EventBlast returns a EventBlast entity bound to this client.
 // Idiomatic usage: client.EventBlast(nil).List(nil, nil) or
 // client.EventBlast(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) EventBlast(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) EventBlast(data map[string]any) LumaEntityBase {
 	return NewEventBlastEntityFunc(sdk, data)
 }
 
@@ -495,7 +521,7 @@ func (sdk *LumaSDK) EventBlast(data map[string]any) LumaEntity {
 // EventCancelRequest returns a EventCancelRequest entity bound to this client.
 // Idiomatic usage: client.EventCancelRequest(nil).List(nil, nil) or
 // client.EventCancelRequest(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) EventCancelRequest(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) EventCancelRequest(data map[string]any) LumaEntityBase {
 	return NewEventCancelRequestEntityFunc(sdk, data)
 }
 
@@ -503,7 +529,7 @@ func (sdk *LumaSDK) EventCancelRequest(data map[string]any) LumaEntity {
 // EventCoupon returns a EventCoupon entity bound to this client.
 // Idiomatic usage: client.EventCoupon(nil).List(nil, nil) or
 // client.EventCoupon(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) EventCoupon(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) EventCoupon(data map[string]any) LumaEntityBase {
 	return NewEventCouponEntityFunc(sdk, data)
 }
 
@@ -511,7 +537,7 @@ func (sdk *LumaSDK) EventCoupon(data map[string]any) LumaEntity {
 // EventTag returns a EventTag entity bound to this client.
 // Idiomatic usage: client.EventTag(nil).List(nil, nil) or
 // client.EventTag(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) EventTag(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) EventTag(data map[string]any) LumaEntityBase {
 	return NewEventTagEntityFunc(sdk, data)
 }
 
@@ -519,7 +545,7 @@ func (sdk *LumaSDK) EventTag(data map[string]any) LumaEntity {
 // EventTagAssignment returns a EventTagAssignment entity bound to this client.
 // Idiomatic usage: client.EventTagAssignment(nil).List(nil, nil) or
 // client.EventTagAssignment(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) EventTagAssignment(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) EventTagAssignment(data map[string]any) LumaEntityBase {
 	return NewEventTagAssignmentEntityFunc(sdk, data)
 }
 
@@ -527,7 +553,7 @@ func (sdk *LumaSDK) EventTagAssignment(data map[string]any) LumaEntity {
 // Guest returns a Guest entity bound to this client.
 // Idiomatic usage: client.Guest(nil).List(nil, nil) or
 // client.Guest(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) Guest(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) Guest(data map[string]any) LumaEntityBase {
 	return NewGuestEntityFunc(sdk, data)
 }
 
@@ -535,7 +561,7 @@ func (sdk *LumaSDK) Guest(data map[string]any) LumaEntity {
 // GuestInvite returns a GuestInvite entity bound to this client.
 // Idiomatic usage: client.GuestInvite(nil).List(nil, nil) or
 // client.GuestInvite(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) GuestInvite(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) GuestInvite(data map[string]any) LumaEntityBase {
 	return NewGuestInviteEntityFunc(sdk, data)
 }
 
@@ -543,7 +569,7 @@ func (sdk *LumaSDK) GuestInvite(data map[string]any) LumaEntity {
 // GuestTicket returns a GuestTicket entity bound to this client.
 // Idiomatic usage: client.GuestTicket(nil).List(nil, nil) or
 // client.GuestTicket(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) GuestTicket(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) GuestTicket(data map[string]any) LumaEntityBase {
 	return NewGuestTicketEntityFunc(sdk, data)
 }
 
@@ -551,7 +577,7 @@ func (sdk *LumaSDK) GuestTicket(data map[string]any) LumaEntity {
 // Host returns a Host entity bound to this client.
 // Idiomatic usage: client.Host(nil).List(nil, nil) or
 // client.Host(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) Host(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) Host(data map[string]any) LumaEntityBase {
 	return NewHostEntityFunc(sdk, data)
 }
 
@@ -559,7 +585,7 @@ func (sdk *LumaSDK) Host(data map[string]any) LumaEntity {
 // ImageUpload returns a ImageUpload entity bound to this client.
 // Idiomatic usage: client.ImageUpload(nil).List(nil, nil) or
 // client.ImageUpload(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) ImageUpload(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) ImageUpload(data map[string]any) LumaEntityBase {
 	return NewImageUploadEntityFunc(sdk, data)
 }
 
@@ -567,7 +593,7 @@ func (sdk *LumaSDK) ImageUpload(data map[string]any) LumaEntity {
 // Member returns a Member entity bound to this client.
 // Idiomatic usage: client.Member(nil).List(nil, nil) or
 // client.Member(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) Member(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) Member(data map[string]any) LumaEntityBase {
 	return NewMemberEntityFunc(sdk, data)
 }
 
@@ -575,7 +601,7 @@ func (sdk *LumaSDK) Member(data map[string]any) LumaEntity {
 // MembershipTier returns a MembershipTier entity bound to this client.
 // Idiomatic usage: client.MembershipTier(nil).List(nil, nil) or
 // client.MembershipTier(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) MembershipTier(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) MembershipTier(data map[string]any) LumaEntityBase {
 	return NewMembershipTierEntityFunc(sdk, data)
 }
 
@@ -583,7 +609,7 @@ func (sdk *LumaSDK) MembershipTier(data map[string]any) LumaEntity {
 // OrganizationAdmin returns a OrganizationAdmin entity bound to this client.
 // Idiomatic usage: client.OrganizationAdmin(nil).List(nil, nil) or
 // client.OrganizationAdmin(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) OrganizationAdmin(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) OrganizationAdmin(data map[string]any) LumaEntityBase {
 	return NewOrganizationAdminEntityFunc(sdk, data)
 }
 
@@ -591,7 +617,7 @@ func (sdk *LumaSDK) OrganizationAdmin(data map[string]any) LumaEntity {
 // OrganizationCalendar returns a OrganizationCalendar entity bound to this client.
 // Idiomatic usage: client.OrganizationCalendar(nil).List(nil, nil) or
 // client.OrganizationCalendar(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) OrganizationCalendar(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) OrganizationCalendar(data map[string]any) LumaEntityBase {
 	return NewOrganizationCalendarEntityFunc(sdk, data)
 }
 
@@ -599,7 +625,7 @@ func (sdk *LumaSDK) OrganizationCalendar(data map[string]any) LumaEntity {
 // OrganizationEvent returns a OrganizationEvent entity bound to this client.
 // Idiomatic usage: client.OrganizationEvent(nil).List(nil, nil) or
 // client.OrganizationEvent(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) OrganizationEvent(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) OrganizationEvent(data map[string]any) LumaEntityBase {
 	return NewOrganizationEventEntityFunc(sdk, data)
 }
 
@@ -607,7 +633,7 @@ func (sdk *LumaSDK) OrganizationEvent(data map[string]any) LumaEntity {
 // OrganizationEventTransfer returns a OrganizationEventTransfer entity bound to this client.
 // Idiomatic usage: client.OrganizationEventTransfer(nil).List(nil, nil) or
 // client.OrganizationEventTransfer(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) OrganizationEventTransfer(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) OrganizationEventTransfer(data map[string]any) LumaEntityBase {
 	return NewOrganizationEventTransferEntityFunc(sdk, data)
 }
 
@@ -615,7 +641,7 @@ func (sdk *LumaSDK) OrganizationEventTransfer(data map[string]any) LumaEntity {
 // Place returns a Place entity bound to this client.
 // Idiomatic usage: client.Place(nil).List(nil, nil) or
 // client.Place(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) Place(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) Place(data map[string]any) LumaEntityBase {
 	return NewPlaceEntityFunc(sdk, data)
 }
 
@@ -623,7 +649,7 @@ func (sdk *LumaSDK) Place(data map[string]any) LumaEntity {
 // TicketType returns a TicketType entity bound to this client.
 // Idiomatic usage: client.TicketType(nil).List(nil, nil) or
 // client.TicketType(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) TicketType(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) TicketType(data map[string]any) LumaEntityBase {
 	return NewTicketTypeEntityFunc(sdk, data)
 }
 
@@ -631,7 +657,7 @@ func (sdk *LumaSDK) TicketType(data map[string]any) LumaEntity {
 // User returns a User entity bound to this client.
 // Idiomatic usage: client.User(nil).List(nil, nil) or
 // client.User(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) User(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) User(data map[string]any) LumaEntityBase {
 	return NewUserEntityFunc(sdk, data)
 }
 
@@ -639,7 +665,7 @@ func (sdk *LumaSDK) User(data map[string]any) LumaEntity {
 // Webhook returns a Webhook entity bound to this client.
 // Idiomatic usage: client.Webhook(nil).List(nil, nil) or
 // client.Webhook(nil).Load(map[string]any{"id": ...}, nil).
-func (sdk *LumaSDK) Webhook(data map[string]any) LumaEntity {
+func (sdk *LumaSDK) Webhook(data map[string]any) LumaEntityBase {
 	return NewWebhookEntityFunc(sdk, data)
 }
 
@@ -659,7 +685,11 @@ func TestSDK(testopts map[string]any, sdkopts map[string]any) *LumaSDK {
 
 	vs.SetPath(sdkopts, []any{"feature", "test"}, testopts)
 
-	sdk := NewLumaSDK(sdkopts)
+	sdk, err := NewLumaSDK(sdkopts)
+	if err != nil {
+		// Test mode fills every server variable, so only a custom makeOptions refuses.
+		panic(err)
+	}
 	sdk.Mode = "test"
 
 	return sdk

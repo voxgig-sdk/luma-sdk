@@ -1,0 +1,59 @@
+$kind: http-request
+id: "85f3987b-7c29-55dd-8aee-b6ab7a074567"
+description: |-
+  The `update` operation of **guest_ticket**.
+
+  SDK: `client.GuestTicket().update({ event_id: "example", guest_id: "example", send_email: true })`
+url: "{{base}}/v1/events/guests/update-tickets"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "event_id": "Mark01-guest_ticket_ref01",
+      "guest_id": "{{guest_id}}",
+      "ticket_ids_to_remove": [],
+      "should_refund": true,
+      "tickets_to_add": [],
+      "send_email": true
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      const given = (name) => { const v = pm.variables.get(name); return null != v && "" !== v }
+      const flag = (name, dflt) => given(name) ? "true" === String(pm.variables.get(name)).toLowerCase() : dflt
+      const getonly = flag("getonly", false)
+      const missing = ["base","event_id","guest_id"].filter((name) => !given(name))
+      if (!given("apikey")) missing.unshift("apikey")
+      const empty = 0 < missing.length && missing.every((name) => given(name + "__empty"))
+      if (getonly && "GET" !== pm.request.method) {
+        console.log("excluded (getonly): " + pm.info.requestName)
+        pm.execution.skipRequest()
+      }
+      else if (empty) {
+        console.log("skipped: " + pm.info.requestName + " has no record to read: the list was empty")
+        pm.execution.skipRequest()
+      }
+      else if (0 < missing.length) {
+        const why = pm.info.requestName + " needs " + missing.join(", ") + ", which no earlier step or variable gave"
+        if (getonly || !flag("strict", true)) console.log((getonly ? "excluded (getonly): " : "blocked: ") + why)
+        else pm.test("blocked: " + why, () => { throw new Error("blocked") })
+        pm.execution.skipRequest()
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("1. Update guest_ticket: succeeds", () => {
+        pm.expect(pm.response.code, "status").to.be.within(200, 299)
+      })
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      pm.test("1. Update guest_ticket: the record is the one asked for", () => {
+        pm.expect(String(at(body, "id"))).to.eql(String(pm.variables.get("guest_ticket_id")))
+      })
+      if (pm.response.code < 300) pm.variables.set("guest_ticket_ref01_marked", "Mark01-guest_ticket_ref01")
+    language: text/javascript
+order: 1000

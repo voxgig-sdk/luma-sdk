@@ -44,8 +44,17 @@ describe("CalendarEventRejectionEntity", function()
         return
       end
     end
+    if setup.live and os.getenv("VOXGIG_GETONLY_GUARD") == "TRUE" then
+      print("LIVE STEP {\"id\":\"calendar_event_rejection.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/events/reject\"}")
+      pending("Live coverage incomplete: calendar_event_rejection.create.0 excluded (GET-only live run: needs POST /v1/calendars/events/reject)")
+      return
+    end
+
     local client = setup.client
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- CREATE
     local calendar_event_rejection_ref01_ent = client:CalendarEventRejection(nil)
     local calendar_event_rejection_ref01_data = helpers.to_map(vs.getprop(

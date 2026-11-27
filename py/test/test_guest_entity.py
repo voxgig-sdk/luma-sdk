@@ -48,7 +48,7 @@ class TestGuestEntity:
         assert ent is not None
 
     def test_should_stream(self):
-        # Feature #4: the entity stream(action, ...) method runs the op
+        # The entity stream(action, ...) method runs the op
         # pipeline and yields result items. With the streaming feature active
         # it yields the feature's incremental output; otherwise it falls back
         # to the materialised list so stream always yields.
@@ -134,8 +134,15 @@ class TestGuestEntity:
             if _skip:
                 pytest.skip(_reason or "skipped via sdk-test-control.json")
                 return
+        if setup["live"] and os.environ.get("VOXGIG_GETONLY_GUARD") == "TRUE":
+            print("LIVE STEP {\"id\":\"guest.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/guests/add\"}")
+            print("LIVE STEP {\"id\":\"guest.update.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/guests/update-status\"}")
+            return self._run_get_only_flow(setup)
+
         client = setup["client"]
 
+        if setup["live"]:
+            runner.live_pace()
         # CREATE
         guest_ref01_ent = client.Guest(None)
         guest_ref01_data = helpers.to_map(vs.getprop(
@@ -145,6 +152,8 @@ class TestGuestEntity:
         assert guest_ref01_data is not None
         assert guest_ref01_data["id"] is not None
 
+        if setup["live"]:
+            runner.live_pace()
         # LIST
         guest_ref01_match = {}
 
@@ -156,6 +165,8 @@ class TestGuestEntity:
             {"id": guest_ref01_data["id"]})
         assert not vs.isempty(found_item)
 
+        if setup["live"]:
+            runner.live_pace()
         # UPDATE
         guest_ref01_data_up0_up = {
             "id": guest_ref01_data["id"],
@@ -167,9 +178,11 @@ class TestGuestEntity:
 
         guest_ref01_resdata_up0 = helpers.to_map(runner.entity_data(guest_ref01_ent.update(guest_ref01_data_up0_up, None)))
         assert guest_ref01_resdata_up0 is not None
-        assert guest_ref01_resdata_up0["id"] == guest_ref01_data_up0_up["id"]
+        assert runner.live_same_id(guest_ref01_resdata_up0.get("id"), guest_ref01_data_up0_up["id"])
         assert guest_ref01_resdata_up0[guest_ref01_markdef_up0_name] == guest_ref01_markdef_up0_value
 
+        if setup["live"]:
+            runner.live_pace()
         # LOAD
         guest_ref01_match_dt0 = {
             "id": guest_ref01_data["id"],
@@ -177,7 +190,44 @@ class TestGuestEntity:
         guest_ref01_data_dt0_loaded = guest_ref01_ent.load(guest_ref01_match_dt0, None)
         guest_ref01_data_dt0_load_result = helpers.to_map(runner.entity_data(guest_ref01_data_dt0_loaded))
         assert guest_ref01_data_dt0_load_result is not None
-        assert guest_ref01_data_dt0_load_result["id"] == guest_ref01_data["id"]
+        assert runner.live_same_id(guest_ref01_data_dt0_load_result.get("id"), guest_ref01_data["id"])
+
+
+    def _run_get_only_flow(self, setup):
+        client = setup["client"]
+        if setup["live"]:
+            _live_id = None if setup.get("synthetic_only") else setup["idmap"].get("guest01")
+            runner.live_pace()
+            runner.live_existing(setup, LIVE_STRICT, "guest",
+                                 lambda: client.Guest(None).list({}, None),
+                                 "id", _live_id)
+
+        # Bootstrap entity data from existing test data.
+        guest_ref01_data_raw = vs.items(helpers.to_map(
+            vs.getpath(setup["data"], "existing.guest")))
+        guest_ref01_data = None
+        if len(guest_ref01_data_raw) > 0:
+            guest_ref01_data = helpers.to_map(guest_ref01_data_raw[0][1])
+
+        if setup["live"]:
+            runner.live_pace()
+        # LIST
+        guest_ref01_ent = client.Guest(None)
+        guest_ref01_match = {}
+
+        guest_ref01_list_result = guest_ref01_ent.list(guest_ref01_match, None)
+        assert isinstance(guest_ref01_list_result, list)
+
+        if setup["live"]:
+            runner.live_pace()
+        # LOAD
+        guest_ref01_match_dt0 = {
+            "id": guest_ref01_data["id"],
+        }
+        guest_ref01_data_dt0_loaded = guest_ref01_ent.load(guest_ref01_match_dt0, None)
+        guest_ref01_data_dt0_load_result = helpers.to_map(runner.entity_data(guest_ref01_data_dt0_loaded))
+        assert guest_ref01_data_dt0_load_result is not None
+        assert runner.live_same_id(guest_ref01_data_dt0_load_result.get("id"), guest_ref01_data["id"])
 
 
 

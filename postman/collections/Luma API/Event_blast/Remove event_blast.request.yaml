@@ -1,0 +1,25 @@
+$kind: http-request
+id: a0002f80-87d3-5bf9-a982-a014f1f92e8e
+description: |-
+  The `remove` operation of **event_blast**.
+
+  SDK: `client.EventBlast().remove({ id: "example" })`
+url: "{{base}}/v1/events/blasts/delete"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "blast_id": "{{event_blast_id}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code < 300) {
+        pm.collectionVariables.unset("event_blast_id")
+      }
+    language: text/javascript
+order: 5000

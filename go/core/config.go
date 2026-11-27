@@ -123,6 +123,29 @@ func MakeConfig() map[string]any {
 				"strict": false,
 				"transport": "wrap",
 			},
+			"secrets": map[string]any{
+				"options": map[string]any{
+					"active": false,
+					"cache": true,
+					"exchange": map[string]any{
+						"active": false,
+						"method": "POST",
+						"path": "auth/token",
+						"refresh": "",
+						"request": "refresh_token",
+						"response": "access_token",
+						"retries": 1,
+						"statuses": []any{
+							401,
+						},
+					},
+					"name": "apikey",
+					"providers": []any{},
+				},
+				"optspec": map[string]any{},
+				"strict": false,
+				"transport": "wrap",
+			},
 			"test": map[string]any{
 				"options": map[string]any{
 					"active": false,
@@ -158,6 +181,7 @@ func MakeConfig() map[string]any {
 				"content-type": "application/json",
 			},
 			"entity": map[string]any{
+				"api_key": map[string]any{},
 				"calendar": map[string]any{},
 				"calendar_admin": map[string]any{},
 				"calendar_coupon": map[string]any{},
@@ -195,6 +219,120 @@ func MakeConfig() map[string]any {
 			},
 		},
 		"entity": map[string]any{
+			"api_key": map[string]any{
+				"fields": []any{
+					map[string]any{
+						"name": "acting_user",
+						"title": "Acting User",
+						"type": "`$ANY`",
+						"req": true,
+						"short": "The user this key’s requests act as: the calendar owner, for a personal calendar’s key.",
+					},
+					map[string]any{
+						"name": "calendar",
+						"title": "Calendar",
+						"type": "`$ANY`",
+						"req": true,
+						"short": "The calendar this request acts on: the key’s calendar, or for an organization key the calendar in the `x-luma-calendar-id` header.",
+					},
+					map[string]any{
+						"name": "created_at",
+						"title": "Created At",
+						"type": "`$STRING`",
+						"req": true,
+						"short": "ISO 8601 Datetime.",
+						"format": "date-time",
+					},
+					map[string]any{
+						"name": "id",
+						"title": "Id",
+						"type": "`$STRING`",
+						"req": true,
+						"short": "API key ID, this usually starts with apik-",
+					},
+					map[string]any{
+						"name": "last_used_at",
+						"title": "Last Used At",
+						"type": "`$ANY`",
+						"req": true,
+						"short": "When the key was last used, updated at most every 15 minutes.",
+					},
+					map[string]any{
+						"name": "masked_key",
+						"title": "Masked Key",
+						"type": "`$STRING`",
+						"req": true,
+						"short": "The key with all but its prefix (like `luma_sk_`) and last characters hidden.",
+					},
+					map[string]any{
+						"name": "name",
+						"title": "Name",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
+						"req": true,
+					},
+					map[string]any{
+						"name": "scope",
+						"title": "Scope",
+						"type": "`$ANY`",
+						"req": true,
+						"short": "What the key can access: a single calendar, or every calendar in an organization.",
+					},
+				},
+				"id": map[string]any{
+					"field": "id",
+					"name": "id",
+				},
+				"name": "api_key",
+				"op": map[string]any{
+					"load": map[string]any{
+						"input": "data",
+						"name": "load",
+						"points": []any{
+							map[string]any{
+								"kind": "http",
+								"method": "GET",
+								"orig": "/v1/api-keys/get-self",
+								"segments": []any{
+									map[string]any{
+										"lit": "v1",
+									},
+									map[string]any{
+										"lit": "api-keys",
+									},
+									map[string]any{
+										"lit": "get-self",
+									},
+								},
+								"parts": []any{
+									"v1",
+									"api-keys",
+									"get-self",
+								},
+								"rename": map[string]any{},
+								"transform": map[string]any{
+									"req": "`reqdata`",
+									"res": "`body`",
+								},
+								"args": map[string]any{},
+								"select": map[string]any{},
+								"response": map[string]any{
+									"kind": "json",
+									"media": "application/json",
+								},
+							},
+						},
+					},
+				},
+				"relations": map[string]any{
+					"ancestors": []any{},
+				},
+			},
 			"calendar": map[string]any{
 				"fields": []any{
 					map[string]any{
@@ -259,6 +397,18 @@ func MakeConfig() map[string]any {
 							},
 						},
 						"short": "Short description of the calendar.",
+					},
+					map[string]any{
+						"name": "event_defaults",
+						"title": "Event Defaults",
+						"type": "`$OBJECT`",
+						"req": true,
+						"op": map[string]any{
+							"update": map[string]any{
+								"type": "`$OBJECT`",
+							},
+						},
+						"short": "Settings new events on this calendar start with.",
 					},
 					map[string]any{
 						"name": "id",
@@ -830,7 +980,7 @@ func MakeConfig() map[string]any {
 								"type": "`$INTEGER`",
 							},
 						},
-						"short": "Number of times the coupon can be used.",
+						"short": "Number of times the coupon can be used, up to 100000.",
 					},
 					map[string]any{
 						"name": "valid_end_at",
@@ -1699,6 +1849,10 @@ func MakeConfig() map[string]any {
 									"kind": "json",
 									"media": "application/json",
 								},
+								"fields": []any{
+									"contact_id",
+									"email",
+								},
 							},
 						},
 					},
@@ -2003,6 +2157,9 @@ func MakeConfig() map[string]any {
 									"kind": "json",
 									"media": "application/json",
 								},
+								"fields": []any{
+									"tag_id",
+								},
 							},
 						},
 					},
@@ -2171,6 +2328,11 @@ func MakeConfig() map[string]any {
 								"response": map[string]any{
 									"kind": "json",
 									"media": "application/json",
+								},
+								"fields": []any{
+									"emails",
+									"tag",
+									"user_ids",
 								},
 							},
 						},
@@ -2382,7 +2544,7 @@ func MakeConfig() map[string]any {
 						"name": "create_meeting",
 						"title": "Create Meeting",
 						"type": "`$STRING`",
-						"short": "Create a new Zoom meeting or Google Meet with the Zoom or Google account the user has connected to Luma, and use its join link as the event's `meeting_url`.",
+						"short": "Create a new Zoom meeting or Google Meet with a connected Zoom or Google account and use its join link as the event's `meeting_url`.",
 					},
 					map[string]any{
 						"name": "declined_email_md",
@@ -2414,7 +2576,6 @@ func MakeConfig() map[string]any {
 						"name": "feedback_email",
 						"title": "Feedback Email",
 						"type": "`$OBJECT`",
-						"req": true,
 						"short": "Settings for the post-event feedback email sent to guests.",
 					},
 					map[string]any{
@@ -2452,6 +2613,13 @@ func MakeConfig() map[string]any {
 							},
 						},
 						"short": "Once an event hits the max capacity, the event will be marked as sold out and registration will automatically be closed.",
+					},
+					map[string]any{
+						"name": "meeting_owner_email",
+						"title": "Meeting Owner Email",
+						"type": "`$STRING`",
+						"short": "Whose connected Zoom or Google account creates the meeting for `create_meeting`.",
+						"format": "email",
 					},
 					map[string]any{
 						"name": "meeting_url",
@@ -2721,6 +2889,11 @@ func MakeConfig() map[string]any {
 								"response": map[string]any{
 									"kind": "json",
 									"media": "application/json",
+								},
+								"fields": []any{
+									"cancellation_token",
+									"event_id",
+									"should_refund",
 								},
 							},
 						},
@@ -3101,6 +3274,9 @@ func MakeConfig() map[string]any {
 									"kind": "json",
 									"media": "application/json",
 								},
+								"fields": []any{
+									"blast_id",
+								},
 							},
 						},
 					},
@@ -3314,7 +3490,7 @@ func MakeConfig() map[string]any {
 								"type": "`$INTEGER`",
 							},
 						},
-						"short": "Number of times the coupon can be used.",
+						"short": "Number of times the coupon can be used, up to 100000.",
 					},
 					map[string]any{
 						"name": "valid_end_at",
@@ -3677,6 +3853,9 @@ func MakeConfig() map[string]any {
 									"kind": "json",
 									"media": "application/json",
 								},
+								"fields": []any{
+									"tag_id",
+								},
 							},
 						},
 					},
@@ -3841,6 +4020,10 @@ func MakeConfig() map[string]any {
 									"kind": "json",
 									"media": "application/json",
 								},
+								"fields": []any{
+									"event_ids",
+									"tag",
+								},
 							},
 						},
 					},
@@ -3927,6 +4110,13 @@ func MakeConfig() map[string]any {
 						"type": "`$ANY`",
 						"req": true,
 						"short": "When the guest was invited to the event.",
+					},
+					map[string]any{
+						"name": "is_ticket_key_invalidated",
+						"title": "Is Ticket Key Invalidated",
+						"type": "`$BOOLEAN`",
+						"req": true,
+						"short": "True when `id` is a ticket key whose ticket has been removed, transferred or refunded.",
 					},
 					map[string]any{
 						"name": "joined_at",
@@ -4074,7 +4264,8 @@ func MakeConfig() map[string]any {
 							},
 						},
 						"req": true,
-						"short": "The UTM source parameter captured when the guest registered (from the `?utm_source=` query parameter).",
+						"short": "Use `attribution_params.utm_source` instead.",
+						"deprecated": true,
 					},
 				},
 				"id": map[string]any{
@@ -4631,6 +4822,10 @@ func MakeConfig() map[string]any {
 								"response": map[string]any{
 									"kind": "json",
 									"media": "application/json",
+								},
+								"fields": []any{
+									"email",
+									"event_id",
 								},
 							},
 						},
@@ -5582,6 +5777,19 @@ func MakeConfig() map[string]any {
 						"format": "date-time",
 					},
 					map[string]any{
+						"name": "created_by_api_key_id",
+						"title": "Created By Api Key Id",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
+						"req": true,
+						"short": "The API key that created the event.",
+					},
+					map[string]any{
 						"name": "display_price",
 						"title": "Display Price",
 						"type": "`$ANY`",
@@ -5764,7 +5972,13 @@ func MakeConfig() map[string]any {
 					map[string]any{
 						"name": "user_api_id",
 						"title": "User Api Id",
-						"type": "`$STRING`",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
 						"short": "Use `user_id` instead.",
 						"deprecated": true,
@@ -5772,8 +5986,15 @@ func MakeConfig() map[string]any {
 					map[string]any{
 						"name": "user_id",
 						"title": "User Id",
-						"type": "`$STRING`",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$STRING`",
+								"`$NULL`",
+							},
+						},
 						"req": true,
+						"short": "The user who created the event.",
 					},
 					map[string]any{
 						"name": "visibility",
@@ -6122,6 +6343,18 @@ func MakeConfig() map[string]any {
 						},
 					},
 					map[string]any{
+						"name": "max_per_guest",
+						"title": "Max Per Guest",
+						"type": []any{
+							"`$ONE`",
+							[]any{
+								"`$NUMBER`",
+								"`$NULL`",
+							},
+						},
+						"short": "Luma Pro calendars only.",
+					},
+					map[string]any{
 						"name": "min_cents",
 						"title": "Min Cents",
 						"type": "`$ANY`",
@@ -6142,6 +6375,12 @@ func MakeConfig() map[string]any {
 						"name": "require_approval",
 						"title": "Require Approval",
 						"type": "`$BOOLEAN`",
+					},
+					map[string]any{
+						"name": "tint_color",
+						"title": "Tint Color",
+						"type": "`$ANY`",
+						"short": "Color for this ticket type, as a 3 or 6-digit hex code like `#bb2dc7`.",
 					},
 					map[string]any{
 						"name": "type",
@@ -6371,6 +6610,9 @@ func MakeConfig() map[string]any {
 								"response": map[string]any{
 									"kind": "json",
 									"media": "application/json",
+								},
+								"fields": []any{
+									"event_ticket_type_id",
 								},
 							},
 						},
@@ -6765,6 +7007,9 @@ func MakeConfig() map[string]any {
 									"kind": "json",
 									"media": "application/json",
 								},
+								"fields": []any{
+									"id",
+								},
 							},
 						},
 					},
@@ -6869,6 +7114,10 @@ func makeFeature(name string) Feature {
 	case "retry":
 		if NewRetryFeatureFunc != nil {
 			return NewRetryFeatureFunc()
+		}
+	case "secrets":
+		if NewSecretsFeatureFunc != nil {
+			return NewSecretsFeatureFunc()
 		}
 	case "test":
 		if NewTestFeatureFunc != nil {

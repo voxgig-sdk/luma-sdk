@@ -38,7 +38,7 @@ func TestGuestInviteEntity(t *testing.T) {
 		client := sdk.TestSDK(nil, map[string]any{
 			"feature": map[string]any{"validate": map[string]any{"active": true}},
 		})
-		_, err := client.GuestInvite(nil).Create(map[string]any{"event_id": 1, "guests": "x", "skipped": "x"}, nil)
+		_, err := client.GuestInvite(nil).Create(map[string]any{"event_id": 1, "guests": "x"}, nil)
 		if sdkerr, ok := err.(*core.LumaError); !ok || "validate_failed" != sdkerr.Code {
 			t.Fatalf("expected validate_failed, got %v", err)
 		}
@@ -62,8 +62,18 @@ func TestGuestInviteEntity(t *testing.T) {
 				return
 			}
 		}
-		client := setup.client
+		if setup.live && os.Getenv("VOXGIG_GETONLY_GUARD") == "TRUE" {
+			t.Log("LIVE STEP {\"id\":\"guest_invite.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/guests/send-invites\"}")
+			t.Skip("Live coverage incomplete: guest_invite.create.0 excluded (GET-only live run: needs POST /v1/events/guests/send-invites)")
+			return
+		}
 
+		client := setup.client
+		_ = client
+
+		if setup.live {
+			livePace()
+		}
 		// CREATE
 		guestInviteRef01Ent := client.GuestInvite(nil)
 		guestInviteRef01Data := core.ToMapAny(vs.GetProp(
@@ -151,7 +161,7 @@ func guest_inviteBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

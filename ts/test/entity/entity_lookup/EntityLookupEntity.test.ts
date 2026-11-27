@@ -25,7 +25,7 @@ import {
 } from '../../utility'
 
 
-loadEnvLocal(__dirname + '/../../../.env.local')
+loadEnvLocal(__dirname + '/../../../../.env.local')
 
 
 describe('EntityLookupEntity', async () => {
@@ -63,7 +63,7 @@ describe('EntityLookupEntity', async () => {
     
     const setup = basicSetup()
     if (setup.live) {
-      return runLiveEntity(setup, {"active":true,"alias":{"field":{}},"fields":{},"name":"entity_lookup","op":{"load":{"input":"data","name":"load","points":[{"a":true,"co":{"id":"GET /v1/entities/lookup","source":"openapi3","version":2},"g":{"query":[{"a":true,"k":"query","n":"slug","or":"slug","r":true,"t":"`$STRING`","index$":0}]},"k":"http","m":"GET","o":"/v1/entities/lookup","q":{"exist":["slug"]},"r":{},"rs":{"kind":"json","media":"application/json"},"s":[{"lit":"v1"},{"lit":"entities"},{"lit":"lookup"}],"t":{"req":"`reqdata`","res":"`body.entity`"},"index$":0}],"key$":"load"}},"relations":{"ancestors":[]},"key$":"entity_lookup","name__orig":"entity_lookup","Name":"EntityLookup","name_":"entity_lookup","name-":"entity-lookup","NAME":"ENTITY_LOOKUP","index$":12}, {"active":true,"entity":"entity_lookup","key$":"BasicEntityLookupFlow","kind":"basic","name":"BasicEntityLookupFlow","param":{},"step":[{"a":true,"d":{},"i":{"ref":"entity_lookup_ref01","srcdatavar":"entity_lookup_ref01_data","suffix":"_dt0"},"m":{},"o":"load","s":[],"v":[{"apply":"TextFieldMark","def":{"mark":"Mark01-entity_lookup_ref01"}}],"index$":0}]}, 'EntityLookup', {"GET /v1/entities/lookup":{"protocol":"http","parameters":[{"name":"slug","in":"query","required":true,"schema":{"type":"string"},"index$":0}]}}, { strict: LIVE_STRICT, t })
+      return runLiveEntity(setup, {"active":true,"alias":{"field":{}},"fields":{},"name":"entity_lookup","op":{"load":{"input":"data","name":"load","points":[{"a":true,"co":{"id":"GET /v1/entities/lookup","source":"openapi3","version":2},"g":{"query":[{"a":true,"explode":true,"k":"query","n":"slug","or":"slug","r":true,"style":"form","t":"`$STRING`","index$":0}]},"k":"http","m":"GET","o":"/v1/entities/lookup","q":{"exist":["slug"]},"r":{},"rs":{"kind":"json","media":"application/json"},"s":[{"lit":"v1"},{"lit":"entities"},{"lit":"lookup"}],"t":{"req":"`reqdata`","res":"`body.entity`"},"index$":0}],"key$":"load"}},"relations":{"ancestors":[]},"fact":{"desc":{"cell":"","code":"","codecell":"","flat":"","inline":"","label":"","link":"","raw":"","text":"","vendor":true}},"key$":"entity_lookup","name__orig":"entity_lookup","Name":"EntityLookup","name_":"entity_lookup","name-":"entity-lookup","NAME":"ENTITY_LOOKUP","index$":13}, {"active":true,"entity":"entity_lookup","key$":"BasicEntityLookupFlow","kind":"basic","name":"BasicEntityLookupFlow","param":{},"step":[{"a":true,"d":{},"i":{"ref":"entity_lookup_ref01","srcdatavar":"entity_lookup_ref01_data","suffix":"_dt0"},"m":{},"o":"load","s":[],"v":[{"apply":"TextFieldMark","def":{"mark":"Mark01-entity_lookup_ref01"}}],"index$":0}]}, 'EntityLookup', {"GET /v1/entities/lookup":{"protocol":"http","parameters":[{"name":"slug","in":"query","required":true,"schema":{"type":"string"},"index$":0}]}}, { strict: LIVE_STRICT, t })
     }
     const client = setup.client
     const struct = setup.struct

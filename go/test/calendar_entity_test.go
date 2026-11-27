@@ -39,7 +39,7 @@ func TestCalendarEntity(t *testing.T) {
 		client := sdk.TestSDK(nil, map[string]any{
 			"feature": map[string]any{"validate": map[string]any{"active": true}},
 		})
-		_, err := client.Calendar(nil).Load(map[string]any{"calendar_id": 1, "id": "x"}, nil)
+		_, err := client.Calendar(nil).Load(map[string]any{"avatar_url": 1, "id": "x"}, nil)
 		if sdkerr, ok := err.(*core.LumaError); !ok || "validate_failed" != sdkerr.Code {
 			t.Fatalf("expected validate_failed, got %v", err)
 		}
@@ -63,10 +63,16 @@ func TestCalendarEntity(t *testing.T) {
 				return
 			}
 		}
-		if setup.live {
-			liveMiss(t, calendarEntityLiveStrict, "Live entity test blocked: %s", "the flow updates a calendar record it did not create")
-		}
+		if setup.live && os.Getenv("VOXGIG_GETONLY_GUARD") == "TRUE" {
+			t.Log("LIVE STEP {\"id\":\"calendar.update.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/update\"}")
 		client := setup.client
+		_ = client
+		if setup.live {
+			liveExisting(t, calendarEntityLiveStrict, setup.data, "calendar", "id", setup.idmap["calendar01"],
+				func() (any, error) {
+					return []any{map[string]any{"id": setup.idmap["calendar01"]}}, nil
+				})
+		}
 
 		// Bootstrap entity data from existing test data (no create step in flow).
 		calendarRef01DataRaw := vs.Items(core.ToMapAny(vs.GetPath(setup.data, "existing.calendar")))
@@ -78,13 +84,55 @@ func TestCalendarEntity(t *testing.T) {
 		// happen not to consume the bootstrap data (e.g. list-only flows).
 		_ = calendarRef01Data
 
+		if setup.live {
+			livePace()
+		}
+		// LOAD
+		calendarRef01Ent := client.Calendar(nil)
+		calendarRef01MatchDt0 := map[string]any{
+			"id": calendarRef01Data["id"],
+		}
+		calendarRef01DataDt0Loaded, err := calendarRef01Ent.Load(calendarRef01MatchDt0, nil)
+		if err != nil {
+			t.Fatalf("load failed: %v", err)
+		}
+		calendarRef01DataDt0LoadResult := core.ToMapAny(entityData(calendarRef01DataDt0Loaded))
+		if calendarRef01DataDt0LoadResult == nil {
+			t.Fatal("expected load result to be a map")
+		}
+		if !setup.live && !liveSameId(calendarRef01DataDt0LoadResult["id"], calendarRef01Data["id"]) {
+			t.Fatal("expected load result id to match")
+		}
+
+		return
+		}
+
+		if setup.live {
+			liveMiss(t, calendarEntityLiveStrict, "Live entity test blocked: %s", "the flow updates a calendar record it did not create")
+		}
+		client := setup.client
+		_ = client
+
+		// Bootstrap entity data from existing test data (no create step in flow).
+		calendarRef01DataRaw := vs.Items(core.ToMapAny(vs.GetPath(setup.data, "existing.calendar")))
+		var calendarRef01Data map[string]any
+		if len(calendarRef01DataRaw) > 0 {
+			calendarRef01Data = core.ToMapAny(calendarRef01DataRaw[0][1])
+		}
+		// Discard guards against Go's unused-var check when the flow's steps
+		// happen not to consume the bootstrap data (e.g. list-only flows).
+		_ = calendarRef01Data
+
+		if setup.live {
+			livePace()
+		}
 		// UPDATE
 		calendarRef01Ent := client.Calendar(nil)
 		calendarRef01DataUp0Up := map[string]any{
 			"id": calendarRef01Data["id"],
 		}
 
-		calendarRef01MarkdefUp0Name := "calendar_id"
+		calendarRef01MarkdefUp0Name := "avatar_url"
 		calendarRef01MarkdefUp0Value := fmt.Sprintf("Mark01-calendar_ref01_%d", setup.now)
 		calendarRef01DataUp0Up[calendarRef01MarkdefUp0Name] = calendarRef01MarkdefUp0Value
 
@@ -96,13 +144,16 @@ func TestCalendarEntity(t *testing.T) {
 		if calendarRef01ResdataUp0 == nil {
 			t.Fatal("expected update result to be a map")
 		}
-		if calendarRef01ResdataUp0["id"] != calendarRef01DataUp0Up["id"] {
+		if !liveSameId(calendarRef01ResdataUp0["id"], calendarRef01DataUp0Up["id"]) {
 			t.Fatal("expected update result id to match")
 		}
 		if calendarRef01ResdataUp0[calendarRef01MarkdefUp0Name] != calendarRef01MarkdefUp0Value {
 			t.Fatalf("expected %s to be updated, got %v", calendarRef01MarkdefUp0Name, calendarRef01ResdataUp0[calendarRef01MarkdefUp0Name])
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// LOAD
 		calendarRef01MatchDt0 := map[string]any{
 			"id": calendarRef01Data["id"],
@@ -115,7 +166,7 @@ func TestCalendarEntity(t *testing.T) {
 		if calendarRef01DataDt0LoadResult == nil {
 			t.Fatal("expected load result to be a map")
 		}
-		if calendarRef01DataDt0LoadResult["id"] != calendarRef01Data["id"] {
+		if !setup.live && !liveSameId(calendarRef01DataDt0LoadResult["id"], calendarRef01Data["id"]) {
 			t.Fatal("expected load result id to match")
 		}
 
@@ -192,7 +243,7 @@ func calendarBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

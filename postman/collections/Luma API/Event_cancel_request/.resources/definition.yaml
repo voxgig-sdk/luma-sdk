@@ -1,0 +1,12 @@
+$kind: collection
+id: f066c448-978f-5aaa-94a1-b5b028201166
+description: |-
+  The **event_cancel_request** entity. Its requests address one record by `{{event_cancel_request_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `cancellation_token` | string | yes |  |
+  | `event_id` | string | yes |  |
+  | `guest_count` | number | yes |  |
+  | `is_paid` | boolean | yes |  |
+order: 17000

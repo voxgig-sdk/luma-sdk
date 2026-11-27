@@ -44,7 +44,7 @@ func TestContactEntity(t *testing.T) {
 		}
 	})
 
-	// Feature #4: the entity Stream(action, ...) method runs the op pipeline and
+	// The entity Stream(action, ...) method runs the op pipeline and
 	// returns a channel over result items. With the streaming feature active it
 	// yields the feature's incremental output; otherwise it falls back to the
 	// materialised list so Stream always yields.
@@ -175,7 +175,7 @@ func TestContactEntity(t *testing.T) {
 		client := sdk.TestSDK(nil, map[string]any{
 			"feature": map[string]any{"validate": map[string]any{"active": true}},
 		})
-		_, err := client.Contact(nil).List(map[string]any{"pagination_cursor": 1}, nil)
+		_, err := client.Contact(nil).List(map[string]any{"calendar_membership_tier_id": 1}, nil)
 		if sdkerr, ok := err.(*core.LumaError); !ok || "validate_failed" != sdkerr.Code {
 			t.Fatalf("expected validate_failed, got %v", err)
 		}
@@ -199,8 +199,48 @@ func TestContactEntity(t *testing.T) {
 				return
 			}
 		}
+		if setup.live && os.Getenv("VOXGIG_GETONLY_GUARD") == "TRUE" {
+			t.Log("LIVE STEP {\"id\":\"contact.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/contacts/import\"}")
+			t.Log("LIVE STEP {\"id\":\"contact.remove.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/contacts/remove\"}")
+			t.Log("LIVE STEP {\"id\":\"contact.list.3\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: checks a removal this run does not make\"}")
 		client := setup.client
+		_ = client
 
+		// Bootstrap entity data from existing test data (no create step in flow).
+		contactRef01DataRaw := vs.Items(core.ToMapAny(vs.GetPath(setup.data, "existing.contact")))
+		var contactRef01Data map[string]any
+		if len(contactRef01DataRaw) > 0 {
+			contactRef01Data = core.ToMapAny(contactRef01DataRaw[0][1])
+		}
+		// Discard guards against Go's unused-var check when the flow's steps
+		// happen not to consume the bootstrap data (e.g. list-only flows).
+		_ = contactRef01Data
+
+		if setup.live {
+			livePace()
+		}
+		// LIST
+		contactRef01Ent := client.Contact(nil)
+		contactRef01Match := map[string]any{}
+
+		contactRef01ListResult, err := contactRef01Ent.List(contactRef01Match, nil)
+		if err != nil {
+			t.Fatalf("list failed: %v", err)
+		}
+		_, contactRef01ListOk := contactRef01ListResult.([]any)
+		if !contactRef01ListOk {
+			t.Fatalf("expected list result to be an array, got %T", contactRef01ListResult)
+		}
+
+		return
+		}
+
+		client := setup.client
+		_ = client
+
+		if setup.live {
+			livePace()
+		}
 		// CREATE
 		contactRef01Ent := client.Contact(nil)
 		contactRef01Data := core.ToMapAny(vs.GetProp(
@@ -218,6 +258,9 @@ func TestContactEntity(t *testing.T) {
 			t.Fatal("expected created entity to have an id")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// LIST
 		contactRef01Match := map[string]any{}
 
@@ -235,6 +278,9 @@ func TestContactEntity(t *testing.T) {
 			t.Fatal("expected to find created entity in list")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// REMOVE
 		contactRef01MatchRm0 := map[string]any{
 			"id": contactRef01Data["id"],
@@ -244,6 +290,9 @@ func TestContactEntity(t *testing.T) {
 			t.Fatalf("remove failed: %v", err)
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// LIST
 		contactRef01MatchRt0 := map[string]any{}
 
@@ -334,7 +383,7 @@ func contactBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

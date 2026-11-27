@@ -44,8 +44,17 @@ describe("CalendarEventApprovalEntity", function()
         return
       end
     end
+    if setup.live and os.getenv("VOXGIG_GETONLY_GUARD") == "TRUE" then
+      print("LIVE STEP {\"id\":\"calendar_event_approval.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/events/approve\"}")
+      pending("Live coverage incomplete: calendar_event_approval.create.0 excluded (GET-only live run: needs POST /v1/calendars/events/approve)")
+      return
+    end
+
     local client = setup.client
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- CREATE
     local calendar_event_approval_ref01_ent = client:CalendarEventApproval(nil)
     local calendar_event_approval_ref01_data = helpers.to_map(vs.getprop(

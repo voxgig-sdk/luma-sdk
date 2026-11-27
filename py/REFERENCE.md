@@ -21,12 +21,13 @@ Create a new SDK client instance.
 | --- | --- | --- |
 | `options` | `dict` | SDK configuration options. |
 | `options["apikey"]` | `str` | API key for authentication. |
-| `options["base"]` | `str` | Base URL for API requests. |
-| `options["prefix"]` | `str` | URL prefix appended after base. |
-| `options["suffix"]` | `str` | URL suffix appended after path. |
-| `options["headers"]` | `dict` | Custom headers for all requests. |
-| `options["feature"]` | `dict` | Feature configuration. |
-| `options["system"]` | `dict` | System overrides (e.g. custom fetch). |
+| `options["base"]` | `str` | Base URL of the API server. |
+| `options["prefix"]` | `str` | URL path prefix prepended to all requests. |
+| `options["suffix"]` | `str` | URL path suffix appended to all requests. |
+| `options["headers"]` | `dict` | Headers sent with every request. |
+| `options["feature"]` | `dict` | Feature activation flags. |
+| `options["extend"]` | `list` | Additional feature instances to load. |
+| `options["system"]` | `dict` | System overrides, such as a custom fetch function. |
 
 
 ### Static Methods
@@ -41,6 +42,10 @@ client = LumaSDK.test()
 
 
 ### Instance Methods
+
+#### `ApiKey(data=None)`
+
+Create a new `ApiKeyEntity` instance. Pass `None` for no initial data.
 
 #### `Calendar(data=None)`
 
@@ -210,6 +215,64 @@ Prepare a fetch definition without sending. Returns the `fetchdef` and raises on
 
 ---
 
+## ApiKeyEntity
+
+```python
+api_key = client.ApiKey()
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `acting_user` | `Any` | Yes | The user this key’s requests act as: the calendar owner, for a personal calendar’s key. |
+| `calendar` | `Any` | Yes | The calendar this request acts on: the key’s calendar, or for an organization key the calendar in the `x-luma-calendar-id` header. |
+| `created_at` | `str` | Yes | ISO 8601 Datetime. |
+| `id` | `str` | Yes | API key ID, this usually starts with apik- |
+| `last_used_at` | `Any` | Yes | When the key was last used, updated at most every 15 minutes. |
+| `masked_key` | `str` | Yes | The key with all but its prefix (like `luma_sk_`) and last characters hidden. |
+| `name` | `str \| None` | Yes |  |
+| `scope` | `Any` | Yes | What the key can access: a single calendar, or every calendar in an organization. |
+
+### Operations
+
+#### `load(reqmatch, ctrl=None) -> ApiKeyEntity`
+
+Load a single entity matching the given criteria. Returns the entity, whose record `data_get()` reads, and raises on error.
+
+```python
+result = client.ApiKey().load({"id": "api_key_id"})
+```
+
+### Common Methods
+
+#### `data_get() -> dict`
+
+Get the entity data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get() -> dict`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make() -> Entity`
+
+Create a new `ApiKeyEntity` instance with the same options.
+
+#### `get_name() -> str`
+
+Return the entity name.
+
+
+---
+
 ## CalendarEntity
 
 ```python
@@ -220,26 +283,27 @@ calendar = client.Calendar()
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `avatar_url` | `str | None` | Yes | Specify an image that has been uploaded to the Luma CDN. |
+| `avatar_url` | `str \| None` | Yes | Specify an image that has been uploaded to the Luma CDN. |
 | `calendar_id` | `str` | Yes | Calendar ID, this usually starts with cal-. |
 | `coordinate` | `Any` | Yes | Latitude and longitude of the calendar's primary location (e.g. |
-| `cover_image_url` | `str | None` | Yes |  |
-| `description` | `str | None` | Yes | Short description of the calendar. |
+| `cover_image_url` | `str \| None` | Yes |  |
+| `description` | `str \| None` | Yes | Short description of the calendar. |
+| `event_defaults` | `dict` | Yes | Settings new events on this calendar start with. |
 | `id` | `str` | Yes |  |
-| `instagram_handle` | `str | None` | Yes | Instagram handle or profile URL (e.g. |
+| `instagram_handle` | `str \| None` | Yes | Instagram handle or profile URL (e.g. |
 | `is_personal` | `bool` | Yes |  |
 | `launch_status` | `str` | Yes | Calendar status: launched means Active; coming-soon shows a placeholder page; archived stops new follows and visitor event submissions. |
-| `linkedin_handle` | `str | None` | Yes | LinkedIn path, e.g. |
+| `linkedin_handle` | `str \| None` | Yes | LinkedIn path, e.g. |
 | `location` | `Any` | Yes | City the calendar is based in (e.g. |
 | `name` | `str` | Yes | Name of the calendar. |
-| `slug` | `str | None` | Yes | URL slug for the calendar page (e.g. |
-| `social_image_url` | `str | None` | Yes |  |
-| `tiktok_handle` | `str | None` | Yes | TikTok handle or profile URL (e.g. |
+| `slug` | `str \| None` | Yes | URL slug for the calendar page (e.g. |
+| `social_image_url` | `str \| None` | Yes |  |
+| `tiktok_handle` | `str \| None` | Yes | TikTok handle or profile URL (e.g. |
 | `tint_color` | `Any` | Yes | Tint color for the calendar in hex format (e.g. |
-| `twitter_handle` | `str | None` | Yes | X (Twitter) handle or profile URL (e.g. |
+| `twitter_handle` | `str \| None` | Yes | X (Twitter) handle or profile URL (e.g. |
 | `url` | `str` | Yes |  |
-| `website` | `str | None` | Yes | Website URL. |
-| `youtube_handle` | `str | None` | Yes | YouTube handle or channel URL (e.g. |
+| `website` | `str \| None` | Yes | Website URL. |
+| `youtube_handle` | `str \| None` | Yes | YouTube handle or channel URL (e.g. |
 
 ### Field Usage by Operation
 
@@ -250,6 +314,7 @@ calendar = client.Calendar()
 | `coordinate` | - | - |
 | `cover_image_url` | - | - |
 | `description` | - | Yes |
+| `event_defaults` | - | Yes |
 | `id` | - | - |
 | `instagram_handle` | - | Yes |
 | `is_personal` | - | - |
@@ -278,11 +343,10 @@ result = client.Calendar().load({"id": "calendar_id"})
 
 #### `update(reqdata, ctrl=None) -> CalendarEntity`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and raises on error.
+Update an existing entity. Returns the updated entity and raises on error.
 
 ```python
 result = client.Calendar().update({
-    "id": "calendar_id",
     # Fields to update
 })
 ```
@@ -330,29 +394,12 @@ calendar_admin = client.CalendarAdmin()
 | `email` | `str` | Yes |  |
 | `emails` | `list` | Yes | Emails of the people to make admins. |
 | `entries` | `list` | Yes | All of the calendar's admins after the add. |
-| `first_name` | `str | None` | Yes |  |
+| `first_name` | `str \| None` | Yes |  |
 | `id` | `str` | Yes |  |
-| `last_name` | `str | None` | Yes |  |
-| `name` | `str | None` | Yes |  |
+| `last_name` | `str \| None` | Yes |  |
+| `name` | `str \| None` | Yes |  |
 
 ### Operations
-
-#### `create(reqdata, ctrl=None) -> CalendarAdminEntity`
-
-Create a new entity with the given data. Returns the created entity and raises on error.
-
-```python
-result = client.CalendarAdmin().create({
-    "avatar_url": "example_avatar_url",  # str
-    "email": "example_email",  # str
-    "emails": [],  # list
-    "entries": [],  # list
-    "first_name": "example_first_name",  # str | None
-    "id": "example_id",  # str
-    "last_name": "example_last_name",  # str | None
-    "name": "example_name",  # str | None
-})
-```
 
 #### `list(reqmatch=None, ctrl=None) -> list[CalendarAdminEntity]`
 
@@ -362,6 +409,16 @@ List entities matching the given criteria. The match is optional — call `list(
 results = client.CalendarAdmin().list()
 for calendar_admin in results:
     print(calendar_admin.data_get())
+```
+
+#### `create(reqdata, ctrl=None) -> CalendarAdminEntity`
+
+Create a new entity with the given data. Returns the created entity and raises on error.
+
+```python
+result = client.CalendarAdmin().create({
+    "emails": [],  # list
+})
 ```
 
 ### Common Methods
@@ -403,14 +460,14 @@ calendar_coupon = client.CalendarCoupon()
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `cents_off` | `float | None` | Yes |  |
+| `cents_off` | `float \| None` | Yes |  |
 | `code` | `str` | Yes | This code is case insensitive. |
 | `currency` | `Any` | Yes |  |
 | `discount` | `Any` | Yes |  |
-| `event_ticket_type_id` | `str | None` | No | The ticket type this coupon is restricted to, if any. |
+| `event_ticket_type_id` | `str \| None` | No | The ticket type this coupon is restricted to, if any. |
 | `id` | `str` | Yes |  |
-| `percent_off` | `float | None` | Yes |  |
-| `remaining_count` | `int` | Yes | Number of times the coupon can be used. |
+| `percent_off` | `float \| None` | Yes |  |
+| `remaining_count` | `int` | Yes | Number of times the coupon can be used, up to 100000. |
 | `valid_end_at` | `Any` | Yes |  |
 | `valid_start_at` | `Any` | Yes |  |
 
@@ -431,24 +488,6 @@ calendar_coupon = client.CalendarCoupon()
 
 ### Operations
 
-#### `create(reqdata, ctrl=None) -> CalendarCouponEntity`
-
-Create a new entity with the given data. Returns the created entity and raises on error.
-
-```python
-result = client.CalendarCoupon().create({
-    "cents_off": 1,  # float | None
-    "code": "example_code",  # str
-    "currency": "example_currency",  # Any
-    "discount": "example_discount",  # Any
-    "id": "example_id",  # str
-    "percent_off": 1,  # float | None
-    "remaining_count": 1,  # int
-    "valid_end_at": "example_valid_end_at",  # Any
-    "valid_start_at": "example_valid_start_at",  # Any
-})
-```
-
 #### `list(reqmatch=None, ctrl=None) -> list[CalendarCouponEntity]`
 
 List entities matching the given criteria. The match is optional — call `list()` with no argument to list all records. Returns a list of entities, one per record, and raises on error.
@@ -459,9 +498,20 @@ for calendar_coupon in results:
     print(calendar_coupon.data_get())
 ```
 
+#### `create(reqdata, ctrl=None) -> CalendarCouponEntity`
+
+Create a new entity with the given data. Returns the created entity and raises on error.
+
+```python
+result = client.CalendarCoupon().create({
+    "code": "example_code",  # str
+    "discount": "example_discount",  # Any
+})
+```
+
 #### `update(reqdata, ctrl=None) -> CalendarCouponEntity`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and raises on error.
+Update an existing entity. Returns the updated entity and raises on error.
 
 ```python
 result = client.CalendarCoupon().update({
@@ -515,19 +565,6 @@ calendar_event = client.CalendarEvent()
 
 ### Operations
 
-#### `create(reqdata, ctrl=None) -> CalendarEventEntity`
-
-Create a new entity with the given data. Returns the created entity and raises on error.
-
-```python
-result = client.CalendarEvent().create({
-    "id": "example_id",  # str
-    "status": "example_status",  # str
-    "submitted_by": "example_submitted_by",  # Any
-    "tags": [],  # list
-})
-```
-
 #### `list(reqmatch=None, ctrl=None) -> list[CalendarEventEntity]`
 
 List entities matching the given criteria. The match is optional — call `list()` with no argument to list all records. Returns a list of entities, one per record, and raises on error.
@@ -544,6 +581,15 @@ Load a single entity matching the given criteria. Returns the entity, whose reco
 
 ```python
 result = client.CalendarEvent().load()
+```
+
+#### `create(reqdata, ctrl=None) -> CalendarEventEntity`
+
+Create a new entity with the given data. Returns the created entity and raises on error.
+
+```python
+result = client.CalendarEvent().create({
+})
 ```
 
 ### Common Methods
@@ -699,11 +745,11 @@ contact = client.Contact()
 | `email` | `str` | Yes |  |
 | `event_approved_count` | `float` | Yes |  |
 | `event_checked_in_count` | `float` | Yes |  |
-| `first_name` | `str | None` | Yes |  |
+| `first_name` | `str \| None` | Yes |  |
 | `id` | `str` | Yes |  |
-| `last_name` | `str | None` | Yes |  |
+| `last_name` | `str \| None` | Yes |  |
 | `membership` | `Any` | Yes |  |
-| `name` | `str | None` | Yes |  |
+| `name` | `str \| None` | Yes |  |
 | `revenue_usd_cents` | `float` | Yes |  |
 | `tags` | `Any` | No | Tag IDs or tag names to apply to the contacts. |
 | `user_id` | `str` | Yes |  |
@@ -729,28 +775,6 @@ contact = client.Contact()
 
 ### Operations
 
-#### `create(reqdata, ctrl=None) -> ContactEntity`
-
-Create a new entity with the given data. Returns the created entity and raises on error.
-
-```python
-result = client.Contact().create({
-    "avatar_url": "example_avatar_url",  # str
-    "contacts": [],  # list
-    "created_at": "example_created_at",  # str
-    "email": "example_email",  # str
-    "event_approved_count": 1,  # float
-    "event_checked_in_count": 1,  # float
-    "first_name": "example_first_name",  # str | None
-    "id": "example_id",  # str
-    "last_name": "example_last_name",  # str | None
-    "membership": "example_membership",  # Any
-    "name": "example_name",  # str | None
-    "revenue_usd_cents": 1,  # float
-    "user_id": "example_user_id",  # str
-})
-```
-
 #### `list(reqmatch=None, ctrl=None) -> list[ContactEntity]`
 
 List entities matching the given criteria. The match is optional — call `list()` with no argument to list all records. Returns a list of entities, one per record, and raises on error.
@@ -761,12 +785,22 @@ for contact in results:
     print(contact.data_get())
 ```
 
+#### `create(reqdata, ctrl=None) -> ContactEntity`
+
+Create a new entity with the given data. Returns the created entity and raises on error.
+
+```python
+result = client.Contact().create({
+    "contacts": [],  # list
+})
+```
+
 #### `remove(reqmatch, ctrl=None) -> ContactEntity`
 
 Remove the entity matching the given criteria. Returns the entity, marked as deleted, and raises on error.
 
 ```python
-result = client.Contact().remove({"id": "id"})
+result = client.Contact().remove({"id": "contact_id"})
 ```
 
 ### Common Methods
@@ -930,18 +964,6 @@ contact_tag = client.ContactTag()
 
 ### Operations
 
-#### `create(reqdata, ctrl=None) -> ContactTagEntity`
-
-Create a new entity with the given data. Returns the created entity and raises on error.
-
-```python
-result = client.ContactTag().create({
-    "id": "example_id",  # str
-    "name": "example_name",  # str
-    "tag_id": "example_tag_id",  # str
-})
-```
-
 #### `list(reqmatch=None, ctrl=None) -> list[ContactTagEntity]`
 
 List entities matching the given criteria. The match is optional — call `list()` with no argument to list all records. Returns a list of entities, one per record, and raises on error.
@@ -952,22 +974,32 @@ for contact_tag in results:
     print(contact_tag.data_get())
 ```
 
-#### `remove(reqmatch, ctrl=None) -> ContactTagEntity`
+#### `create(reqdata, ctrl=None) -> ContactTagEntity`
 
-Remove the entity matching the given criteria. Returns the entity, marked as deleted, and raises on error.
+Create a new entity with the given data. Returns the created entity and raises on error.
 
 ```python
-result = client.ContactTag().remove({"id": "id"})
+result = client.ContactTag().create({
+    "name": "example_name",  # str
+})
 ```
 
 #### `update(reqdata, ctrl=None) -> ContactTagEntity`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and raises on error.
+Update an existing entity. Returns the updated entity and raises on error.
 
 ```python
 result = client.ContactTag().update({
     # Fields to update
 })
+```
+
+#### `remove(reqmatch, ctrl=None) -> ContactTagEntity`
+
+Remove the entity matching the given criteria. Returns the entity, marked as deleted, and raises on error.
+
+```python
+result = client.ContactTag().remove({"id": "contact_tag_id"})
 ```
 
 ### Common Methods
@@ -1023,8 +1055,6 @@ Create a new entity with the given data. Returns the created entity and raises o
 
 ```python
 result = client.ContactTagAssignment().create({
-    "applied_count": 1,  # float
-    "skipped_count": 1,  # float
     "tag": "example_tag",  # str
 })
 ```
@@ -1077,7 +1107,7 @@ cover_image = client.CoverImage()
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `colors` | `Any` | Yes | Dominant colors of the image as hex strings. |
-| `description` | `str | None` | Yes |  |
+| `description` | `str \| None` | Yes |  |
 | `id` | `str` | Yes |  |
 | `image_url` | `str` | Yes | Pass this as `cover_url` when creating or updating an event. |
 | `tags` | `list` | Yes |  |
@@ -1086,7 +1116,7 @@ cover_image = client.CoverImage()
 
 #### `list(reqmatch=None, ctrl=None) -> list[CoverImageEntity]`
 
-List entities matching the given criteria. The match is optional — call `list()` with no argument to list all records. Returns a list of entities, one per record, and raises on error.
+List entities matching the given criteria. The match must include `query`. Returns a list of entities, one per record, and raises on error.
 
 ```python
 results = client.CoverImage().list({"query": "example"})
@@ -1181,17 +1211,18 @@ event = client.Event()
 | `can_register_for_multiple_tickets` | `bool` | No | Whether a guest can register for multiple tickets in one registration (Group Registration). |
 | `confirmation_email_md` | `str` | No | Your message in the confirmation email, sent when a registration is confirmed, including when you approve a guest. |
 | `cover_url` | `str` | No | Specify an image that has been uploaded to the Luma CDN. |
-| `create_meeting` | `str` | No | Create a new Zoom meeting or Google Meet with the Zoom or Google account the user has connected to Luma, and use its join link as the event's `meeting_url`. |
+| `create_meeting` | `str` | No | Create a new Zoom meeting or Google Meet with a connected Zoom or Google account and use its join link as the event's `meeting_url`. |
 | `declined_email_md` | `str` | No | Your message in the email sent when you decline a guest's registration. |
 | `description_md` | `str` | No | Format your text with Markdown. |
 | `end_at` | `str` | No | ISO 8601 Datetime. |
 | `event_id` | `str` | Yes | Event ID, this usually starts with evt- |
-| `feedback_email` | `dict` | Yes | Settings for the post-event feedback email sent to guests. |
+| `feedback_email` | `dict` | No | Settings for the post-event feedback email sent to guests. |
 | `font` | `Any` | No | Font for the event name and headings on the event page. |
 | `geo_address_json` | `Any` | No | In-person location. |
 | `id` | `str` | Yes |  |
 | `location_visibility` | `str` | No | Set to `guests-only` to hide the precise location from people who haven't been approved — they'll see only the city and approximate area. |
-| `max_capacity` | `float | None` | No | Once an event hits the max capacity, the event will be marked as sold out and registration will automatically be closed. |
+| `max_capacity` | `float \| None` | No | Once an event hits the max capacity, the event will be marked as sold out and registration will automatically be closed. |
+| `meeting_owner_email` | `str` | No | Whose connected Zoom or Google account creates the meeting for `create_meeting`. |
 | `meeting_url` | `str` | No | Join link for online events (Zoom, Google Meet, etc.). |
 | `name` | `str` | Yes |  |
 | `name_requirement` | `str` | No | How to collect guest names: `full-name` uses a single field; `first-last` uses separate first and last name fields. |
@@ -1231,6 +1262,7 @@ event = client.Event()
 | `id` | - | - | - | - |
 | `location_visibility` | - | - | - | - |
 | `max_capacity` | - | - | - | - |
+| `meeting_owner_email` | - | - | - | - |
 | `meeting_url` | - | - | - | - |
 | `name` | - | - | Yes | - |
 | `name_requirement` | - | - | - | - |
@@ -1254,21 +1286,6 @@ event = client.Event()
 
 ### Operations
 
-#### `create(reqdata, ctrl=None) -> EventEntity`
-
-Create a new entity with the given data. Returns the created entity and raises on error.
-
-```python
-result = client.Event().create({
-    "event_id": "example_event_id",  # str
-    "feedback_email": {},  # dict
-    "id": "example_id",  # str
-    "name": "example_name",  # str
-    "start_at": "example_start_at",  # str
-    "timezone": "example_timezone",  # str
-})
-```
-
 #### `load(reqmatch, ctrl=None) -> EventEntity`
 
 Load a single entity matching the given criteria. Returns the entity, whose record `data_get()` reads, and raises on error.
@@ -1277,22 +1294,34 @@ Load a single entity matching the given criteria. Returns the entity, whose reco
 result = client.Event().load({"event_id": "event_id"})
 ```
 
+#### `create(reqdata, ctrl=None) -> EventEntity`
+
+Create a new entity with the given data. Returns the created entity and raises on error.
+
+```python
+result = client.Event().create({
+    "name": "example_name",  # str
+    "start_at": "example_start_at",  # str
+    "timezone": "example_timezone",  # str
+})
+```
+
+#### `update(reqdata, ctrl=None) -> EventEntity`
+
+Update an existing entity. Returns the updated entity and raises on error.
+
+```python
+result = client.Event().update({
+    # Fields to update
+})
+```
+
 #### `remove(reqmatch, ctrl=None) -> EventEntity`
 
 Remove the entity matching the given criteria. Returns the entity, marked as deleted, and raises on error.
 
 ```python
 result = client.Event().remove({"id": "id"})
-```
-
-#### `update(reqdata, ctrl=None) -> EventEntity`
-
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and raises on error.
-
-```python
-result = client.Event().update({
-    # Fields to update
-})
 ```
 
 ### Common Methods
@@ -1347,7 +1376,7 @@ event_blast = client.EventBlast()
 | `sender` | `dict` | Yes |  |
 | `sent_at` | `Any` | Yes |  |
 | `status` | `str` | Yes | `scheduled` until the send finishes, then `sent`. |
-| `subject` | `str | None` | Yes | Email subject line. |
+| `subject` | `str \| None` | Yes | Email subject line. |
 
 ### Field Usage by Operation
 
@@ -1370,32 +1399,9 @@ event_blast = client.EventBlast()
 
 ### Operations
 
-#### `create(reqdata, ctrl=None) -> EventBlastEntity`
-
-Create a new entity with the given data. Returns the created entity and raises on error.
-
-```python
-result = client.EventBlast().create({
-    "blast_id": "example_blast_id",  # str
-    "can_edit": True,  # bool
-    "can_reschedule": True,  # bool
-    "content_md": "example_content_md",  # str
-    "email_open_count": 1,  # float
-    "event_id": "example_event_id",  # str
-    "id": "example_id",  # str
-    "recipient_count": 1,  # float
-    "recipient_groups": [],  # list
-    "scheduled_for": "example_scheduled_for",  # str
-    "sender": {},  # dict
-    "sent_at": "example_sent_at",  # Any
-    "status": "example_status",  # str
-    "subject": "example_subject",  # str | None
-})
-```
-
 #### `list(reqmatch=None, ctrl=None) -> list[EventBlastEntity]`
 
-List entities matching the given criteria. The match is optional — call `list()` with no argument to list all records. Returns a list of entities, one per record, and raises on error.
+List entities matching the given criteria. The match must include `event_id`. Returns a list of entities, one per record, and raises on error.
 
 ```python
 results = client.EventBlast().list({"event_id": "example"})
@@ -1411,22 +1417,33 @@ Load a single entity matching the given criteria. Returns the entity, whose reco
 result = client.EventBlast().load({"blast_id": "blast_id"})
 ```
 
+#### `create(reqdata, ctrl=None) -> EventBlastEntity`
+
+Create a new entity with the given data. Returns the created entity and raises on error.
+
+```python
+result = client.EventBlast().create({
+    "content_md": "example_content_md",  # str
+    "event_id": "example_event_id",  # str
+})
+```
+
+#### `update(reqdata, ctrl=None) -> EventBlastEntity`
+
+Update an existing entity. Returns the updated entity and raises on error.
+
+```python
+result = client.EventBlast().update({
+    # Fields to update
+})
+```
+
 #### `remove(reqmatch, ctrl=None) -> EventBlastEntity`
 
 Remove the entity matching the given criteria. Returns the entity, marked as deleted, and raises on error.
 
 ```python
 result = client.EventBlast().remove({"id": "id"})
-```
-
-#### `update(reqdata, ctrl=None) -> EventBlastEntity`
-
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and raises on error.
-
-```python
-result = client.EventBlast().update({
-    # Fields to update
-})
 ```
 
 ### Common Methods
@@ -1481,10 +1498,7 @@ Create a new entity with the given data. Returns the created entity and raises o
 
 ```python
 result = client.EventCancelRequest().create({
-    "cancellation_token": "example_cancellation_token",  # str
     "event_id": "example_event_id",  # str
-    "guest_count": 1,  # float
-    "is_paid": True,  # bool
 })
 ```
 
@@ -1527,15 +1541,15 @@ event_coupon = client.EventCoupon()
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `cents_off` | `float | None` | Yes |  |
+| `cents_off` | `float \| None` | Yes |  |
 | `code` | `str` | Yes | This code is case insensitive. |
 | `currency` | `Any` | Yes |  |
 | `discount` | `Any` | Yes |  |
 | `event_id` | `str` | Yes | Event ID, this usually starts with evt- |
-| `event_ticket_type_id` | `str | None` | No | The ticket type this coupon is restricted to, if any. |
+| `event_ticket_type_id` | `str \| None` | No | The ticket type this coupon is restricted to, if any. |
 | `id` | `str` | Yes |  |
-| `percent_off` | `float | None` | Yes |  |
-| `remaining_count` | `int` | Yes | Number of times the coupon can be used. |
+| `percent_off` | `float \| None` | Yes |  |
+| `remaining_count` | `int` | Yes | Number of times the coupon can be used, up to 100000. |
 | `valid_end_at` | `Any` | Yes |  |
 | `valid_start_at` | `Any` | Yes |  |
 
@@ -1557,28 +1571,9 @@ event_coupon = client.EventCoupon()
 
 ### Operations
 
-#### `create(reqdata, ctrl=None) -> EventCouponEntity`
-
-Create a new entity with the given data. Returns the created entity and raises on error.
-
-```python
-result = client.EventCoupon().create({
-    "cents_off": 1,  # float | None
-    "code": "example_code",  # str
-    "currency": "example_currency",  # Any
-    "discount": "example_discount",  # Any
-    "event_id": "example_event_id",  # str
-    "id": "example_id",  # str
-    "percent_off": 1,  # float | None
-    "remaining_count": 1,  # int
-    "valid_end_at": "example_valid_end_at",  # Any
-    "valid_start_at": "example_valid_start_at",  # Any
-})
-```
-
 #### `list(reqmatch=None, ctrl=None) -> list[EventCouponEntity]`
 
-List entities matching the given criteria. The match is optional — call `list()` with no argument to list all records. Returns a list of entities, one per record, and raises on error.
+List entities matching the given criteria. The match must include `event_id`. Returns a list of entities, one per record, and raises on error.
 
 ```python
 results = client.EventCoupon().list({"event_id": "example"})
@@ -1586,9 +1581,21 @@ for event_coupon in results:
     print(event_coupon.data_get())
 ```
 
+#### `create(reqdata, ctrl=None) -> EventCouponEntity`
+
+Create a new entity with the given data. Returns the created entity and raises on error.
+
+```python
+result = client.EventCoupon().create({
+    "code": "example_code",  # str
+    "discount": "example_discount",  # Any
+    "event_id": "example_event_id",  # str
+})
+```
+
 #### `update(reqdata, ctrl=None) -> EventCouponEntity`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and raises on error.
+Update an existing entity. Returns the updated entity and raises on error.
 
 ```python
 result = client.EventCoupon().update({
@@ -1651,18 +1658,6 @@ event_tag = client.EventTag()
 
 ### Operations
 
-#### `create(reqdata, ctrl=None) -> EventTagEntity`
-
-Create a new entity with the given data. Returns the created entity and raises on error.
-
-```python
-result = client.EventTag().create({
-    "id": "example_id",  # str
-    "name": "example_name",  # str
-    "tag_id": "example_tag_id",  # str
-})
-```
-
 #### `list(reqmatch=None, ctrl=None) -> list[EventTagEntity]`
 
 List entities matching the given criteria. The match is optional — call `list()` with no argument to list all records. Returns a list of entities, one per record, and raises on error.
@@ -1673,22 +1668,32 @@ for event_tag in results:
     print(event_tag.data_get())
 ```
 
-#### `remove(reqmatch, ctrl=None) -> EventTagEntity`
+#### `create(reqdata, ctrl=None) -> EventTagEntity`
 
-Remove the entity matching the given criteria. Returns the entity, marked as deleted, and raises on error.
+Create a new entity with the given data. Returns the created entity and raises on error.
 
 ```python
-result = client.EventTag().remove({"id": "id"})
+result = client.EventTag().create({
+    "name": "example_name",  # str
+})
 ```
 
 #### `update(reqdata, ctrl=None) -> EventTagEntity`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and raises on error.
+Update an existing entity. Returns the updated entity and raises on error.
 
 ```python
 result = client.EventTag().update({
     # Fields to update
 })
+```
+
+#### `remove(reqmatch, ctrl=None) -> EventTagEntity`
+
+Remove the entity matching the given criteria. Returns the entity, marked as deleted, and raises on error.
+
+```python
+result = client.EventTag().remove({"id": "event_tag_id"})
 ```
 
 ### Common Methods
@@ -1743,9 +1748,7 @@ Create a new entity with the given data. Returns the created entity and raises o
 
 ```python
 result = client.EventTagAssignment().create({
-    "applied_count": 1,  # float
     "event_ids": [],  # list
-    "skipped_count": 1,  # float
     "tag": "example_tag",  # str
 })
 ```
@@ -1808,12 +1811,13 @@ guest = client.Guest()
 | `guests` | `list` | Yes |  |
 | `id` | `str` | Yes |  |
 | `invited_at` | `Any` | Yes | When the guest was invited to the event. |
+| `is_ticket_key_invalidated` | `bool` | Yes | True when `id` is a ticket key whose ticket has been removed, transferred or refunded. |
 | `joined_at` | `Any` | Yes | When the guest first clicked the virtual join link (luma.com/join/...). |
 | `message` | `Any` | No | Optional. |
-| `phone_number` | `str | None` | Yes |  |
+| `phone_number` | `str \| None` | Yes |  |
 | `registered_at` | `Any` | Yes | When the guest registered for the event. |
 | `registration_answers` | `Any` | Yes |  |
-| `send_email` | `bool | None` | No | Optional. |
+| `send_email` | `bool \| None` | No | Optional. |
 | `should_refund` | `bool` | No | If you are moving a guest who has paid to `declined`, `waitlist`, or `pending_approval`, should we refund their payment? |
 | `skipped` | `list` | Yes | Guests that won't be added because they unsubscribed from your calendar, were removed or blocked by a calendar admin, or there is a block between you and them. |
 | `solana_address` | `Any` | Yes |  |
@@ -1821,11 +1825,11 @@ guest = client.Guest()
 | `ticket` | `Any` | No | Optional. |
 | `tickets` | `Any` | No | Optional. |
 | `user_email` | `str` | Yes |  |
-| `user_first_name` | `str | None` | Yes |  |
+| `user_first_name` | `str \| None` | Yes |  |
 | `user_id` | `str` | Yes |  |
-| `user_last_name` | `str | None` | Yes |  |
-| `user_name` | `str | None` | Yes |  |
-| `utm_source` | `str | None` | Yes | The UTM source parameter captured when the guest registered (from the `?utm_source=` query parameter). |
+| `user_last_name` | `str \| None` | Yes |  |
+| `user_name` | `str \| None` | Yes |  |
+| `utm_source` | `str \| None` | Yes | Use `attribution_params.utm_source` instead. |
 
 ### Field Usage by Operation
 
@@ -1842,6 +1846,7 @@ guest = client.Guest()
 | `guests` | - | - | - | - |
 | `id` | - | - | - | - |
 | `invited_at` | - | - | - | - |
+| `is_ticket_key_invalidated` | - | - | - | - |
 | `joined_at` | - | - | - | - |
 | `message` | - | - | - | - |
 | `phone_number` | - | - | - | - |
@@ -1863,42 +1868,9 @@ guest = client.Guest()
 
 ### Operations
 
-#### `create(reqdata, ctrl=None) -> GuestEntity`
-
-Create a new entity with the given data. Returns the created entity and raises on error.
-
-```python
-result = client.Guest().create({
-    "approval_status": "example_approval_status",  # str
-    "attribution_params": "example_attribution_params",  # Any
-    "check_in_qr_code": "example_check_in_qr_code",  # str
-    "eth_address": "example_eth_address",  # Any
-    "event_id": "example_event_id",  # str
-    "event_ticket_orders": [],  # list
-    "event_tickets": [],  # list
-    "guest_id": "example_guest_id",  # str
-    "guests": [],  # list
-    "id": "example_id",  # str
-    "invited_at": "example_invited_at",  # Any
-    "joined_at": "example_joined_at",  # Any
-    "phone_number": "example_phone_number",  # str | None
-    "registered_at": "example_registered_at",  # Any
-    "registration_answers": "example_registration_answers",  # Any
-    "skipped": [],  # list
-    "solana_address": "example_solana_address",  # Any
-    "status": "example_status",  # str
-    "user_email": "example_user_email",  # str
-    "user_first_name": "example_user_first_name",  # str | None
-    "user_id": "example_user_id",  # str
-    "user_last_name": "example_user_last_name",  # str | None
-    "user_name": "example_user_name",  # str | None
-    "utm_source": "example_utm_source",  # str | None
-})
-```
-
 #### `list(reqmatch=None, ctrl=None) -> list[GuestEntity]`
 
-List entities matching the given criteria. The match is optional — call `list()` with no argument to list all records. Returns a list of entities, one per record, and raises on error.
+List entities matching the given criteria. The match must include `event_id`. Returns a list of entities, one per record, and raises on error.
 
 ```python
 results = client.Guest().list({"event_id": "example"})
@@ -1914,13 +1886,23 @@ Load a single entity matching the given criteria. Returns the entity, whose reco
 result = client.Guest().load({"id": "guest_id", "event_id": "event_id"})
 ```
 
+#### `create(reqdata, ctrl=None) -> GuestEntity`
+
+Create a new entity with the given data. Returns the created entity and raises on error.
+
+```python
+result = client.Guest().create({
+    "event_id": "example_event_id",  # str
+    "guests": [],  # list
+})
+```
+
 #### `update(reqdata, ctrl=None) -> GuestEntity`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and raises on error.
+Update an existing entity. Returns the updated entity and raises on error.
 
 ```python
 result = client.Guest().update({
-    "id": "guest_id",
     # Fields to update
 })
 ```
@@ -1979,7 +1961,6 @@ Create a new entity with the given data. Returns the created entity and raises o
 result = client.GuestInvite().create({
     "event_id": "example_event_id",  # str
     "guests": [],  # list
-    "skipped": [],  # list
 })
 ```
 
@@ -2025,8 +2006,8 @@ guest_ticket = client.GuestTicket()
 | `event_id` | `str` | Yes | Event ID, this usually starts with evt- |
 | `guest_id` | `str` | Yes | Guest identifier — the guest ID (gst-), a ticket key, a guest key (g-), or the user's email. |
 | `refunds` | `list` | Yes | Refunds issued for the removed tickets, one per ticket order. |
-| `send_email` | `bool | None` | No | Optional. |
-| `should_refund` | `bool | None` | No | Optional. |
+| `send_email` | `bool \| None` | No | Optional. |
+| `should_refund` | `bool \| None` | No | Optional. |
 | `ticket_ids_to_remove` | `list` | No | Existing ticket IDs to invalidate. |
 | `tickets_to_add` | `list` | No | Complimentary tickets to grant. |
 
@@ -2034,7 +2015,7 @@ guest_ticket = client.GuestTicket()
 
 #### `update(reqdata, ctrl=None) -> GuestTicketEntity`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and raises on error.
+Update an existing entity. Returns the updated entity and raises on error.
 
 ```python
 result = client.GuestTicket().update({
@@ -2100,22 +2081,22 @@ result = client.Host().create({
 })
 ```
 
+#### `update(reqdata, ctrl=None) -> HostEntity`
+
+Update an existing entity. Returns the updated entity and raises on error.
+
+```python
+result = client.Host().update({
+    # Fields to update
+})
+```
+
 #### `remove(reqmatch, ctrl=None) -> HostEntity`
 
 Remove the entity matching the given criteria. Returns the entity, marked as deleted, and raises on error.
 
 ```python
 result = client.Host().remove()
-```
-
-#### `update(reqdata, ctrl=None) -> HostEntity`
-
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and raises on error.
-
-```python
-result = client.Host().update({
-    # Fields to update
-})
 ```
 
 ### Common Methods
@@ -2169,8 +2150,6 @@ Create a new entity with the given data. Returns the created entity and raises o
 
 ```python
 result = client.ImageUpload().create({
-    "file_url": "example_file_url",  # str
-    "upload_url": "example_upload_url",  # str
 })
 ```
 
@@ -2230,16 +2209,13 @@ Create a new entity with the given data. Returns the created entity and raises o
 ```python
 result = client.Member().create({
     "email": "example_email",  # str
-    "membership_id": "example_membership_id",  # str
     "membership_tier_id": "example_membership_tier_id",  # str
-    "status": "example_status",  # str
-    "user_id": "example_user_id",  # str
 })
 ```
 
 #### `update(reqdata, ctrl=None) -> MemberEntity`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and raises on error.
+Update an existing entity. Returns the updated entity and raises on error.
 
 ```python
 result = client.Member().update({
@@ -2287,7 +2263,7 @@ membership_tier = client.MembershipTier()
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `access_info` | `Any` | Yes |  |
-| `description` | `str | None` | Yes |  |
+| `description` | `str \| None` | Yes |  |
 | `id` | `str` | Yes |  |
 | `is_hidden` | `bool` | Yes | Hidden tiers aren't shown on the calendar page and can't be joined by visitors, but members can still be added via the API. |
 | `name` | `str` | Yes |  |
@@ -2348,10 +2324,10 @@ organization_admin = client.OrganizationAdmin()
 | `api_id` | `str` | Yes | Use `id` instead. |
 | `avatar_url` | `str` | Yes |  |
 | `email` | `str` | Yes |  |
-| `first_name` | `str | None` | Yes |  |
+| `first_name` | `str \| None` | Yes |  |
 | `id` | `str` | Yes |  |
-| `last_name` | `str | None` | Yes |  |
-| `name` | `str | None` | Yes |  |
+| `last_name` | `str \| None` | Yes |  |
+| `name` | `str \| None` | Yes |  |
 
 ### Operations
 
@@ -2404,25 +2380,25 @@ organization_calendar = client.OrganizationCalendar()
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `avatar_url` | `str | None` | Yes | Specify an image that has been uploaded to the Luma CDN. |
+| `avatar_url` | `str \| None` | Yes | Specify an image that has been uploaded to the Luma CDN. |
 | `coordinate` | `Any` | Yes | Latitude and longitude of the calendar's primary location (e.g. |
-| `cover_image_url` | `str | None` | Yes |  |
-| `description` | `str | None` | Yes | Short description of the calendar. |
+| `cover_image_url` | `str \| None` | Yes |  |
+| `description` | `str \| None` | Yes | Short description of the calendar. |
 | `id` | `str` | Yes |  |
-| `instagram_handle` | `str | None` | Yes | Instagram handle or profile URL (e.g. |
+| `instagram_handle` | `str \| None` | Yes | Instagram handle or profile URL (e.g. |
 | `is_personal` | `bool` | Yes |  |
 | `launch_status` | `str` | Yes | Calendar status: launched means Active; coming-soon shows a placeholder page; archived stops new follows and visitor event submissions. |
-| `linkedin_handle` | `str | None` | Yes | LinkedIn path, e.g. |
+| `linkedin_handle` | `str \| None` | Yes | LinkedIn path, e.g. |
 | `location` | `Any` | Yes | City the calendar is based in (e.g. |
 | `name` | `str` | Yes | Name of the calendar. |
-| `slug` | `str | None` | Yes | URL slug for the calendar page (e.g. |
-| `social_image_url` | `str | None` | Yes |  |
-| `tiktok_handle` | `str | None` | Yes | TikTok handle or profile URL (e.g. |
+| `slug` | `str \| None` | Yes | URL slug for the calendar page (e.g. |
+| `social_image_url` | `str \| None` | Yes |  |
+| `tiktok_handle` | `str \| None` | Yes | TikTok handle or profile URL (e.g. |
 | `tint_color` | `Any` | Yes | Tint color for the calendar in hex format (e.g. |
-| `twitter_handle` | `str | None` | Yes | X (Twitter) handle or profile URL (e.g. |
+| `twitter_handle` | `str \| None` | Yes | X (Twitter) handle or profile URL (e.g. |
 | `url` | `str` | Yes |  |
-| `website` | `str | None` | Yes | Website URL. |
-| `youtube_handle` | `str | None` | Yes | YouTube handle or channel URL (e.g. |
+| `website` | `str \| None` | Yes | Website URL. |
+| `youtube_handle` | `str \| None` | Yes | YouTube handle or channel URL (e.g. |
 
 ### Field Usage by Operation
 
@@ -2450,34 +2426,6 @@ organization_calendar = client.OrganizationCalendar()
 
 ### Operations
 
-#### `create(reqdata, ctrl=None) -> OrganizationCalendarEntity`
-
-Create a new entity with the given data. Returns the created entity and raises on error.
-
-```python
-result = client.OrganizationCalendar().create({
-    "avatar_url": "example_avatar_url",  # str | None
-    "coordinate": "example_coordinate",  # Any
-    "cover_image_url": "example_cover_image_url",  # str | None
-    "description": "example_description",  # str | None
-    "id": "example_id",  # str
-    "instagram_handle": "example_instagram_handle",  # str | None
-    "is_personal": True,  # bool
-    "launch_status": "example_launch_status",  # str
-    "linkedin_handle": "example_linkedin_handle",  # str | None
-    "location": "example_location",  # Any
-    "name": "example_name",  # str
-    "slug": "example_slug",  # str | None
-    "social_image_url": "example_social_image_url",  # str | None
-    "tiktok_handle": "example_tiktok_handle",  # str | None
-    "tint_color": "example_tint_color",  # Any
-    "twitter_handle": "example_twitter_handle",  # str | None
-    "url": "example_url",  # str
-    "website": "example_website",  # str | None
-    "youtube_handle": "example_youtube_handle",  # str | None
-})
-```
-
 #### `list(reqmatch=None, ctrl=None) -> list[OrganizationCalendarEntity]`
 
 List entities matching the given criteria. The match is optional — call `list()` with no argument to list all records. Returns a list of entities, one per record, and raises on error.
@@ -2486,6 +2434,16 @@ List entities matching the given criteria. The match is optional — call `list(
 results = client.OrganizationCalendar().list()
 for organization_calendar in results:
     print(organization_calendar.data_get())
+```
+
+#### `create(reqdata, ctrl=None) -> OrganizationCalendarEntity`
+
+Create a new entity with the given data. Returns the created entity and raises on error.
+
+```python
+result = client.OrganizationCalendar().create({
+    "name": "example_name",  # str
+})
 ```
 
 ### Common Methods
@@ -2534,33 +2492,34 @@ organization_event = client.OrganizationEvent()
 | `coordinate` | `Any` | Yes | Latitude and longitude of the event location. |
 | `cover_url` | `str` | Yes |  |
 | `created_at` | `str` | Yes | ISO 8601 Datetime. |
+| `created_by_api_key_id` | `str \| None` | Yes | The API key that created the event. |
 | `display_price` | `Any` | Yes | The starting ticket price shown on the event card. |
 | `duration_interval` | `str` | Yes | ISO 8601 Duration. |
 | `end_at` | `str` | Yes | ISO 8601 Datetime. |
 | `feedback_email` | `dict` | Yes | Settings for the post-event feedback email sent to guests. |
 | `geo_address_json` | `Any` | Yes |  |
-| `geo_latitude` | `str | None` | Yes | Use `coordinate.latitude` instead. |
-| `geo_longitude` | `str | None` | Yes | Use `coordinate.longitude` instead. |
+| `geo_latitude` | `str \| None` | Yes | Use `coordinate.latitude` instead. |
+| `geo_longitude` | `str \| None` | Yes | Use `coordinate.longitude` instead. |
 | `id` | `str` | Yes |  |
 | `location_type` | `str` | Yes | `offline` for in-person events. |
 | `location_visibility` | `str` | Yes | Whether the event's address is shown to everyone or only to approved guests. |
 | `managing_calendars` | `list` | Yes | Calendars with manage access to this event, with the event's status on each. |
-| `max_capacity` | `float | None` | Yes | The maximum number of approved tickets allowed across all ticket types, as configured by the host. |
-| `meeting_url` | `str | None` | Yes |  |
+| `max_capacity` | `float \| None` | Yes | The maximum number of approved tickets allowed across all ticket types, as configured by the host. |
+| `meeting_url` | `str \| None` | Yes |  |
 | `name` | `str` | Yes |  |
 | `platform` | `str` | Yes |  |
 | `registration_open` | `bool` | Yes | Whether the host is accepting registrations. |
 | `registration_questions` | `list` | No |  |
 | `require_approval` | `bool` | Yes | `true` if registering requires host approval — i.e. |
-| `spots_remaining` | `float | None` | Yes | Spots left before the event hits its max capacity. |
+| `spots_remaining` | `float \| None` | Yes | Spots left before the event hits its max capacity. |
 | `start_at` | `str` | Yes | ISO 8601 Datetime. |
 | `timezone` | `str` | Yes | IANA Timezone, e.g. |
 | `url` | `str` | Yes |  |
-| `user_api_id` | `str` | Yes | Use `user_id` instead. |
-| `user_id` | `str` | Yes |  |
+| `user_api_id` | `str \| None` | Yes | Use `user_id` instead. |
+| `user_id` | `str \| None` | Yes | The user who created the event. |
 | `visibility` | `str` | Yes |  |
 | `waitlist_status` | `str` | Yes | `enabled` if the event has a waitlist. |
-| `zoom_meeting_url` | `str | None` | Yes | Use `meeting_url` instead. |
+| `zoom_meeting_url` | `str \| None` | Yes | Use `meeting_url` instead. |
 
 ### Operations
 
@@ -2669,15 +2628,15 @@ place = client.Place()
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `coordinate` | `Any` | Yes |  |
-| `full_address` | `str | None` | Yes |  |
-| `name` | `str | None` | Yes |  |
+| `full_address` | `str \| None` | Yes |  |
+| `name` | `str \| None` | Yes |  |
 | `place_id` | `str` | Yes | Google Maps Place ID. |
 
 ### Operations
 
 #### `list(reqmatch=None, ctrl=None) -> list[PlaceEntity]`
 
-List entities matching the given criteria. The match is optional — call `list()` with no argument to list all records. Returns a list of entities, one per record, and raises on error.
+List entities matching the given criteria. The match must include `query`. Returns a list of entities, one per record, and raises on error.
 
 ```python
 results = client.Place().list({"query": "example"})
@@ -2725,17 +2684,19 @@ ticket_type = client.TicketType()
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `cents` | `Any` | No | Price in the currency's minor unit (e.g. |
-| `currency` | `str | None` | No | ISO 4217 currency code like `usd`. |
+| `currency` | `str \| None` | No | ISO 4217 currency code like `usd`. |
 | `description` | `str` | No |  |
 | `event_id` | `str` | Yes | Event ID, this usually starts with evt- |
 | `event_ticket_type_id` | `str` | Yes | Ticket type ID, this usually starts with ttype- |
 | `id` | `str` | Yes |  |
 | `is_flexible` | `bool` | No | Pay-what-you-want pricing: guests choose an amount of at least `min_cents`. |
 | `is_hidden` | `bool` | No |  |
-| `max_capacity` | `float | None` | No |  |
+| `max_capacity` | `float \| None` | No |  |
+| `max_per_guest` | `float \| None` | No | Luma Pro calendars only. |
 | `min_cents` | `Any` | No | Minimum amount for pay-what-you-want pricing, in the currency's minor unit. |
 | `name` | `str` | Yes |  |
 | `require_approval` | `bool` | No |  |
+| `tint_color` | `Any` | No | Color for this ticket type, as a 3 or 6-digit hex code like `#bb2dc7`. |
 | `type` | `str` | Yes |  |
 | `valid_end_at` | `Any` | No |  |
 | `valid_start_at` | `Any` | No |  |
@@ -2753,32 +2714,20 @@ ticket_type = client.TicketType()
 | `is_flexible` | - | - | - | - | - |
 | `is_hidden` | - | - | - | - | - |
 | `max_capacity` | - | - | - | - | - |
+| `max_per_guest` | - | - | - | - | - |
 | `min_cents` | - | - | - | - | - |
 | `name` | - | - | - | Yes | - |
 | `require_approval` | - | - | - | - | - |
+| `tint_color` | - | - | - | - | - |
 | `type` | - | - | - | Yes | - |
 | `valid_end_at` | - | - | - | - | - |
 | `valid_start_at` | - | - | - | - | - |
 
 ### Operations
 
-#### `create(reqdata, ctrl=None) -> TicketTypeEntity`
-
-Create a new entity with the given data. Returns the created entity and raises on error.
-
-```python
-result = client.TicketType().create({
-    "event_id": "example_event_id",  # str
-    "event_ticket_type_id": "example_event_ticket_type_id",  # str
-    "id": "example_id",  # str
-    "name": "example_name",  # str
-    "type": "example_type",  # str
-})
-```
-
 #### `list(reqmatch=None, ctrl=None) -> list[TicketTypeEntity]`
 
-List entities matching the given criteria. The match is optional — call `list()` with no argument to list all records. Returns a list of entities, one per record, and raises on error.
+List entities matching the given criteria. The match must include `event_id`. Returns a list of entities, one per record, and raises on error.
 
 ```python
 results = client.TicketType().list({"event_id": "example"})
@@ -2794,22 +2743,34 @@ Load a single entity matching the given criteria. Returns the entity, whose reco
 result = client.TicketType().load({"event_ticket_type_id": "event_ticket_type_id"})
 ```
 
+#### `create(reqdata, ctrl=None) -> TicketTypeEntity`
+
+Create a new entity with the given data. Returns the created entity and raises on error.
+
+```python
+result = client.TicketType().create({
+    "event_id": "example_event_id",  # str
+    "name": "example_name",  # str
+    "type": "example_type",  # str
+})
+```
+
+#### `update(reqdata, ctrl=None) -> TicketTypeEntity`
+
+Update an existing entity. Returns the updated entity and raises on error.
+
+```python
+result = client.TicketType().update({
+    # Fields to update
+})
+```
+
 #### `remove(reqmatch, ctrl=None) -> TicketTypeEntity`
 
 Remove the entity matching the given criteria. Returns the entity, marked as deleted, and raises on error.
 
 ```python
 result = client.TicketType().remove({"id": "id"})
-```
-
-#### `update(reqdata, ctrl=None) -> TicketTypeEntity`
-
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and raises on error.
-
-```python
-result = client.TicketType().update({
-    # Fields to update
-})
 ```
 
 ### Common Methods
@@ -2853,10 +2814,10 @@ user = client.User()
 | --- | --- | --- | --- |
 | `avatar_url` | `str` | Yes |  |
 | `email` | `str` | Yes |  |
-| `first_name` | `str | None` | Yes |  |
+| `first_name` | `str \| None` | Yes |  |
 | `id` | `str` | Yes |  |
-| `last_name` | `str | None` | Yes |  |
-| `name` | `str | None` | Yes |  |
+| `last_name` | `str \| None` | Yes |  |
+| `name` | `str \| None` | Yes |  |
 
 ### Operations
 
@@ -2927,21 +2888,6 @@ webhook = client.Webhook()
 
 ### Operations
 
-#### `create(reqdata, ctrl=None) -> WebhookEntity`
-
-Create a new entity with the given data. Returns the created entity and raises on error.
-
-```python
-result = client.Webhook().create({
-    "created_at": "example_created_at",  # str
-    "event_types": [],  # list
-    "id": "example_id",  # str
-    "secret": "example_secret",  # str
-    "status": "example_status",  # str
-    "url": "example_url",  # str
-})
-```
-
 #### `list(reqmatch=None, ctrl=None) -> list[WebhookEntity]`
 
 List entities matching the given criteria. The match is optional — call `list()` with no argument to list all records. Returns a list of entities, one per record, and raises on error.
@@ -2960,23 +2906,34 @@ Load a single entity matching the given criteria. Returns the entity, whose reco
 result = client.Webhook().load({"id": "webhook_id"})
 ```
 
-#### `remove(reqmatch, ctrl=None) -> WebhookEntity`
+#### `create(reqdata, ctrl=None) -> WebhookEntity`
 
-Remove the entity matching the given criteria. Returns the entity, marked as deleted, and raises on error.
+Create a new entity with the given data. Returns the created entity and raises on error.
 
 ```python
-result = client.Webhook().remove({"id": "webhook_id"})
+result = client.Webhook().create({
+    "event_types": [],  # list
+    "url": "example_url",  # str
+})
 ```
 
 #### `update(reqdata, ctrl=None) -> WebhookEntity`
 
-Update an existing entity. The data must include the entity `id`. Returns the updated entity and raises on error.
+Update an existing entity. Returns the updated entity and raises on error.
 
 ```python
 result = client.Webhook().update({
     "id": "webhook_id",
     # Fields to update
 })
+```
+
+#### `remove(reqmatch, ctrl=None) -> WebhookEntity`
+
+Remove the entity matching the given criteria. Returns the entity, marked as deleted, and raises on error.
+
+```python
+result = client.Webhook().remove({"id": "webhook_id"})
 ```
 
 ### Common Methods
@@ -3018,6 +2975,7 @@ Return the entity name.
 | `paging` | 0.0.1 | Paging |
 | `ratelimit` | 0.0.1 | Rate limiting |
 | `retry` | 0.0.1 | Retry |
+| `secrets` | 0.1.0 | Secrets |
 | `test` | 0.0.1 | Test transport |
 | `timeout` | 0.0.1 | Timeout |
 
@@ -3033,6 +2991,7 @@ client = LumaSDK({
         "paging": {"active": True},
         "ratelimit": {"active": True},
         "retry": {"active": True},
+        "secrets": {"active": True},
         "test": {"active": True},
         "timeout": {"active": True},
     },
@@ -3043,24 +3002,24 @@ client = LumaSDK({
 ### Configuring features
 
 Each feature is inactive until switched on, and an SDK with no feature
-configured does no feature work at all. Every option below keeps its default
-unless you name it.
+configured does no feature work at all.
+Every option below keeps its default unless you name it.
 
-The array form of \`feature\` is significant: several features wrap the
+The array form of `feature` is significant: several features wrap the
 transport, and the order you list them in is the order they nest.
 
 #### Ordering
 
-`ratelimit`, `retry`, `timeout` wrap the transport. Each
+`ratelimit`, `retry`, `secrets`, `timeout` wrap the transport. Each
 wraps whatever is already installed, so **activation order is nesting order**:
 a feature activated later sits OUTSIDE one activated earlier, and sees the call
 first.
 
 That decides behaviour, not just sequence: a feature that short-circuits the
-call, such as a cache serving a hit, stops every feature nested inside it from
+call stops every feature nested inside it from
 ever seeing that call.
 
-`debug`, `idempotency`, `metrics`, `paging`, `test` attach to pipeline hooks
+`debug`, `idempotency`, `metrics`, `paging` attach to pipeline hooks
 rather than the transport, so their order does not affect what they observe.
 
 #### `debug`
@@ -3253,6 +3212,32 @@ its default unless you name it.
   sees. See [Ordering](#ordering) above.
 - Inactive by default: leaving it out costs nothing at runtime.
 
+#### `secrets`
+
+Secrets.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `cache` | `true` |
+| `exchange` | `{active: false, method: 'POST', path: 'auth/token', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, statuses: [401]}` |
+| `name` | `'apikey'` |
+| `providers` | `[]` |
+
+**Usage**
+
+Set `feature.secrets.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Wraps the transport: its place in the activation order decides what it
+  sees. See [Ordering](#ordering) above.
+- Also attaches to pipeline hooks.
+- Inactive by default: leaving it out costs nothing at runtime.
+
 #### `test`
 
 Test transport.
@@ -3278,10 +3263,9 @@ its default unless you name it.
 
 **Considerations**
 
-- Attaches to pipeline hooks, not the transport, so activation order does
-  not change what it observes.
 - Installs the BASE transport that the wrapping features wrap, so it must be
   activated before them.
+- Also attaches to pipeline hooks.
 - Inactive by default: leaving it out costs nothing at runtime.
 
 #### `timeout`

@@ -1,0 +1,4 @@
+$kind: collection
+id: f68ce975-a7ba-5457-b445-560dcad63ca7
+description: "The `BasicEventCancelRequestFlow` flow of **event_cancel_request**."
+order: 17000

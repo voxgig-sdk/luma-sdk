@@ -39,7 +39,7 @@ func TestMemberEntity(t *testing.T) {
 		client := sdk.TestSDK(nil, map[string]any{
 			"feature": map[string]any{"validate": map[string]any{"active": true}},
 		})
-		_, err := client.Member(nil).Create(map[string]any{"email": 1, "membership_id": "x", "membership_tier_id": "x", "status": "x", "user_id": "x"}, nil)
+		_, err := client.Member(nil).Create(map[string]any{"email": 1, "membership_tier_id": "x"}, nil)
 		if sdkerr, ok := err.(*core.LumaError); !ok || "validate_failed" != sdkerr.Code {
 			t.Fatalf("expected validate_failed, got %v", err)
 		}
@@ -63,8 +63,19 @@ func TestMemberEntity(t *testing.T) {
 				return
 			}
 		}
-		client := setup.client
+		if setup.live && os.Getenv("VOXGIG_GETONLY_GUARD") == "TRUE" {
+			t.Log("LIVE STEP {\"id\":\"member.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/memberships/members/add\"}")
+			t.Log("LIVE STEP {\"id\":\"member.update.1\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/memberships/members/update-status\"}")
+			t.Skip("Live coverage incomplete: member.create.0 excluded (GET-only live run: needs POST /v1/memberships/members/add); member.update.1 excluded (GET-only live run: needs POST /v1/memberships/members/update-status)")
+			return
+		}
 
+		client := setup.client
+		_ = client
+
+		if setup.live {
+			livePace()
+		}
 		// CREATE
 		memberRef01Ent := client.Member(nil)
 		memberRef01Data := core.ToMapAny(vs.GetProp(
@@ -79,6 +90,9 @@ func TestMemberEntity(t *testing.T) {
 			t.Fatal("expected create result to be a map")
 		}
 
+		if setup.live {
+			livePace()
+		}
 		// UPDATE
 		memberRef01DataUp0Up := map[string]any{
 		}
@@ -172,7 +186,7 @@ func memberBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

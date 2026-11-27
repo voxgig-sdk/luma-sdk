@@ -1,0 +1,35 @@
+$kind: http-request
+id: "8d2e22cc-9021-52ec-9e15-1f9830d6ac20"
+description: |-
+  The `create` operation of **calendar_coupon**.
+
+  SDK: `client.CalendarCoupon().create({ code: "example", discount: "example" })`
+url: "{{base}}/v1/calendars/coupons/create"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "code": "example",
+      "remaining_count": 1,
+      "valid_start_at": "2026-01-01T00:00:00Z",
+      "valid_end_at": "2026-01-01T00:00:00Z",
+      "discount": {
+        "discount_type": "example",
+        "percent_off": 1
+      }
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = body
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id")) pm.collectionVariables.set("calendar_coupon_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 2000

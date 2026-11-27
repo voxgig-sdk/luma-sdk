@@ -1,0 +1,14 @@
+$kind: http-request
+id: "2a2e8b3a-6137-5712-b561-da20b1f2e404"
+description: |-
+  The `load` operation of **event_blast**.
+
+  SDK: `client.EventBlast().load({ blast_id: "example" })`
+url: "{{base}}/v1/events/blasts/get?blast_id={{event_blast_id}}"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  - key: blast_id
+    value: "{{event_blast_id}}"
+order: 2000

@@ -1,0 +1,16 @@
+$kind: http-request
+id: "7ed5afb9-e11c-5ce3-8484-87e1c60ad8b1"
+description: |-
+  The `load` operation of **guest**.
+
+  SDK: `client.Guest().load({ event_id: "example", id: "example_id" })`
+url: "{{base}}/v1/events/guests/get?event_id={{event_id}}&id={{guest_id}}"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  - key: event_id
+    value: "{{event_id}}"
+  - key: id
+    value: "{{guest_id}}"
+order: 2000

@@ -64,24 +64,30 @@ main: kit: entity: cover_image: {
           g: {
             query: [
               {
+                explode: true
                 k: "query"
                 n: "pagination_cursor"
                 or: "pagination_cursor"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
               {
+                explode: true
                 k: "query"
                 n: "pagination_limit"
                 or: "pagination_limit"
                 r: false
+                style: "form"
                 t: "`$NUMBER`"
               }
               {
+                explode: true
                 k: "query"
                 n: "query"
                 or: "query"
                 r: true
+                style: "form"
                 t: "`$STRING`"
               }
             ]

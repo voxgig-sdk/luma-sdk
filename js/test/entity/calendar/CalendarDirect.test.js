@@ -1,5 +1,5 @@
 
-const envlocal = __dirname + '/../../../.env.local'
+const envlocal = __dirname + '/../../../../.env.local'
 require('../../utility').loadEnvLocal(envlocal)
 
 const { test, describe, afterEach } = require('node:test')
@@ -44,6 +44,7 @@ describe('CalendarDirect', async () => {
     const { client, calls } = setup
 
     const params = {}
+    const query = {}
     if (setup.live) {
       // no params
     } else {
@@ -54,6 +55,7 @@ describe('CalendarDirect', async () => {
       path: 'v1/calendars/get',
       method: 'GET',
       params,
+      query,
     })
 
     if (setup.live) {

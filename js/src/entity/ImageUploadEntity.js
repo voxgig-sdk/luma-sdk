@@ -121,16 +121,18 @@ class ImageUploadEntity extends LumaEntityBase {
       // has just been absorbed into this instance and is reached through
       // data(). `done` still runs: it completes the pipeline and raises on
       // failure, and when throwing is disabled it hands back the error
-      // payload, which passes through unchanged. See AGENTS.md "Entity
-      // operations return ENTITIES".
+      // payload, which passes through unchanged.
       return (ctx.result && ctx.result.ok) ? this : out
     }
     catch (err) {
       // What a hook throws here must not escape the cleaning below.
       try {
+        // Once per operation: makeError fires it for its own error.
+        if (!ctx.unexpectedFired) {
 
-        fres = featureHook(ctx, 'PreUnexpected')
-        if (fres instanceof Promise) { await fres }
+          fres = featureHook(ctx, 'PreUnexpected')
+          if (fres instanceof Promise) { await fres }
+        }
       }
       catch (hookerr) {
         err = hookerr

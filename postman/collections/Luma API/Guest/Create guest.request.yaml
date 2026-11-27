@@ -1,0 +1,49 @@
+$kind: http-request
+id: "310d66d1-ab01-5848-aa04-6f173019eb0f"
+description: |-
+  The `create` operation of **guest**.
+
+  SDK: `client.Guest().create({ event_id: "example", guests: [] })`
+url: "{{base}}/v1/events/guests/add"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "event_id": "{{event_id}}",
+      "guests": [
+        {
+          "email": "example",
+          "name": "example",
+          "registration_answers": [
+            {
+              "question_id": "example"
+            }
+          ]
+        }
+      ],
+      "ticket": {
+        "event_ticket_type_id": "example"
+      },
+      "tickets": [
+        {
+          "event_ticket_type_id": "example"
+        }
+      ],
+      "approval_status": "approved",
+      "send_email": true
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = body
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id")) pm.collectionVariables.set("guest_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 3000

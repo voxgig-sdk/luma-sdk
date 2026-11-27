@@ -4,7 +4,7 @@
 
 The PHP SDK for the Luma API — an entity-oriented client using PHP conventions.
 
-The SDK exposes the API as capitalised, semantic **Entities** — for example `$client->Calendar()` — with named operations (`list`/`load`/`create`/`update`/`remove`) instead of raw URL paths and query strings. Working with resources and verbs keeps call sites self-describing and reduces cognitive load.
+The SDK exposes the API as capitalised, semantic **Entities** — for example `$client->ApiKey()` — with named operations (`list`/`load`/`create`/`update`/`remove`) instead of raw URL paths and query strings. Working with resources and verbs keeps call sites self-describing and reduces cognitive load.
 
 > Other languages, the CLI, and MCP server live alongside this one — see
 > the [top-level README](../README.md).
@@ -24,8 +24,7 @@ composer require voxgig-sdk/luma-sdk:@dev
 
 ## Tutorial: your first API call
 
-This tutorial walks through creating a client, listing entities, and
-loading a specific record. The client sends the API key in the `x-luma-api-key` header.
+This tutorial walks through creating a client and loading a specific record. The client sends the API key in the `x-luma-api-key` header.
 
 ### 1. Create a client
 
@@ -38,24 +37,16 @@ $client = new LumaSDK([
 ]);
 ```
 
-### 3. Load a calendar
+### 2. Load an apikey
 
 ```php
 try {
-    // load() returns the ENTITY — call data_get() for the Calendar record (throws on error).
-    $calendar = $client->Calendar()->load(["id" => "example_id"]);
-    print_r($calendar->data_get());
+    // load() returns the ENTITY — call data_get() for the ApiKey record (throws on error).
+    $apikey = $client->ApiKey()->load(["id" => "example_id"]);
+    print_r($apikey->data_get());
 } catch (\Throwable $err) {
     echo "Error: " . $err->getMessage();
 }
-```
-
-### 4. Create, update, and remove
-
-```php
-// Update
-$client->Calendar()->update(["id" => "example_id", "avatar_url" => "example_avatar_url", "calendar_id" => "example_calendar_id"]);
-
 ```
 
 
@@ -122,7 +113,7 @@ if ($result["ok"]) {
 // prepare() throws on error and returns the fetch definition.
 $fetchdef = $client->prepare([
     "path" => "/api/resource/{id}",
-    "method" => "DELETE",
+    "method" => "GET",
     "params" => ["id" => "example"],
 ]);
 
@@ -138,13 +129,13 @@ data via the `entity` option so offline calls resolve without a live server:
 
 ```php
 $client = LumaSDK::test([
-    "entity" => ["webhook" => ["test01" => ["id" => "test01"]]],
+    "entity" => ["api_key" => ["test01" => ["id" => "test01"]]],
 ]);
 
-// list() returns entity instances (throws on error);
+// Entity ops return the ENTITY (throws on error);
 // call data_get() for the mock record.
-$webhook = $client->Webhook()->list();
-print_r(array_map(fn($item) => $item->data_get(), $webhook));
+$apikey = $client->ApiKey()->load(["id" => "test01"]);
+print_r($apikey->data_get());
 ```
 
 ### Use a custom fetch function
@@ -181,6 +172,10 @@ LUMA_TEST_LIVE=TRUE
 LUMA_APIKEY=<your-key>
 ```
 
+Each entity's tests also read `LUMA_TEST_<ENTITY>_ENTID`, with the
+entity's name in capitals: a JSON object of the ids of existing records, for
+the tests that do not create their own.
+
 Then run:
 
 ```bash
@@ -205,9 +200,10 @@ Creates a new SDK client.
 | `base` | `string` | Base URL of the API server. |
 | `prefix` | `string` | URL path prefix prepended to all requests. |
 | `suffix` | `string` | URL path suffix appended to all requests. |
+| `headers` | `array` | Headers sent with every request. |
 | `feature` | `array` | Feature activation flags. |
-| `extend` | `array` | Additional Feature instances to load. |
-| `system` | `array` | System overrides (e.g. custom `fetch` callable). |
+| `extend` | `array` | Additional feature instances to load. |
+| `system` | `array` | System overrides, such as a custom fetch function. |
 
 ### test
 
@@ -225,6 +221,7 @@ Creates a test-mode client with mock transport. Both arguments may be `null`.
 | `get_utility` | `(): Utility` | Copy of the SDK utility object. |
 | `prepare` | `(array $fetchargs): array` | Build an HTTP request definition without sending. |
 | `direct` | `(array $fetchargs): array` | Build and send an HTTP request. |
+| `ApiKey` | `($data): ApiKeyEntity` | Create an ApiKey entity instance. |
 | `Calendar` | `($data): CalendarEntity` | Create a Calendar entity instance. |
 | `CalendarAdmin` | `($data): CalendarAdminEntity` | Create a CalendarAdmin entity instance. |
 | `CalendarCoupon` | `($data): CalendarCouponEntity` | Create a CalendarCoupon entity instance. |
@@ -262,12 +259,12 @@ Creates a test-mode client with mock transport. Both arguments may be `null`.
 
 ### Entity interface
 
-All entities share the same interface.
+Each entity has only the operations its model declares; see its section below.
 
 | Method | Signature | Description |
 | --- | --- | --- |
 | `load` | `($reqmatch, $ctrl): mixed` | Load a single entity by match criteria, and return it. |
-| `list` | `(?array $reqmatch = null, $ctrl): mixed` | List entities matching the criteria (call with no argument to list all), one per record. |
+| `list` | `(?array $reqmatch = null, $ctrl): mixed` | List entities matching the criteria, one per record. |
 | `create` | `($reqdata, $ctrl): mixed` | Create a new entity, and return it. |
 | `update` | `($reqdata, $ctrl): mixed` | Update an existing entity, and return it. |
 | `remove` | `($reqmatch, $ctrl): mixed` | Remove an entity, and return it marked as deleted. |
@@ -298,6 +295,23 @@ On error, `ok` is `false` and `$err` contains the error value.
 
 ### Entities
 
+#### ApiKey
+
+| Field | Description |
+| --- | --- |
+| `acting_user` | The user this key’s requests act as: the calendar owner, for a personal calendar’s key. |
+| `calendar` | The calendar this request acts on: the key’s calendar, or for an organization key the calendar in the `x-luma-calendar-id` header. |
+| `created_at` | ISO 8601 Datetime. |
+| `id` | API key ID, this usually starts with apik- |
+| `last_used_at` | When the key was last used, updated at most every 15 minutes. |
+| `masked_key` | The key with all but its prefix (like `luma_sk_`) and last characters hidden. |
+| `name` |  |
+| `scope` | What the key can access: a single calendar, or every calendar in an organization. |
+
+Operations: load.
+
+API path: `/v1/api-keys/get-self`
+
 #### Calendar
 
 | Field | Description |
@@ -307,6 +321,7 @@ On error, `ok` is `false` and `$err` contains the error value.
 | `coordinate` | Latitude and longitude of the calendar's primary location (e.g. |
 | `cover_image_url` |  |
 | `description` | Short description of the calendar. |
+| `event_defaults` | Settings new events on this calendar start with. |
 | `id` |  |
 | `instagram_handle` | Instagram handle or profile URL (e.g. |
 | `is_personal` |  |
@@ -323,7 +338,7 @@ On error, `ok` is `false` and `$err` contains the error value.
 | `website` | Website URL. |
 | `youtube_handle` | YouTube handle or channel URL (e.g. |
 
-Operations: Load, Update.
+Operations: load, update.
 
 API path: `/v1/calendars/get`
 
@@ -340,9 +355,9 @@ API path: `/v1/calendars/get`
 | `last_name` |  |
 | `name` |  |
 
-Operations: Create, List.
+Operations: list, create.
 
-API path: `/v1/calendars/admins/add`
+API path: `/v1/calendars/admins/list`
 
 #### CalendarCoupon
 
@@ -355,13 +370,13 @@ API path: `/v1/calendars/admins/add`
 | `event_ticket_type_id` | The ticket type this coupon is restricted to, if any. |
 | `id` |  |
 | `percent_off` |  |
-| `remaining_count` | Number of times the coupon can be used. |
+| `remaining_count` | Number of times the coupon can be used, up to 100000. |
 | `valid_end_at` |  |
 | `valid_start_at` |  |
 
-Operations: Create, List, Update.
+Operations: list, create, update.
 
-API path: `/v1/calendars/coupons/create`
+API path: `/v1/calendars/coupons/list`
 
 #### CalendarEvent
 
@@ -372,9 +387,9 @@ API path: `/v1/calendars/coupons/create`
 | `submitted_by` | The user who submitted or added this event to the calendar. |
 | `tags` |  |
 
-Operations: Create, List, Load.
+Operations: list, load, create.
 
-API path: `/v1/calendars/events/add`
+API path: `/v1/calendars/events/list`
 
 #### CalendarEventApproval
 
@@ -382,7 +397,7 @@ API path: `/v1/calendars/events/add`
 | --- | --- |
 | `calendar_event_id` | Calendar event ID (starts with `calev-`). |
 
-Operations: Create.
+Operations: create.
 
 API path: `/v1/calendars/events/approve`
 
@@ -394,7 +409,7 @@ API path: `/v1/calendars/events/approve`
 | `message` | Optional message to email the submitter explaining the rejection. |
 | `notify_submitter` | Email the submitter that their event wasn’t included. |
 
-Operations: Create.
+Operations: create.
 
 API path: `/v1/calendars/events/reject`
 
@@ -417,9 +432,9 @@ API path: `/v1/calendars/events/reject`
 | `tags` | Tag IDs or tag names to apply to the contacts. |
 | `user_id` |  |
 
-Operations: Create, List, Remove.
+Operations: list, create, remove.
 
-API path: `/v1/calendars/contacts/import`
+API path: `/v1/calendars/contacts/list`
 
 #### ContactBlock
 
@@ -428,7 +443,7 @@ API path: `/v1/calendars/contacts/import`
 | `contact_id` | Contact ID (the `id` from contacts/list, usually starts with usr-). |
 | `email` | Email of the contact. |
 
-Operations: Create.
+Operations: create.
 
 API path: `/v1/calendars/contacts/block`
 
@@ -439,7 +454,7 @@ API path: `/v1/calendars/contacts/block`
 | `contact_id` | Contact ID (the `id` from contacts/list, usually starts with usr-). |
 | `email` | Email of the contact. |
 
-Operations: Create.
+Operations: create.
 
 API path: `/v1/calendars/contacts/restore`
 
@@ -452,9 +467,9 @@ API path: `/v1/calendars/contacts/restore`
 | `name` |  |
 | `tag_id` | Tag ID, this usually starts with tag- |
 
-Operations: Create, List, Remove, Update.
+Operations: list, create, update, remove.
 
-API path: `/v1/calendars/contact-tags/create`
+API path: `/v1/calendars/contact-tags/list`
 
 #### ContactTagAssignment
 
@@ -466,7 +481,7 @@ API path: `/v1/calendars/contact-tags/create`
 | `tag` | Tag ID (e.g., 'tag-123') or tag name |
 | `user_ids` | Array of user IDs to apply the tag to |
 
-Operations: Create, Remove.
+Operations: create, remove.
 
 API path: `/v1/calendars/contact-tags/apply`
 
@@ -480,16 +495,14 @@ API path: `/v1/calendars/contact-tags/apply`
 | `image_url` | Pass this as `cover_url` when creating or updating an event. |
 | `tags` |  |
 
-Operations: List.
+Operations: list.
 
 API path: `/v1/images/search`
 
 #### EntityLookup
 
-| Field | Description |
-| --- | --- |
 
-Operations: Load.
+Operations: load.
 
 API path: `/v1/entities/lookup`
 
@@ -500,7 +513,7 @@ API path: `/v1/entities/lookup`
 | `can_register_for_multiple_tickets` | Whether a guest can register for multiple tickets in one registration (Group Registration). |
 | `confirmation_email_md` | Your message in the confirmation email, sent when a registration is confirmed, including when you approve a guest. |
 | `cover_url` | Specify an image that has been uploaded to the Luma CDN. |
-| `create_meeting` | Create a new Zoom meeting or Google Meet with the Zoom or Google account the user has connected to Luma, and use its join link as the event's `meeting_url`. |
+| `create_meeting` | Create a new Zoom meeting or Google Meet with a connected Zoom or Google account and use its join link as the event's `meeting_url`. |
 | `declined_email_md` | Your message in the email sent when you decline a guest's registration. |
 | `description_md` | Format your text with Markdown. |
 | `end_at` | ISO 8601 Datetime. |
@@ -511,6 +524,7 @@ API path: `/v1/entities/lookup`
 | `id` |  |
 | `location_visibility` | Set to `guests-only` to hide the precise location from people who haven't been approved — they'll see only the city and approximate area. |
 | `max_capacity` | Once an event hits the max capacity, the event will be marked as sold out and registration will automatically be closed. |
+| `meeting_owner_email` | Whose connected Zoom or Google account creates the meeting for `create_meeting`. |
 | `meeting_url` | Join link for online events (Zoom, Google Meet, etc.). |
 | `name` |  |
 | `name_requirement` | How to collect guest names: `full-name` uses a single field; `first-last` uses separate first and last name fields. |
@@ -532,9 +546,9 @@ API path: `/v1/entities/lookup`
 | `visibility` |  |
 | `waitlist_status` | `enabled` if the event has a waitlist. |
 
-Operations: Create, Load, Remove, Update.
+Operations: load, create, update, remove.
 
-API path: `/v1/events/create`
+API path: `/v1/events/get`
 
 #### EventBlast
 
@@ -555,9 +569,9 @@ API path: `/v1/events/create`
 | `status` | `scheduled` until the send finishes, then `sent`. |
 | `subject` | Email subject line. |
 
-Operations: Create, List, Load, Remove, Update.
+Operations: list, load, create, update, remove.
 
-API path: `/v1/events/blasts/create`
+API path: `/v1/events/blasts/list`
 
 #### EventCancelRequest
 
@@ -568,7 +582,7 @@ API path: `/v1/events/blasts/create`
 | `guest_count` | The number of approved guests for this event. |
 | `is_paid` | Whether the event has paid guests. |
 
-Operations: Create.
+Operations: create.
 
 API path: `/v1/events/cancel/request`
 
@@ -584,13 +598,13 @@ API path: `/v1/events/cancel/request`
 | `event_ticket_type_id` | The ticket type this coupon is restricted to, if any. |
 | `id` |  |
 | `percent_off` |  |
-| `remaining_count` | Number of times the coupon can be used. |
+| `remaining_count` | Number of times the coupon can be used, up to 100000. |
 | `valid_end_at` |  |
 | `valid_start_at` |  |
 
-Operations: Create, List, Update.
+Operations: list, create, update.
 
-API path: `/v1/events/coupons/create`
+API path: `/v1/events/coupons/list`
 
 #### EventTag
 
@@ -601,9 +615,9 @@ API path: `/v1/events/coupons/create`
 | `name` |  |
 | `tag_id` | Tag ID, this usually starts with tag- |
 
-Operations: Create, List, Remove, Update.
+Operations: list, create, update, remove.
 
-API path: `/v1/calendars/event-tags/create`
+API path: `/v1/calendars/event-tags/list`
 
 #### EventTagAssignment
 
@@ -614,7 +628,7 @@ API path: `/v1/calendars/event-tags/create`
 | `skipped_count` | Number of events skipped because they are not on this calendar |
 | `tag` | Tag ID (e.g., 'tag-123') or tag name |
 
-Operations: Create, Remove.
+Operations: create, remove.
 
 API path: `/v1/calendars/event-tags/apply`
 
@@ -633,6 +647,7 @@ API path: `/v1/calendars/event-tags/apply`
 | `guests` |  |
 | `id` |  |
 | `invited_at` | When the guest was invited to the event. |
+| `is_ticket_key_invalidated` | True when `id` is a ticket key whose ticket has been removed, transferred or refunded. |
 | `joined_at` | When the guest first clicked the virtual join link (luma.com/join/...). |
 | `message` | Optional. |
 | `phone_number` |  |
@@ -650,11 +665,11 @@ API path: `/v1/calendars/event-tags/apply`
 | `user_id` |  |
 | `user_last_name` |  |
 | `user_name` |  |
-| `utm_source` | The UTM source parameter captured when the guest registered (from the `?utm_source=` query parameter). |
+| `utm_source` | Use `attribution_params.utm_source` instead. |
 
-Operations: Create, List, Load, Update.
+Operations: list, load, create, update.
 
-API path: `/v1/events/guests/add`
+API path: `/v1/events/guests/list`
 
 #### GuestInvite
 
@@ -665,7 +680,7 @@ API path: `/v1/events/guests/add`
 | `message` | Personalize the message that will be included in the invite. |
 | `skipped` | Guests that won't be added because they unsubscribed from your calendar, were removed or blocked by a calendar admin, or there is a block between you and them. |
 
-Operations: Create.
+Operations: create.
 
 API path: `/v1/events/guests/send-invites`
 
@@ -681,7 +696,7 @@ API path: `/v1/events/guests/send-invites`
 | `ticket_ids_to_remove` | Existing ticket IDs to invalidate. |
 | `tickets_to_add` | Complimentary tickets to grant. |
 
-Operations: Update.
+Operations: update.
 
 API path: `/v1/events/guests/update-tickets`
 
@@ -695,7 +710,7 @@ API path: `/v1/events/guests/update-tickets`
 | `is_visible` | Whether the host is shown on the event page. |
 | `name` | Name of the host you are adding. |
 
-Operations: Create, Remove, Update.
+Operations: create, update, remove.
 
 API path: `/v1/events/hosts/add`
 
@@ -707,7 +722,7 @@ API path: `/v1/events/hosts/add`
 | `file_url` |  |
 | `upload_url` | You'll upload your image here using a PUT request. |
 
-Operations: Create.
+Operations: create.
 
 API path: `/v1/images/create-upload-url`
 
@@ -723,7 +738,7 @@ API path: `/v1/images/create-upload-url`
 | `status` |  |
 | `user_id` | User ID (e.g., 'usr-xxx') or email address |
 
-Operations: Create, Update.
+Operations: create, update.
 
 API path: `/v1/memberships/members/add`
 
@@ -739,7 +754,7 @@ API path: `/v1/memberships/members/add`
 | `registration_questions` | Questions members answer when joining this tier. |
 | `tint_color` | A hex color like '#bb2dc7'. |
 
-Operations: List.
+Operations: list.
 
 API path: `/v1/memberships/tiers/list`
 
@@ -755,7 +770,7 @@ API path: `/v1/memberships/tiers/list`
 | `last_name` |  |
 | `name` |  |
 
-Operations: List.
+Operations: list.
 
 API path: `/v1/organizations/admins/list`
 
@@ -783,9 +798,9 @@ API path: `/v1/organizations/admins/list`
 | `website` | Website URL. |
 | `youtube_handle` | YouTube handle or channel URL (e.g. |
 
-Operations: Create, List.
+Operations: list, create.
 
-API path: `/v2/organizations/calendars/create`
+API path: `/v1/organizations/calendars/list`
 
 #### OrganizationEvent
 
@@ -798,6 +813,7 @@ API path: `/v2/organizations/calendars/create`
 | `coordinate` | Latitude and longitude of the event location. |
 | `cover_url` |  |
 | `created_at` | ISO 8601 Datetime. |
+| `created_by_api_key_id` | The API key that created the event. |
 | `display_price` | The starting ticket price shown on the event card. |
 | `duration_interval` | ISO 8601 Duration. |
 | `end_at` | ISO 8601 Datetime. |
@@ -821,12 +837,12 @@ API path: `/v2/organizations/calendars/create`
 | `timezone` | IANA Timezone, e.g. |
 | `url` |  |
 | `user_api_id` | Use `user_id` instead. |
-| `user_id` |  |
+| `user_id` | The user who created the event. |
 | `visibility` |  |
 | `waitlist_status` | `enabled` if the event has a waitlist. |
 | `zoom_meeting_url` | Use `meeting_url` instead. |
 
-Operations: List.
+Operations: list.
 
 API path: `/v1/organizations/events/list`
 
@@ -837,7 +853,7 @@ API path: `/v1/organizations/events/list`
 | `calendar_id` | Destination calendar ID, this usually starts with cal-. |
 | `event_id` | Event ID, this usually starts with evt- |
 
-Operations: Create.
+Operations: create.
 
 API path: `/v1/organizations/events/transfer-calendar`
 
@@ -850,7 +866,7 @@ API path: `/v1/organizations/events/transfer-calendar`
 | `name` |  |
 | `place_id` | Google Maps Place ID. |
 
-Operations: List.
+Operations: list.
 
 API path: `/v1/places/search`
 
@@ -867,16 +883,18 @@ API path: `/v1/places/search`
 | `is_flexible` | Pay-what-you-want pricing: guests choose an amount of at least `min_cents`. |
 | `is_hidden` |  |
 | `max_capacity` |  |
+| `max_per_guest` | Luma Pro calendars only. |
 | `min_cents` | Minimum amount for pay-what-you-want pricing, in the currency's minor unit. |
 | `name` |  |
 | `require_approval` |  |
+| `tint_color` | Color for this ticket type, as a 3 or 6-digit hex code like `#bb2dc7`. |
 | `type` |  |
 | `valid_end_at` |  |
 | `valid_start_at` |  |
 
-Operations: Create, List, Load, Remove, Update.
+Operations: list, load, create, update, remove.
 
-API path: `/v1/events/ticket-types/create`
+API path: `/v1/events/ticket-types/list`
 
 #### User
 
@@ -889,7 +907,7 @@ API path: `/v1/events/ticket-types/create`
 | `last_name` |  |
 | `name` |  |
 
-Operations: Load.
+Operations: load.
 
 API path: `/v1/users/get-self`
 
@@ -904,13 +922,44 @@ API path: `/v1/users/get-self`
 | `status` |  |
 | `url` |  |
 
-Operations: Create, List, Load, Remove, Update.
+Operations: list, load, create, update, remove.
 
-API path: `/v2/webhooks/create`
+API path: `/v1/webhooks/list`
 
 
 
 ## Entities
+
+
+### ApiKey
+
+Create an instance: `$api_key = $client->ApiKey();`
+
+#### Operations
+
+| Method | Description |
+| --- | --- |
+| `load(match)` | Load a single entity by match criteria. |
+
+#### Fields
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `acting_user` | `mixed` | The user this key’s requests act as: the calendar owner, for a personal calendar’s key. |
+| `calendar` | `mixed` | The calendar this request acts on: the key’s calendar, or for an organization key the calendar in the `x-luma-calendar-id` header. |
+| `created_at` | `string` | ISO 8601 Datetime. |
+| `id` | `string` | API key ID, this usually starts with apik- |
+| `last_used_at` | `mixed` | When the key was last used, updated at most every 15 minutes. |
+| `masked_key` | `string` | The key with all but its prefix (like `luma_sk_`) and last characters hidden. |
+| `name` | `mixed` |  |
+| `scope` | `mixed` | What the key can access: a single calendar, or every calendar in an organization. |
+
+#### Example: Load
+
+```php
+// load() returns the ENTITY — call data_get() for the ApiKey record (throws on error).
+$api_key = $client->ApiKey()->load(["id" => "api_key_id"]);
+```
 
 
 ### Calendar
@@ -933,6 +982,7 @@ Create an instance: `$calendar = $client->Calendar();`
 | `coordinate` | `mixed` | Latitude and longitude of the calendar's primary location (e.g. |
 | `cover_image_url` | `mixed` |  |
 | `description` | `mixed` | Short description of the calendar. |
+| `event_defaults` | `array` | Settings new events on this calendar start with. |
 | `id` | `string` |  |
 | `instagram_handle` | `mixed` | Instagram handle or profile URL (e.g. |
 | `is_personal` | `bool` |  |
@@ -965,8 +1015,8 @@ Create an instance: `$calendar_admin = $client->CalendarAdmin();`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
+| `create(data)` | Create a new entity with the given data. |
 
 #### Fields
 
@@ -992,14 +1042,7 @@ $calendar_admins = $client->CalendarAdmin()->list();
 
 ```php
 $calendar_admin = $client->CalendarAdmin()->create([
-    "avatar_url" => null, // string
-    "email" => null, // string
     "emails" => null, // array
-    "entries" => null, // array
-    "first_name" => null, // mixed
-    "id" => null, // string
-    "last_name" => null, // mixed
-    "name" => null, // mixed
 ]);
 ```
 
@@ -1012,8 +1055,8 @@ Create an instance: `$calendar_coupon = $client->CalendarCoupon();`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
+| `create(data)` | Create a new entity with the given data. |
 | `update(data)` | Update an existing entity. |
 
 #### Fields
@@ -1027,7 +1070,7 @@ Create an instance: `$calendar_coupon = $client->CalendarCoupon();`
 | `event_ticket_type_id` | `mixed` | The ticket type this coupon is restricted to, if any. |
 | `id` | `string` |  |
 | `percent_off` | `mixed` |  |
-| `remaining_count` | `int` | Number of times the coupon can be used. |
+| `remaining_count` | `int` | Number of times the coupon can be used, up to 100000. |
 | `valid_end_at` | `mixed` |  |
 | `valid_start_at` | `mixed` |  |
 
@@ -1042,15 +1085,8 @@ $calendar_coupons = $client->CalendarCoupon()->list();
 
 ```php
 $calendar_coupon = $client->CalendarCoupon()->create([
-    "cents_off" => null, // mixed
     "code" => null, // string
-    "currency" => null, // mixed
     "discount" => null, // mixed
-    "id" => null, // string
-    "percent_off" => null, // mixed
-    "remaining_count" => null, // int
-    "valid_end_at" => null, // mixed
-    "valid_start_at" => null, // mixed
 ]);
 ```
 
@@ -1063,9 +1099,9 @@ Create an instance: `$calendar_event = $client->CalendarEvent();`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
 | `load(match)` | Load a single entity by match criteria. |
+| `create(data)` | Create a new entity with the given data. |
 
 #### Fields
 
@@ -1094,10 +1130,6 @@ $calendar_events = $client->CalendarEvent()->list();
 
 ```php
 $calendar_event = $client->CalendarEvent()->create([
-    "id" => null, // string
-    "status" => null, // string
-    "submitted_by" => null, // mixed
-    "tags" => null, // array
 ]);
 ```
 
@@ -1162,8 +1194,8 @@ Create an instance: `$contact = $client->Contact();`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
+| `create(data)` | Create a new entity with the given data. |
 | `remove(match)` | Remove the matching entity. |
 
 #### Fields
@@ -1196,19 +1228,7 @@ $contacts = $client->Contact()->list();
 
 ```php
 $contact = $client->Contact()->create([
-    "avatar_url" => null, // string
     "contacts" => null, // array
-    "created_at" => null, // string
-    "email" => null, // string
-    "event_approved_count" => null, // float
-    "event_checked_in_count" => null, // float
-    "first_name" => null, // mixed
-    "id" => null, // string
-    "last_name" => null, // mixed
-    "membership" => null, // mixed
-    "name" => null, // mixed
-    "revenue_usd_cents" => null, // float
-    "user_id" => null, // string
 ]);
 ```
 
@@ -1271,10 +1291,10 @@ Create an instance: `$contact_tag = $client->ContactTag();`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
-| `remove(match)` | Remove the matching entity. |
+| `create(data)` | Create a new entity with the given data. |
 | `update(data)` | Update an existing entity. |
+| `remove(match)` | Remove the matching entity. |
 
 #### Fields
 
@@ -1296,9 +1316,7 @@ $contact_tags = $client->ContactTag()->list();
 
 ```php
 $contact_tag = $client->ContactTag()->create([
-    "id" => null, // string
     "name" => null, // string
-    "tag_id" => null, // string
 ]);
 ```
 
@@ -1328,8 +1346,6 @@ Create an instance: `$contact_tag_assignment = $client->ContactTagAssignment();`
 
 ```php
 $contact_tag_assignment = $client->ContactTagAssignment()->create([
-    "applied_count" => null, // float
-    "skipped_count" => null, // float
     "tag" => null, // string
 ]);
 ```
@@ -1389,10 +1405,10 @@ Create an instance: `$event = $client->Event();`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `load(match)` | Load a single entity by match criteria. |
-| `remove(match)` | Remove the matching entity. |
+| `create(data)` | Create a new entity with the given data. |
 | `update(data)` | Update an existing entity. |
+| `remove(match)` | Remove the matching entity. |
 
 #### Fields
 
@@ -1401,7 +1417,7 @@ Create an instance: `$event = $client->Event();`
 | `can_register_for_multiple_tickets` | `bool` | Whether a guest can register for multiple tickets in one registration (Group Registration). |
 | `confirmation_email_md` | `string` | Your message in the confirmation email, sent when a registration is confirmed, including when you approve a guest. |
 | `cover_url` | `string` | Specify an image that has been uploaded to the Luma CDN. |
-| `create_meeting` | `string` | Create a new Zoom meeting or Google Meet with the Zoom or Google account the user has connected to Luma, and use its join link as the event's `meeting_url`. |
+| `create_meeting` | `string` | Create a new Zoom meeting or Google Meet with a connected Zoom or Google account and use its join link as the event's `meeting_url`. |
 | `declined_email_md` | `string` | Your message in the email sent when you decline a guest's registration. |
 | `description_md` | `string` | Format your text with Markdown. |
 | `end_at` | `string` | ISO 8601 Datetime. |
@@ -1412,6 +1428,7 @@ Create an instance: `$event = $client->Event();`
 | `id` | `string` |  |
 | `location_visibility` | `string` | Set to `guests-only` to hide the precise location from people who haven't been approved — they'll see only the city and approximate area. |
 | `max_capacity` | `mixed` | Once an event hits the max capacity, the event will be marked as sold out and registration will automatically be closed. |
+| `meeting_owner_email` | `string` | Whose connected Zoom or Google account creates the meeting for `create_meeting`. |
 | `meeting_url` | `string` | Join link for online events (Zoom, Google Meet, etc.). |
 | `name` | `string` |  |
 | `name_requirement` | `string` | How to collect guest names: `full-name` uses a single field; `first-last` uses separate first and last name fields. |
@@ -1444,9 +1461,6 @@ $event = $client->Event()->load(["event_id" => "event_id"]);
 
 ```php
 $event = $client->Event()->create([
-    "event_id" => null, // string
-    "feedback_email" => null, // array
-    "id" => null, // string
     "name" => null, // string
     "start_at" => null, // string
     "timezone" => null, // string
@@ -1462,11 +1476,11 @@ Create an instance: `$event_blast = $client->EventBlast();`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
 | `load(match)` | Load a single entity by match criteria. |
-| `remove(match)` | Remove the matching entity. |
+| `create(data)` | Create a new entity with the given data. |
 | `update(data)` | Update an existing entity. |
+| `remove(match)` | Remove the matching entity. |
 
 #### Fields
 
@@ -1505,20 +1519,8 @@ $event_blasts = $client->EventBlast()->list(["event_id" => "example"]);
 
 ```php
 $event_blast = $client->EventBlast()->create([
-    "blast_id" => null, // string
-    "can_edit" => null, // bool
-    "can_reschedule" => null, // bool
     "content_md" => null, // string
-    "email_open_count" => null, // float
     "event_id" => null, // string
-    "id" => null, // string
-    "recipient_count" => null, // float
-    "recipient_groups" => null, // array
-    "scheduled_for" => null, // string
-    "sender" => null, // array
-    "sent_at" => null, // mixed
-    "status" => null, // string
-    "subject" => null, // mixed
 ]);
 ```
 
@@ -1546,10 +1548,7 @@ Create an instance: `$event_cancel_request = $client->EventCancelRequest();`
 
 ```php
 $event_cancel_request = $client->EventCancelRequest()->create([
-    "cancellation_token" => null, // string
     "event_id" => null, // string
-    "guest_count" => null, // float
-    "is_paid" => null, // bool
 ]);
 ```
 
@@ -1562,8 +1561,8 @@ Create an instance: `$event_coupon = $client->EventCoupon();`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
+| `create(data)` | Create a new entity with the given data. |
 | `update(data)` | Update an existing entity. |
 
 #### Fields
@@ -1578,7 +1577,7 @@ Create an instance: `$event_coupon = $client->EventCoupon();`
 | `event_ticket_type_id` | `mixed` | The ticket type this coupon is restricted to, if any. |
 | `id` | `string` |  |
 | `percent_off` | `mixed` |  |
-| `remaining_count` | `int` | Number of times the coupon can be used. |
+| `remaining_count` | `int` | Number of times the coupon can be used, up to 100000. |
 | `valid_end_at` | `mixed` |  |
 | `valid_start_at` | `mixed` |  |
 
@@ -1593,16 +1592,9 @@ $event_coupons = $client->EventCoupon()->list(["event_id" => "example"]);
 
 ```php
 $event_coupon = $client->EventCoupon()->create([
-    "cents_off" => null, // mixed
     "code" => null, // string
-    "currency" => null, // mixed
     "discount" => null, // mixed
     "event_id" => null, // string
-    "id" => null, // string
-    "percent_off" => null, // mixed
-    "remaining_count" => null, // int
-    "valid_end_at" => null, // mixed
-    "valid_start_at" => null, // mixed
 ]);
 ```
 
@@ -1615,10 +1607,10 @@ Create an instance: `$event_tag = $client->EventTag();`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
-| `remove(match)` | Remove the matching entity. |
+| `create(data)` | Create a new entity with the given data. |
 | `update(data)` | Update an existing entity. |
+| `remove(match)` | Remove the matching entity. |
 
 #### Fields
 
@@ -1640,9 +1632,7 @@ $event_tags = $client->EventTag()->list();
 
 ```php
 $event_tag = $client->EventTag()->create([
-    "id" => null, // string
     "name" => null, // string
-    "tag_id" => null, // string
 ]);
 ```
 
@@ -1671,9 +1661,7 @@ Create an instance: `$event_tag_assignment = $client->EventTagAssignment();`
 
 ```php
 $event_tag_assignment = $client->EventTagAssignment()->create([
-    "applied_count" => null, // float
     "event_ids" => null, // array
-    "skipped_count" => null, // float
     "tag" => null, // string
 ]);
 ```
@@ -1687,9 +1675,9 @@ Create an instance: `$guest = $client->Guest();`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
 | `load(match)` | Load a single entity by match criteria. |
+| `create(data)` | Create a new entity with the given data. |
 | `update(data)` | Update an existing entity. |
 
 #### Fields
@@ -1707,6 +1695,7 @@ Create an instance: `$guest = $client->Guest();`
 | `guests` | `array` |  |
 | `id` | `string` |  |
 | `invited_at` | `mixed` | When the guest was invited to the event. |
+| `is_ticket_key_invalidated` | `bool` | True when `id` is a ticket key whose ticket has been removed, transferred or refunded. |
 | `joined_at` | `mixed` | When the guest first clicked the virtual join link (luma.com/join/...). |
 | `message` | `mixed` | Optional. |
 | `phone_number` | `mixed` |  |
@@ -1724,7 +1713,7 @@ Create an instance: `$guest = $client->Guest();`
 | `user_id` | `string` |  |
 | `user_last_name` | `mixed` |  |
 | `user_name` | `mixed` |  |
-| `utm_source` | `mixed` | The UTM source parameter captured when the guest registered (from the `?utm_source=` query parameter). |
+| `utm_source` | `mixed` | Use `attribution_params.utm_source` instead. |
 
 #### Example: Load
 
@@ -1744,30 +1733,8 @@ $guests = $client->Guest()->list(["event_id" => "example"]);
 
 ```php
 $guest = $client->Guest()->create([
-    "approval_status" => null, // string
-    "attribution_params" => null, // mixed
-    "check_in_qr_code" => null, // string
-    "eth_address" => null, // mixed
     "event_id" => null, // string
-    "event_ticket_orders" => null, // array
-    "event_tickets" => null, // array
-    "guest_id" => null, // string
     "guests" => null, // array
-    "id" => null, // string
-    "invited_at" => null, // mixed
-    "joined_at" => null, // mixed
-    "phone_number" => null, // mixed
-    "registered_at" => null, // mixed
-    "registration_answers" => null, // mixed
-    "skipped" => null, // array
-    "solana_address" => null, // mixed
-    "status" => null, // string
-    "user_email" => null, // string
-    "user_first_name" => null, // mixed
-    "user_id" => null, // string
-    "user_last_name" => null, // mixed
-    "user_name" => null, // mixed
-    "utm_source" => null, // mixed
 ]);
 ```
 
@@ -1797,7 +1764,6 @@ Create an instance: `$guest_invite = $client->GuestInvite();`
 $guest_invite = $client->GuestInvite()->create([
     "event_id" => null, // string
     "guests" => null, // array
-    "skipped" => null, // array
 ]);
 ```
 
@@ -1834,8 +1800,8 @@ Create an instance: `$host = $client->Host();`
 | Method | Description |
 | --- | --- |
 | `create(data)` | Create a new entity with the given data. |
-| `remove(match)` | Remove the matching entity. |
 | `update(data)` | Update an existing entity. |
+| `remove(match)` | Remove the matching entity. |
 
 #### Fields
 
@@ -1879,8 +1845,6 @@ Create an instance: `$image_upload = $client->ImageUpload();`
 
 ```php
 $image_upload = $client->ImageUpload()->create([
-    "file_url" => null, // string
-    "upload_url" => null, // string
 ]);
 ```
 
@@ -1913,10 +1877,7 @@ Create an instance: `$member = $client->Member();`
 ```php
 $member = $client->Member()->create([
     "email" => null, // string
-    "membership_id" => null, // string
     "membership_tier_id" => null, // string
-    "status" => null, // string
-    "user_id" => null, // string
 ]);
 ```
 
@@ -1989,8 +1950,8 @@ Create an instance: `$organization_calendar = $client->OrganizationCalendar();`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
+| `create(data)` | Create a new entity with the given data. |
 
 #### Fields
 
@@ -2027,25 +1988,7 @@ $organization_calendars = $client->OrganizationCalendar()->list();
 
 ```php
 $organization_calendar = $client->OrganizationCalendar()->create([
-    "avatar_url" => null, // mixed
-    "coordinate" => null, // mixed
-    "cover_image_url" => null, // mixed
-    "description" => null, // mixed
-    "id" => null, // string
-    "instagram_handle" => null, // mixed
-    "is_personal" => null, // bool
-    "launch_status" => null, // string
-    "linkedin_handle" => null, // mixed
-    "location" => null, // mixed
     "name" => null, // string
-    "slug" => null, // mixed
-    "social_image_url" => null, // mixed
-    "tiktok_handle" => null, // mixed
-    "tint_color" => null, // mixed
-    "twitter_handle" => null, // mixed
-    "url" => null, // string
-    "website" => null, // mixed
-    "youtube_handle" => null, // mixed
 ]);
 ```
 
@@ -2071,6 +2014,7 @@ Create an instance: `$organization_event = $client->OrganizationEvent();`
 | `coordinate` | `mixed` | Latitude and longitude of the event location. |
 | `cover_url` | `string` |  |
 | `created_at` | `string` | ISO 8601 Datetime. |
+| `created_by_api_key_id` | `mixed` | The API key that created the event. |
 | `display_price` | `mixed` | The starting ticket price shown on the event card. |
 | `duration_interval` | `string` | ISO 8601 Duration. |
 | `end_at` | `string` | ISO 8601 Datetime. |
@@ -2093,8 +2037,8 @@ Create an instance: `$organization_event = $client->OrganizationEvent();`
 | `start_at` | `string` | ISO 8601 Datetime. |
 | `timezone` | `string` | IANA Timezone, e.g. |
 | `url` | `string` |  |
-| `user_api_id` | `string` | Use `user_id` instead. |
-| `user_id` | `string` |  |
+| `user_api_id` | `mixed` | Use `user_id` instead. |
+| `user_id` | `mixed` | The user who created the event. |
 | `visibility` | `string` |  |
 | `waitlist_status` | `string` | `enabled` if the event has a waitlist. |
 | `zoom_meeting_url` | `mixed` | Use `meeting_url` instead. |
@@ -2169,11 +2113,11 @@ Create an instance: `$ticket_type = $client->TicketType();`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
 | `load(match)` | Load a single entity by match criteria. |
-| `remove(match)` | Remove the matching entity. |
+| `create(data)` | Create a new entity with the given data. |
 | `update(data)` | Update an existing entity. |
+| `remove(match)` | Remove the matching entity. |
 
 #### Fields
 
@@ -2188,9 +2132,11 @@ Create an instance: `$ticket_type = $client->TicketType();`
 | `is_flexible` | `bool` | Pay-what-you-want pricing: guests choose an amount of at least `min_cents`. |
 | `is_hidden` | `bool` |  |
 | `max_capacity` | `mixed` |  |
+| `max_per_guest` | `mixed` | Luma Pro calendars only. |
 | `min_cents` | `mixed` | Minimum amount for pay-what-you-want pricing, in the currency's minor unit. |
 | `name` | `string` |  |
 | `require_approval` | `bool` |  |
+| `tint_color` | `mixed` | Color for this ticket type, as a 3 or 6-digit hex code like `#bb2dc7`. |
 | `type` | `string` |  |
 | `valid_end_at` | `mixed` |  |
 | `valid_start_at` | `mixed` |  |
@@ -2214,8 +2160,6 @@ $ticket_types = $client->TicketType()->list(["event_id" => "example"]);
 ```php
 $ticket_type = $client->TicketType()->create([
     "event_id" => null, // string
-    "event_ticket_type_id" => null, // string
-    "id" => null, // string
     "name" => null, // string
     "type" => null, // string
 ]);
@@ -2259,11 +2203,11 @@ Create an instance: `$webhook = $client->Webhook();`
 
 | Method | Description |
 | --- | --- |
-| `create(data)` | Create a new entity with the given data. |
 | `list(match)` | List entities matching the criteria. |
 | `load(match)` | Load a single entity by match criteria. |
-| `remove(match)` | Remove the matching entity. |
+| `create(data)` | Create a new entity with the given data. |
 | `update(data)` | Update an existing entity. |
+| `remove(match)` | Remove the matching entity. |
 
 #### Fields
 
@@ -2294,23 +2238,18 @@ $webhooks = $client->Webhook()->list();
 
 ```php
 $webhook = $client->Webhook()->create([
-    "created_at" => null, // string
     "event_types" => null, // array
-    "id" => null, // string
-    "secret" => null, // string
-    "status" => null, // string
     "url" => null, // string
 ]);
 ```
 
 ## Features
 
-This SDK ships 8 optional features. Each is **inactive until you
-switch it on**, so an SDK you have not configured behaves exactly as if none of
-them existed — no retries, no cache, no logging, no measurable overhead.
+This SDK ships 9 optional features.
+Each is **inactive until you switch it on**, so an SDK you have not
+configured behaves exactly as if none of them existed, with no measurable overhead.
 
-Activate a feature by name in the client options, alongside the options shown
-above:
+Activate a feature by name in the `feature` client option:
 
 | Feature | What it does |
 |---|---|
@@ -2320,10 +2259,11 @@ above:
 | [`paging`](#paging) | Paging |
 | [`ratelimit`](#ratelimit) | Rate limiting |
 | [`retry`](#retry) | Retry |
+| [`secrets`](#secrets) | Secrets |
 | [`test`](#test) | Test transport |
 | [`timeout`](#timeout) | Timeout |
 
-> **Order matters for `ratelimit`, `retry`, `timeout`.** These wrap the
+> **Order matters for `ratelimit`, `retry`, `secrets`, `timeout`.** These wrap the
 > transport, so each one wraps whatever is already installed: the order you
 > activate them in IS the nesting order. Activating them as an ordered list
 > rather than a map is what fixes that order.
@@ -2414,6 +2354,24 @@ Set `feature.retry.active` to enable it, then override any of the options above.
 transport features decides what it sees. A feature activated later wraps one
 activated earlier.
 
+### secrets
+
+Secrets.
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `cache` | `true` |
+| `exchange` | `{active: false, method: 'POST', path: 'auth/token', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, statuses: [401]}` |
+| `name` | `'apikey'` |
+| `providers` | `[]` |
+
+Set `feature.secrets.active` to enable it, then override any of the options above.
+
+`secrets` wraps the transport, so its position among the other
+transport features decides what it sees. A feature activated later wraps one
+activated earlier.
+
 ### test
 
 Test transport.
@@ -2464,7 +2422,8 @@ guarantee.
 
 These values round-trip unchanged — read them, modify them, send them back. If
 the API adds a `discriminator` to the definition, regenerating will type them.
-Every other field is typed normally.
+A field with two variants is an open value here too; every other field is
+typed normally.
 
 ## Advanced
 
@@ -2481,16 +2440,12 @@ feature hook before executing:
 PrePoint → PreSpec → PreRequest → PreResponse → PreResult → PreDone
 ```
 
-- **PrePoint**: Resolves which API endpoint to call based on the
-  operation name and entity configuration.
-- **PreSpec**: Builds the HTTP spec — URL, method, headers, body —
-  from the resolved point and the caller's parameters.
-- **PreRequest**: Sends the HTTP request. Features can intercept here
-  to replace the transport (as TestFeature does with mocks).
+- **PrePoint**: Resolves which API endpoint to call based on the operation name and entity configuration.
+- **PreSpec**: Builds the HTTP spec — URL, method, headers, body — from the resolved point and the caller's parameters.
+- **PreRequest**: Sends the HTTP request. Features can intercept here to replace the transport.
 - **PreResponse**: Parses the raw HTTP response.
 - **PreResult**: Extracts the business data from the parsed response.
-- **PreDone**: Final stage before returning to the caller. Entity
-  state (match, data) is updated here.
+- **PreDone**: Final stage before returning to the caller. Entity state (match, data) is updated here.
 
 If any stage errors, the pipeline short-circuits and the error surfaces
 to the caller — see [Error handling](#error-handling) for how that looks
@@ -2510,6 +2465,7 @@ The SDK ships with built-in features:
 - **PagingFeature**: Paging
 - **RatelimitFeature**: Rate limiting
 - **RetryFeature**: Retry
+- **SecretsFeature**: Secrets
 - **TestFeature**: Test transport
 - **TimeoutFeature**: Timeout
 
@@ -2520,8 +2476,10 @@ were added, so later features can override earlier ones.
 
 The PHP SDK uses plain PHP associative arrays throughout rather than typed
 objects. This mirrors the dynamic nature of the API and keeps the
-SDK flexible — no code generation is needed when the API schema
-changes.
+SDK flexible: code that works with the arrays needs no regeneration
+when the API schema changes. The typed models in
+`types/LumaTypes.php` follow the schema only when the
+SDK is regenerated.
 
 Use `Helpers::to_map()` to safely validate that a value is an array.
 
@@ -2535,7 +2493,7 @@ php/
 ├── features.php                   -- Feature factory
 ├── core/                          -- Core types and context
 ├── entity/                        -- Entity implementations
-├── feature/                       -- Built-in features (Base, Test, Log)
+├── feature/                       -- Feature implementations
 ├── utility/                       -- Utility functions and struct library
 └── test/                          -- Test suites
 ```
@@ -2563,7 +2521,8 @@ but no stored state.
 ### Direct vs entity access
 
 The entity interface handles URL construction, parameter placement,
-and response parsing automatically. Use it for standard CRUD operations.
+and response parsing automatically. Use it for the operations each
+entity declares.
 
 `direct()` gives full control over the HTTP request. Use it for
 non-standard endpoints, bulk operations, or any path not modelled as

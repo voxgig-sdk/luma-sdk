@@ -1,0 +1,24 @@
+$kind: http-request
+id: b8833550-9483-5861-a369-d8a25ed4e82f
+description: |-
+  The `list` operation of **event_blast**.
+
+  SDK: `client.EventBlast().list({ event_id: "example" })`
+url: "{{base}}/v1/events/blasts/list?event_id={{event_id}}"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  - key: event_id
+    value: "{{event_id}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = (body?.["entries"] || [])[0]
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "blast_id") && !pm.collectionVariables.get("event_blast_id")) pm.collectionVariables.set("event_blast_id", String(at(rec, "blast_id")))
+      }
+    language: text/javascript
+order: 1000

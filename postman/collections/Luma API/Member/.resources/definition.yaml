@@ -1,0 +1,15 @@
+$kind: collection
+id: "83ecdea4-a8e1-5309-9596-5f696eefe3ab"
+description: |-
+  The **member** entity. Its requests address one record by `{{member_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `email` | string | yes |  |
+  | `membership_id` | string | yes |  |
+  | `membership_tier_id` | string | yes |  |
+  | `registration_answers` | array |  |  |
+  | `skip_payment` | boolean |  |  |
+  | `status` | string | yes |  |
+  | `user_id` | string | yes |  |
+order: 26000

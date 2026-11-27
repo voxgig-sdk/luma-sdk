@@ -60,6 +60,8 @@ class TestEntityLookupEntity:
         if len(entity_lookup_ref01_data_raw) > 0:
             entity_lookup_ref01_data = helpers.to_map(entity_lookup_ref01_data_raw[0][1])
 
+        if setup["live"]:
+            runner.live_pace()
         # LOAD
         entity_lookup_ref01_ent = client.EntityLookup(None)
         entity_lookup_ref01_match_dt0 = {}

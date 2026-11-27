@@ -1,0 +1,9 @@
+$kind: collection
+id: "765f1c98-81fe-5f65-8f6a-a10d07e1c3b5"
+description: |-
+  The **calendar_event_approval** entity. Its requests address one record by `{{calendar_event_approval_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `calendar_event_id` | string | yes |  |
+order: 6000

@@ -1,0 +1,20 @@
+$kind: http-request
+id: "405d532d-e1b8-5928-ad57-77d769382913"
+description: |-
+  The `update` operation of **event_tag**.
+
+  SDK: `client.EventTag().update({ color: "example", name: "example", tag_id: "example" })`
+url: "{{base}}/v1/calendars/event-tags/update"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "tag_id": "example",
+      "name": "example",
+      "color": "cranberry"
+    }
+order: 3000

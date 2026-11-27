@@ -44,10 +44,12 @@ describe("UserEntity", function()
         return
       end
     end
-    if setup.live then
-      runner.live_miss(pending, LIVE_STRICT, "Live entity test blocked: " .. "the flow loads a user record it has no list to find")
-    end
     local client = setup.client
+    if setup.live then
+      runner.live_existing(pending, setup, LIVE_STRICT, "user", function()
+        return { { id = setup.idmap["user01"] } }
+      end, "id", setup.idmap["user01"])
+    end
 
     -- Bootstrap entity data from existing test data.
     local user_ref01_data_raw = vs.items(helpers.to_map(
@@ -57,6 +59,9 @@ describe("UserEntity", function()
       user_ref01_data = helpers.to_map(user_ref01_data_raw[1][2])
     end
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- LOAD
     local user_ref01_ent = client:User(nil)
     local user_ref01_match_dt0 = {
@@ -66,7 +71,9 @@ describe("UserEntity", function()
     assert.is_nil(err)
     local user_ref01_data_dt0_load_result = helpers.to_map(type(user_ref01_data_dt0_loaded) == 'table' and user_ref01_data_dt0_loaded.data_get and user_ref01_data_dt0_loaded:data_get() or user_ref01_data_dt0_loaded)
     assert.is_not_nil(user_ref01_data_dt0_load_result)
-    assert.are.equal(user_ref01_data_dt0_load_result["id"], user_ref01_data["id"])
+    if not setup.live then
+      assert.is_true(runner.live_same_id(user_ref01_data_dt0_load_result["id"], user_ref01_data["id"]))
+    end
 
   end)
 end)

@@ -1,0 +1,15 @@
+$kind: collection
+id: "5be3219a-5ac9-527b-b0c5-03cfdfb5180a"
+description: |-
+  The **membership_tier** entity. Its requests address one record by `{{membership_tier_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `access_info` | any | yes |  |
+  | `description` | string | yes |  |
+  | `id` | string | yes |  |
+  | `is_hidden` | boolean | yes |  |
+  | `name` | string | yes |  |
+  | `registration_questions` | array | yes |  |
+  | `tint_color` | string | yes |  |
+order: 27000

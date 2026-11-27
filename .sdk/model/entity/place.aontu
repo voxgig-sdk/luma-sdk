@@ -58,10 +58,12 @@ main: kit: entity: place: {
           g: {
             query: [
               {
+                explode: true
                 k: "query"
                 n: "query"
                 or: "query"
                 r: true
+                style: "form"
                 t: "`$STRING`"
               }
             ]

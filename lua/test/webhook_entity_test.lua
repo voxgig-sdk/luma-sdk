@@ -46,7 +46,7 @@ describe("WebhookEntity", function()
     assert.is_not_nil(ent)
   end)
 
-  -- Feature #4: the entity stream(action, ...) method runs the op pipeline and
+  -- The entity stream(action, ...) method runs the op pipeline and
   -- returns an iterator over result items. With the streaming feature active it
   -- yields the feature's incremental output; otherwise it falls back to the
   -- materialised list so stream always yields.
@@ -154,8 +154,63 @@ describe("WebhookEntity", function()
         return
       end
     end
+    if setup.live and os.getenv("VOXGIG_GETONLY_GUARD") == "TRUE" then
+      print("LIVE STEP {\"id\":\"webhook.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v2/webhooks/create\"}")
+      print("LIVE STEP {\"id\":\"webhook.update.2\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v2/webhooks/update\"}")
+      print("LIVE STEP {\"id\":\"webhook.remove.4\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/webhooks/delete\"}")
+      print("LIVE STEP {\"id\":\"webhook.list.5\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: checks a removal this run does not make\"}")
+    local client = setup.client
+    if setup.live then
+      local _live_id = nil
+      if not setup.synthetic_only then
+        _live_id = setup.idmap["webhook01"]
+      end
+      runner.live_pace()
+      runner.live_existing(pending, setup, LIVE_STRICT, "webhook", function()
+        return client:Webhook(nil):list({}, nil)
+      end, "id", _live_id)
+    end
+
+    -- Bootstrap entity data from existing test data.
+    local webhook_ref01_data_raw = vs.items(helpers.to_map(
+      vs.getpath(setup.data, "existing.webhook")))
+    local webhook_ref01_data = nil
+    if #webhook_ref01_data_raw > 0 then
+      webhook_ref01_data = helpers.to_map(webhook_ref01_data_raw[1][2])
+    end
+
+    if setup.live then
+      runner.live_pace()
+    end
+    -- LIST
+    local webhook_ref01_ent = client:Webhook(nil)
+    local webhook_ref01_match = {}
+
+    local webhook_ref01_list_result, err = webhook_ref01_ent:list(webhook_ref01_match, nil)
+    assert.is_nil(err)
+    assert.is_table(webhook_ref01_list_result)
+
+    if setup.live then
+      runner.live_pace()
+    end
+    -- LOAD
+    local webhook_ref01_match_dt0 = {
+      id = webhook_ref01_data["id"],
+    }
+    local webhook_ref01_data_dt0_loaded, err = webhook_ref01_ent:load(webhook_ref01_match_dt0, nil)
+    assert.is_nil(err)
+    local webhook_ref01_data_dt0_load_result = helpers.to_map(type(webhook_ref01_data_dt0_loaded) == 'table' and webhook_ref01_data_dt0_loaded.data_get and webhook_ref01_data_dt0_loaded:data_get() or webhook_ref01_data_dt0_loaded)
+    assert.is_not_nil(webhook_ref01_data_dt0_load_result)
+    assert.is_true(runner.live_same_id(webhook_ref01_data_dt0_load_result["id"], webhook_ref01_data["id"]))
+
+      return
+    end
+
     local client = setup.client
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- CREATE
     local webhook_ref01_ent = client:Webhook(nil)
     local webhook_ref01_data = helpers.to_map(vs.getprop(
@@ -167,6 +222,9 @@ describe("WebhookEntity", function()
     assert.is_not_nil(webhook_ref01_data)
     assert.is_not_nil(webhook_ref01_data["id"])
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- LIST
     local webhook_ref01_match = {}
 
@@ -179,6 +237,9 @@ describe("WebhookEntity", function()
       { id = webhook_ref01_data["id"] })
     assert.is_false(vs.isempty(found_item))
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- UPDATE
     local webhook_ref01_data_up0_up = {
       id = webhook_ref01_data["id"],
@@ -192,9 +253,12 @@ describe("WebhookEntity", function()
     assert.is_nil(err)
     local webhook_ref01_resdata_up0 = helpers.to_map(type(webhook_ref01_resdata_up0_result) == 'table' and webhook_ref01_resdata_up0_result.data_get and webhook_ref01_resdata_up0_result:data_get() or webhook_ref01_resdata_up0_result)
     assert.is_not_nil(webhook_ref01_resdata_up0)
-    assert.are.equal(webhook_ref01_resdata_up0["id"], webhook_ref01_data_up0_up["id"])
+    assert.is_true(runner.live_same_id(webhook_ref01_resdata_up0["id"], webhook_ref01_data_up0_up["id"]))
     assert.are.equal(webhook_ref01_resdata_up0[webhook_ref01_markdef_up0_name], webhook_ref01_markdef_up0_value)
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- LOAD
     local webhook_ref01_match_dt0 = {
       id = webhook_ref01_data["id"],
@@ -203,8 +267,11 @@ describe("WebhookEntity", function()
     assert.is_nil(err)
     local webhook_ref01_data_dt0_load_result = helpers.to_map(type(webhook_ref01_data_dt0_loaded) == 'table' and webhook_ref01_data_dt0_loaded.data_get and webhook_ref01_data_dt0_loaded:data_get() or webhook_ref01_data_dt0_loaded)
     assert.is_not_nil(webhook_ref01_data_dt0_load_result)
-    assert.are.equal(webhook_ref01_data_dt0_load_result["id"], webhook_ref01_data["id"])
+    assert.is_true(runner.live_same_id(webhook_ref01_data_dt0_load_result["id"], webhook_ref01_data["id"]))
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- REMOVE
     local webhook_ref01_match_rm0 = {
       id = webhook_ref01_data["id"],
@@ -212,6 +279,9 @@ describe("WebhookEntity", function()
     local _, err = webhook_ref01_ent:remove(webhook_ref01_match_rm0, nil)
     assert.is_nil(err)
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- LIST
     local webhook_ref01_match_rt0 = {}
 

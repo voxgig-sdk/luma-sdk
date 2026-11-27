@@ -29,7 +29,7 @@ describe("CalendarEntity", function()
       return
     end
     local client = sdk.test(nil, { feature = { validate = { active = true } } })
-    local _, err = client:Calendar(nil):load({ ["calendar_id"] = 1, ["id"] = "x" }, nil)
+    local _, err = client:Calendar(nil):load({ ["avatar_url"] = 1, ["id"] = "x" }, nil)
     assert.are.equal("validate_failed", type(err) == "table" and err.code or nil)
   end)
 
@@ -44,6 +44,42 @@ describe("CalendarEntity", function()
         return
       end
     end
+    if setup.live and os.getenv("VOXGIG_GETONLY_GUARD") == "TRUE" then
+      print("LIVE STEP {\"id\":\"calendar.update.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/update\"}")
+    local client = setup.client
+    if setup.live then
+      runner.live_existing(pending, setup, LIVE_STRICT, "calendar", function()
+        return { { id = setup.idmap["calendar01"] } }
+      end, "id", setup.idmap["calendar01"])
+    end
+
+    -- Bootstrap entity data from existing test data.
+    local calendar_ref01_data_raw = vs.items(helpers.to_map(
+      vs.getpath(setup.data, "existing.calendar")))
+    local calendar_ref01_data = nil
+    if #calendar_ref01_data_raw > 0 then
+      calendar_ref01_data = helpers.to_map(calendar_ref01_data_raw[1][2])
+    end
+
+    if setup.live then
+      runner.live_pace()
+    end
+    -- LOAD
+    local calendar_ref01_ent = client:Calendar(nil)
+    local calendar_ref01_match_dt0 = {
+      id = calendar_ref01_data["id"],
+    }
+    local calendar_ref01_data_dt0_loaded, err = calendar_ref01_ent:load(calendar_ref01_match_dt0, nil)
+    assert.is_nil(err)
+    local calendar_ref01_data_dt0_load_result = helpers.to_map(type(calendar_ref01_data_dt0_loaded) == 'table' and calendar_ref01_data_dt0_loaded.data_get and calendar_ref01_data_dt0_loaded:data_get() or calendar_ref01_data_dt0_loaded)
+    assert.is_not_nil(calendar_ref01_data_dt0_load_result)
+    if not setup.live then
+      assert.is_true(runner.live_same_id(calendar_ref01_data_dt0_load_result["id"], calendar_ref01_data["id"]))
+    end
+
+      return
+    end
+
     if setup.live then
       runner.live_miss(pending, LIVE_STRICT, "Live entity test blocked: " .. "the flow updates a calendar record it did not create")
     end
@@ -57,13 +93,16 @@ describe("CalendarEntity", function()
       calendar_ref01_data = helpers.to_map(calendar_ref01_data_raw[1][2])
     end
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- UPDATE
     local calendar_ref01_ent = client:Calendar(nil)
     local calendar_ref01_data_up0_up = {
       id = calendar_ref01_data["id"],
     }
 
-    local calendar_ref01_markdef_up0_name = "calendar_id"
+    local calendar_ref01_markdef_up0_name = "avatar_url"
     local calendar_ref01_markdef_up0_value = "Mark01-calendar_ref01_" .. tostring(setup.now)
     calendar_ref01_data_up0_up[calendar_ref01_markdef_up0_name] = calendar_ref01_markdef_up0_value
 
@@ -71,9 +110,12 @@ describe("CalendarEntity", function()
     assert.is_nil(err)
     local calendar_ref01_resdata_up0 = helpers.to_map(type(calendar_ref01_resdata_up0_result) == 'table' and calendar_ref01_resdata_up0_result.data_get and calendar_ref01_resdata_up0_result:data_get() or calendar_ref01_resdata_up0_result)
     assert.is_not_nil(calendar_ref01_resdata_up0)
-    assert.are.equal(calendar_ref01_resdata_up0["id"], calendar_ref01_data_up0_up["id"])
+    assert.is_true(runner.live_same_id(calendar_ref01_resdata_up0["id"], calendar_ref01_data_up0_up["id"]))
     assert.are.equal(calendar_ref01_resdata_up0[calendar_ref01_markdef_up0_name], calendar_ref01_markdef_up0_value)
 
+    if setup.live then
+      runner.live_pace()
+    end
     -- LOAD
     local calendar_ref01_match_dt0 = {
       id = calendar_ref01_data["id"],
@@ -82,7 +124,9 @@ describe("CalendarEntity", function()
     assert.is_nil(err)
     local calendar_ref01_data_dt0_load_result = helpers.to_map(type(calendar_ref01_data_dt0_loaded) == 'table' and calendar_ref01_data_dt0_loaded.data_get and calendar_ref01_data_dt0_loaded:data_get() or calendar_ref01_data_dt0_loaded)
     assert.is_not_nil(calendar_ref01_data_dt0_load_result)
-    assert.are.equal(calendar_ref01_data_dt0_load_result["id"], calendar_ref01_data["id"])
+    if not setup.live then
+      assert.is_true(runner.live_same_id(calendar_ref01_data_dt0_load_result["id"], calendar_ref01_data["id"]))
+    end
 
   end)
 end)

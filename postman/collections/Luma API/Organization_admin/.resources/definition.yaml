@@ -1,0 +1,15 @@
+$kind: collection
+id: bb635686-c8be-56f5-bb90-bb9167c20a14
+description: |-
+  The **organization_admin** entity. Its requests address one record by `{{organization_admin_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `api_id` | string | yes |  |
+  | `avatar_url` | string | yes |  |
+  | `email` | string | yes |  |
+  | `first_name` | string | yes |  |
+  | `id` | string | yes |  |
+  | `last_name` | string | yes |  |
+  | `name` | string | yes |  |
+order: 28000

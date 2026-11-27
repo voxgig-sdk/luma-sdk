@@ -49,8 +49,8 @@ class LumaSDK:
 
         # Add features in the resolved order (make_options puts an explicit
         # list order first, else defaults to test-first). Ordering matters: the
-        # `test` feature installs the base mock transport and the transport
-        # features (retry/cache/netsim/proxy/ratelimit) wrap whatever is
+        # `test` feature installs the base mock transport and the features
+        # whose model declares `transport: 'wrap'` wrap whatever is
         # current, so `test` must be added before them to sit at the base.
         # Extension feature INSTANCES come from the RAW construction
         # options - extend is consumed exactly once, here. make_options
@@ -91,8 +91,6 @@ class LumaSDK:
 
         utility.feature_hook(self._rootctx, "PostConstruct")
 
-        # #BuildFeatures
-
     @property
     def options(self):
         return self._options
@@ -116,6 +114,10 @@ class LumaSDK:
     def get_root_ctx(self):
         return self._rootctx
 
+    def secrets(self):
+        _s = getattr(self, "_secrets", None)
+        return None if _s is None else _s.sekreto()
+
     def prepare(self, fetchargs=None):
         utility = self._utility
 
@@ -130,6 +132,9 @@ class LumaSDK:
             "opname": "prepare",
             "ctrl": ctrl,
         }, self._rootctx)
+
+        if getattr(self, "_secrets", None) is not None:
+            self._secrets.resolve()
 
         options = self.options
 
@@ -185,6 +190,12 @@ class LumaSDK:
         if isinstance(uh, dict):
             for k, v in uh.items():
                 ctx.spec.headers[k] = v
+
+        # A raw request has no point to declare its response type, so it asks
+        # for the JSON it reads: an API that negotiates on Accept otherwise
+        # answers in its own default format. A caller's own accept wins.
+        if not any(str(k).lower() == "accept" for k in ctx.spec.headers):
+            ctx.spec.headers["accept"] = "application/json"
 
         _, err = utility.prepare_auth(ctx)
         if err is not None:
@@ -310,8 +321,8 @@ class LumaSDK:
     # as a top-level `errors` array, so status alone would report a failed
     # query as ok.
     #
-    # NOTE: like direct, this bypasses the feature pipeline — no retry,
-    # ratelimit or paging features apply.
+    # NOTE: like direct, this bypasses the feature pipeline: no feature
+    # hook runs on this path.
     def graphql(self, query, variables=None, ctrl=None):
         if not self._op_allowed("graphql"):
             return self._op_denied("graphql")
@@ -339,6 +350,12 @@ class LumaSDK:
             res["graphql"] = errors
 
         return res
+
+
+    def ApiKey(self, data=None) -> "ApiKeyEntity":
+        """Entity factory: client.ApiKey().list() / client.ApiKey().load({"id": ...})."""
+        from luma_sdk.entity.api_key_entity import ApiKeyEntity
+        return ApiKeyEntity(self, data)
 
 
     def Calendar(self, data=None) -> "CalendarEntity":
@@ -572,6 +589,7 @@ class LumaSDK:
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from luma_sdk.entity.api_key_entity import ApiKeyEntity
     from luma_sdk.entity.calendar_entity import CalendarEntity
     from luma_sdk.entity.calendar_admin_entity import CalendarAdminEntity
     from luma_sdk.entity.calendar_coupon_entity import CalendarCouponEntity

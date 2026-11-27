@@ -9,6 +9,57 @@ const { isControlSkipped } = require('./utility')
 // scheme names, and the definition's own response example.
 const PLAN = [
   {
+    "entity": "api_key",
+    "accessor": "ApiKey",
+    "op": "load",
+    "method": "GET",
+    "path": "/v1/api-keys/get-self",
+    "args": [],
+    "select": {},
+    "headers": [],
+    "cookies": [],
+    "responseMedia": [
+      "application/json"
+    ],
+    "query": [],
+    "queryArgs": [],
+    "auth": [
+      [
+        {
+          "in": "header",
+          "name": "x-luma-api-key"
+        }
+      ]
+    ],
+    "status": 200,
+    "sample": {
+      "id": "x",
+      "name": "x",
+      "masked_key": "x",
+      "scope": {
+        "type": "x",
+        "calendar": {
+          "id": "x",
+          "name": "x",
+          "is_personal": true
+        }
+      },
+      "calendar": {
+        "id": "x",
+        "name": "x",
+        "is_personal": true
+      },
+      "acting_user": {
+        "id": "x",
+        "name": "x",
+        "avatar_url": "x"
+      },
+      "created_at": "2026-01-01T00:00:00Z",
+      "last_used_at": "2026-01-01T00:00:00Z"
+    },
+    "idField": "id"
+  },
+  {
     "entity": "calendar",
     "accessor": "Calendar",
     "op": "load",
@@ -60,7 +111,14 @@ const PLAN = [
       "youtube_handle": "x",
       "tiktok_handle": "x",
       "linkedin_handle": "x",
-      "website": "x"
+      "website": "x",
+      "event_defaults": {
+        "visibility": "public",
+        "show_guest_list": true,
+        "feedback_email": {
+          "enabled": true
+        }
+      }
     },
     "idField": "id"
   },
@@ -116,7 +174,14 @@ const PLAN = [
       "youtube_handle": "x",
       "tiktok_handle": "x",
       "linkedin_handle": "x",
-      "website": "x"
+      "website": "x",
+      "event_defaults": {
+        "visibility": "public",
+        "show_guest_list": true,
+        "feedback_email": {
+          "enabled": true
+        }
+      }
     },
     "idField": "id"
   },
@@ -2083,7 +2148,8 @@ const PLAN = [
           "is_captured": true,
           "amount_refunded": 1
         }
-      ]
+      ],
+      "is_ticket_key_invalidated": true
     },
     "idField": "id"
   },
@@ -2406,7 +2472,6 @@ const PLAN = [
               "id": "x",
               "label": "x",
               "required": true,
-              "source": {},
               "question_type": "x"
             }
           ]
@@ -2652,6 +2717,7 @@ const PLAN = [
           "platform": "x",
           "id": "x",
           "user_id": "x",
+          "created_by_api_key_id": "x",
           "calendar_id": "x",
           "start_at": "2026-01-01T00:00:00Z",
           "duration_interval": "x",
@@ -2683,7 +2749,6 @@ const PLAN = [
               "id": "x",
               "label": "x",
               "required": true,
-              "source": {},
               "question_type": "x"
             }
           ],
@@ -2848,6 +2913,8 @@ const PLAN = [
       "valid_start_at": "2026-01-01T00:00:00Z",
       "valid_end_at": "2026-01-01T00:00:00Z",
       "max_capacity": 1,
+      "max_per_guest": 1,
+      "tint_color": "x",
       "type": "free",
       "cents": 1,
       "currency": "x",
@@ -2906,6 +2973,8 @@ const PLAN = [
           "valid_start_at": "2026-01-01T00:00:00Z",
           "valid_end_at": "2026-01-01T00:00:00Z",
           "max_capacity": 1,
+          "max_per_guest": 1,
+          "tint_color": "x",
           "type": "free",
           "cents": 1,
           "currency": "x",
@@ -2958,6 +3027,8 @@ const PLAN = [
       "valid_start_at": "2026-01-01T00:00:00Z",
       "valid_end_at": "2026-01-01T00:00:00Z",
       "max_capacity": 1,
+      "max_per_guest": 1,
+      "tint_color": "x",
       "type": "free",
       "cents": 1,
       "currency": "x",
@@ -3026,6 +3097,8 @@ const PLAN = [
       "valid_start_at": "2026-01-01T00:00:00Z",
       "valid_end_at": "2026-01-01T00:00:00Z",
       "max_capacity": 1,
+      "max_per_guest": 1,
+      "tint_color": "x",
       "type": "free",
       "cents": 1,
       "currency": "x",

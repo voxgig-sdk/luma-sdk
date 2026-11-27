@@ -62,8 +62,18 @@ func TestCalendarEventRejectionEntity(t *testing.T) {
 				return
 			}
 		}
-		client := setup.client
+		if setup.live && os.Getenv("VOXGIG_GETONLY_GUARD") == "TRUE" {
+			t.Log("LIVE STEP {\"id\":\"calendar_event_rejection.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/events/reject\"}")
+			t.Skip("Live coverage incomplete: calendar_event_rejection.create.0 excluded (GET-only live run: needs POST /v1/calendars/events/reject)")
+			return
+		}
 
+		client := setup.client
+		_ = client
+
+		if setup.live {
+			livePace()
+		}
 		// CREATE
 		calendarEventRejectionRef01Ent := client.CalendarEventRejection(nil)
 		calendarEventRejectionRef01Data := core.ToMapAny(vs.GetProp(
@@ -151,7 +161,7 @@ func calendar_event_rejectionBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

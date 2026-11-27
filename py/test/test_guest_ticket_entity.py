@@ -51,6 +51,10 @@ class TestGuestTicketEntity:
             if _skip:
                 pytest.skip(_reason or "skipped via sdk-test-control.json")
                 return
+        if setup["live"] and os.environ.get("VOXGIG_GETONLY_GUARD") == "TRUE":
+            print("LIVE STEP {\"id\":\"guest_ticket.update.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/events/guests/update-tickets\"}")
+            pytest.skip("Live coverage incomplete: guest_ticket.update.0 excluded (GET-only live run: needs POST /v1/events/guests/update-tickets)")
+
         client = setup["client"]
 
         # Bootstrap entity data from existing test data.
@@ -60,6 +64,8 @@ class TestGuestTicketEntity:
         if len(guest_ticket_ref01_data_raw) > 0:
             guest_ticket_ref01_data = helpers.to_map(guest_ticket_ref01_data_raw[0][1])
 
+        if setup["live"]:
+            runner.live_pace()
         # UPDATE
         guest_ticket_ref01_ent = client.GuestTicket(None)
         guest_ticket_ref01_data_up0_up = {

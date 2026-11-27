@@ -70,6 +70,19 @@ main: kit: entity: calendar: {
         ]
       ]
     }
+    event_defaults: {
+      h: "Event Defaults"
+      n: "event_defaults"
+      op: {
+        update: {
+          req: false
+          type: "`$OBJECT`"
+        }
+      }
+      r: true
+      sh: "Settings new events on this calendar start with."
+      t: "`$OBJECT`"
+    }
     id: {
       h: "Id"
       n: "id"
@@ -371,6 +384,7 @@ main: kit: entity: calendar: {
             "avatar_url"
             "calendar_id"
             "description"
+            "event_defaults"
             "instagram_handle"
             "launch_status"
             "linkedin_handle"

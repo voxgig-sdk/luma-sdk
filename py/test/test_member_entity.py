@@ -37,7 +37,7 @@ class TestMemberEntity:
         client = LumaSDK.test(
             None, {"feature": {"validate": {"active": True}}})
         with pytest.raises(Exception) as err:
-            client.Member(None).create({"email": 1, "membership_id": "x", "membership_tier_id": "x", "status": "x", "user_id": "x"}, None)
+            client.Member(None).create({"email": 1, "membership_tier_id": "x"}, None)
         assert "validate_failed" == getattr(err.value, "code", None)
 
     def test_should_run_basic_flow(self):
@@ -51,8 +51,15 @@ class TestMemberEntity:
             if _skip:
                 pytest.skip(_reason or "skipped via sdk-test-control.json")
                 return
+        if setup["live"] and os.environ.get("VOXGIG_GETONLY_GUARD") == "TRUE":
+            print("LIVE STEP {\"id\":\"member.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/memberships/members/add\"}")
+            print("LIVE STEP {\"id\":\"member.update.1\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/memberships/members/update-status\"}")
+            pytest.skip("Live coverage incomplete: member.create.0 excluded (GET-only live run: needs POST /v1/memberships/members/add); member.update.1 excluded (GET-only live run: needs POST /v1/memberships/members/update-status)")
+
         client = setup["client"]
 
+        if setup["live"]:
+            runner.live_pace()
         # CREATE
         member_ref01_ent = client.Member(None)
         member_ref01_data = helpers.to_map(vs.getprop(
@@ -61,6 +68,8 @@ class TestMemberEntity:
         member_ref01_data = helpers.to_map(runner.entity_data(member_ref01_ent.create(member_ref01_data, None)))
         assert member_ref01_data is not None
 
+        if setup["live"]:
+            runner.live_pace()
         # UPDATE
         member_ref01_data_up0_up = {
         }

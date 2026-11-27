@@ -1,0 +1,11 @@
+$kind: collection
+id: "977ae74e-08d1-5e99-ba19-77f9706ec1e2"
+description: |-
+  The **image_upload** entity. Its requests address one record by `{{image_upload_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `content_type` | any |  |  |
+  | `file_url` | string | yes |  |
+  | `upload_url` | string | yes |  |
+order: 25000

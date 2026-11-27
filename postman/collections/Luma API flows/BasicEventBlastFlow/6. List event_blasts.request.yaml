@@ -1,0 +1,51 @@
+$kind: http-request
+id: a207b17d-6ad3-5a3e-9a1a-8e68243049a1
+description: |-
+  The `list` operation of **event_blast**.
+
+  SDK: `client.EventBlast().list({ event_id: "example" })`
+url: "{{base}}/v1/events/blasts/list?event_id={{event_id}}"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  - key: event_id
+    value: "{{event_id}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const given = (name) => { const v = pm.variables.get(name); return null != v && "" !== v }
+      const flag = (name, dflt) => given(name) ? "true" === String(pm.variables.get(name)).toLowerCase() : dflt
+      const getonly = flag("getonly", false)
+      const missing = ["base","event_id"].filter((name) => !given(name))
+      if (!given("apikey")) missing.unshift("apikey")
+      const empty = 0 < missing.length && missing.every((name) => given(name + "__empty"))
+      if (getonly && "GET" !== pm.request.method) {
+        console.log("excluded (getonly): " + pm.info.requestName)
+        pm.execution.skipRequest()
+      }
+      else if (empty) {
+        console.log("skipped: " + pm.info.requestName + " has no record to read: the list was empty")
+        pm.execution.skipRequest()
+      }
+      else if (0 < missing.length) {
+        const why = pm.info.requestName + " needs " + missing.join(", ") + ", which no earlier step or variable gave"
+        if (getonly || !flag("strict", true)) console.log((getonly ? "excluded (getonly): " : "blocked: ") + why)
+        else pm.test("blocked: " + why, () => { throw new Error("blocked") })
+        pm.execution.skipRequest()
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("6. List event_blasts: succeeds", () => {
+        pm.expect(pm.response.code, "status").to.be.within(200, 299)
+      })
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const recs = body?.["entries"] || []
+      const keys = Array.isArray(recs) ? recs.map((rec) => String(at(rec, "blast_id"))) : []
+      if (null != pm.variables.get("event_blast_ref01_removed")) pm.test("6. List event_blasts: the removed record is gone", () => {
+        pm.expect(keys).to.not.include(pm.variables.get("event_blast_ref01_removed"))
+      })
+    language: text/javascript
+order: 6000

@@ -49,7 +49,7 @@ class CoverImageEntityTest extends TestCase
         $this->assertNotNull($ent);
     }
 
-    // Feature #4: the entity stream(action, ...) method runs the op pipeline
+    // The entity stream(action, ...) method runs the op pipeline
     // and yields result items. With the streaming feature active it yields the
     // feature's incremental output; otherwise it falls back to the materialised
     // list so stream always yields.
@@ -211,6 +211,9 @@ class CoverImageEntityTest extends TestCase
             $cover_image_ref01_data = Helpers::to_map($cover_image_ref01_data_raw[0][1]);
         }
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // LIST
         $cover_image_ref01_ent = $client->CoverImage(null);
         $cover_image_ref01_match = [];

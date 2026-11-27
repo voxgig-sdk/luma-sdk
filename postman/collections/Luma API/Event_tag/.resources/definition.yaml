@@ -1,0 +1,12 @@
+$kind: collection
+id: a1dd6821-b158-52a4-b9fe-afbc6a1258e5
+description: |-
+  The **event_tag** entity. Its requests address one record by `{{event_tag_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `color` | any |  |  |
+  | `id` | string | yes |  |
+  | `name` | string | yes |  |
+  | `tag_id` | string | yes |  |
+order: 19000

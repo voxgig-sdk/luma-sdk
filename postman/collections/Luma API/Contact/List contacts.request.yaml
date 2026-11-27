@@ -1,0 +1,46 @@
+$kind: http-request
+id: "8d14ba56-9201-575d-a274-32ed4a8edcee"
+description: |-
+  The `list` operation of **contact**.
+
+  SDK: `client.Contact().list()`
+url: "{{base}}/v1/calendars/contacts/list"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  - key: calendar_membership_tier_id
+    value: ""
+    disabled: true
+  - key: membership_status
+    value: ""
+    disabled: true
+  - key: pagination_cursor
+    value: ""
+    disabled: true
+  - key: pagination_limit
+    value: ""
+    disabled: true
+  - key: query
+    value: ""
+    disabled: true
+  - key: sort_column
+    value: ""
+    disabled: true
+  - key: sort_direction
+    value: ""
+    disabled: true
+  - key: tags
+    value: ""
+    disabled: true
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = (body?.["entries"] || [])[0]
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id") && !pm.collectionVariables.get("contact_id")) pm.collectionVariables.set("contact_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 1000

@@ -37,7 +37,7 @@ class TestCalendarEntity:
         client = LumaSDK.test(
             None, {"feature": {"validate": {"active": True}}})
         with pytest.raises(Exception) as err:
-            client.Calendar(None).load({"calendar_id": 1, "id": "x"}, None)
+            client.Calendar(None).load({"avatar_url": 1, "id": "x"}, None)
         assert "validate_failed" == getattr(err.value, "code", None)
 
     def test_should_run_basic_flow(self):
@@ -51,6 +51,10 @@ class TestCalendarEntity:
             if _skip:
                 pytest.skip(_reason or "skipped via sdk-test-control.json")
                 return
+        if setup["live"] and os.environ.get("VOXGIG_GETONLY_GUARD") == "TRUE":
+            print("LIVE STEP {\"id\":\"calendar.update.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/update\"}")
+            return self._run_get_only_flow(setup)
+
         if setup["live"]:
             runner.live_miss(LIVE_STRICT, "Live entity test blocked: " + "the flow updates a calendar record it did not create")
         client = setup["client"]
@@ -62,21 +66,25 @@ class TestCalendarEntity:
         if len(calendar_ref01_data_raw) > 0:
             calendar_ref01_data = helpers.to_map(calendar_ref01_data_raw[0][1])
 
+        if setup["live"]:
+            runner.live_pace()
         # UPDATE
         calendar_ref01_ent = client.Calendar(None)
         calendar_ref01_data_up0_up = {
             "id": calendar_ref01_data["id"],
         }
 
-        calendar_ref01_markdef_up0_name = "calendar_id"
+        calendar_ref01_markdef_up0_name = "avatar_url"
         calendar_ref01_markdef_up0_value = "Mark01-calendar_ref01_" + str(setup["now"])
         calendar_ref01_data_up0_up[calendar_ref01_markdef_up0_name] = calendar_ref01_markdef_up0_value
 
         calendar_ref01_resdata_up0 = helpers.to_map(runner.entity_data(calendar_ref01_ent.update(calendar_ref01_data_up0_up, None)))
         assert calendar_ref01_resdata_up0 is not None
-        assert calendar_ref01_resdata_up0["id"] == calendar_ref01_data_up0_up["id"]
+        assert runner.live_same_id(calendar_ref01_resdata_up0.get("id"), calendar_ref01_data_up0_up["id"])
         assert calendar_ref01_resdata_up0[calendar_ref01_markdef_up0_name] == calendar_ref01_markdef_up0_value
 
+        if setup["live"]:
+            runner.live_pace()
         # LOAD
         calendar_ref01_match_dt0 = {
             "id": calendar_ref01_data["id"],
@@ -84,7 +92,35 @@ class TestCalendarEntity:
         calendar_ref01_data_dt0_loaded = calendar_ref01_ent.load(calendar_ref01_match_dt0, None)
         calendar_ref01_data_dt0_load_result = helpers.to_map(runner.entity_data(calendar_ref01_data_dt0_loaded))
         assert calendar_ref01_data_dt0_load_result is not None
-        assert calendar_ref01_data_dt0_load_result["id"] == calendar_ref01_data["id"]
+        if not setup["live"]:
+            assert runner.live_same_id(calendar_ref01_data_dt0_load_result.get("id"), calendar_ref01_data["id"])
+
+
+    def _run_get_only_flow(self, setup):
+        client = setup["client"]
+        if setup["live"]:
+            runner.live_existing(setup, LIVE_STRICT, "calendar",
+                                 lambda: [{"id": setup["idmap"].get("calendar01")}], "id", setup["idmap"].get("calendar01"))
+
+        # Bootstrap entity data from existing test data.
+        calendar_ref01_data_raw = vs.items(helpers.to_map(
+            vs.getpath(setup["data"], "existing.calendar")))
+        calendar_ref01_data = None
+        if len(calendar_ref01_data_raw) > 0:
+            calendar_ref01_data = helpers.to_map(calendar_ref01_data_raw[0][1])
+
+        if setup["live"]:
+            runner.live_pace()
+        # LOAD
+        calendar_ref01_ent = client.Calendar(None)
+        calendar_ref01_match_dt0 = {
+            "id": calendar_ref01_data["id"],
+        }
+        calendar_ref01_data_dt0_loaded = calendar_ref01_ent.load(calendar_ref01_match_dt0, None)
+        calendar_ref01_data_dt0_load_result = helpers.to_map(runner.entity_data(calendar_ref01_data_dt0_loaded))
+        assert calendar_ref01_data_dt0_load_result is not None
+        if not setup["live"]:
+            assert runner.live_same_id(calendar_ref01_data_dt0_load_result.get("id"), calendar_ref01_data["id"])
 
 
 

@@ -49,7 +49,7 @@ class CalendarCouponEntityTest extends TestCase
         $this->assertNotNull($ent);
     }
 
-    // Feature #4: the entity stream(action, ...) method runs the op pipeline
+    // The entity stream(action, ...) method runs the op pipeline
     // and yields result items. With the streaming feature active it yields the
     // feature's incremental output; otherwise it falls back to the materialised
     // list so stream always yields.
@@ -173,6 +173,24 @@ class CalendarCouponEntityTest extends TestCase
         $this->assertSame(2, $client->_cost["total"]["attempts"]);
     }
 
+    public function test_validate_list_response(): void
+    {
+        $cfg = LumaConfig::shared_config();
+        if (!isset($cfg["feature"]["validate"])) {
+            $this->markTestSkipped('feature not present in this SDK: validate');
+        }
+        $opts = ["feature" => ["validate" => ["active" => true, "request" => false, "response" => true]]];
+        $listed = LumaSDK::test(['entity' => ['calendar_coupon' => ['v1' => ['code' => 'x', 'currency' => 'x', 'discount' => 'x', 'remaining_count' => 1, 'valid_end_at' => 'x', 'valid_start_at' => 'x']]]], $opts)->CalendarCoupon(null)->list(null, null);
+        $this->assertSame(['v1'], array_map(fn($ent) => $ent->data_get()['id'] ?? null, $listed));
+        $err = null;
+        try {
+            LumaSDK::test(['entity' => ['calendar_coupon' => ['v1' => ['code' => 1, 'currency' => 'x', 'discount' => 'x', 'remaining_count' => 1, 'valid_end_at' => 'x', 'valid_start_at' => 'x']]]], $opts)->CalendarCoupon(null)->list(null, null);
+        } catch (\Throwable $e) {
+            $err = $e;
+        }
+        $this->assertSame('validate_failed', $err->sdk_code ?? null);
+    }
+
     public function test_validate(): void
     {
         $cfg = LumaConfig::shared_config();
@@ -189,6 +207,16 @@ class CalendarCouponEntityTest extends TestCase
         $this->assertSame('validate_failed', $err->sdk_code ?? null);
     }
 
+    public function test_validate_bare_list(): void
+    {
+        $cfg = LumaConfig::shared_config();
+        if (!isset($cfg["feature"]["validate"])) {
+            $this->markTestSkipped('feature not present in this SDK: validate');
+        }
+        $client = LumaSDK::test(null, ["feature" => ["validate" => ["active" => true]]]);
+        $this->assertIsArray($client->CalendarCoupon(null)->list(null, null));
+    }
+
     public function test_basic_flow(): void
     {
         $setup = calendar_coupon_basic_setup(null);
@@ -201,8 +229,37 @@ class CalendarCouponEntityTest extends TestCase
                 return;
             }
         }
+        if (!empty($setup["live"]) && getenv('VOXGIG_GETONLY_GUARD') === "TRUE") {
+            fwrite(STDOUT, 'LIVE STEP {"id":"calendar_coupon.create.0","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/calendars/coupons/create"}' . "\n");
+            fwrite(STDOUT, 'LIVE STEP {"id":"calendar_coupon.update.2","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/calendars/coupons/update"}' . "\n");
         $client = $setup["client"];
 
+        // Bootstrap entity data from existing test data.
+        $calendar_coupon_ref01_data_raw = Vs::items(Helpers::to_map(
+            Vs::getpath($setup["data"], "existing.calendar_coupon")));
+        $calendar_coupon_ref01_data = null;
+        if (count($calendar_coupon_ref01_data_raw) > 0) {
+            $calendar_coupon_ref01_data = Helpers::to_map($calendar_coupon_ref01_data_raw[0][1]);
+        }
+
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
+        // LIST
+        $calendar_coupon_ref01_ent = $client->CalendarCoupon(null);
+        $calendar_coupon_ref01_match = [];
+
+        $calendar_coupon_ref01_list_result = $calendar_coupon_ref01_ent->list($calendar_coupon_ref01_match, null);
+        $this->assertIsArray($calendar_coupon_ref01_list_result);
+
+            return;
+        }
+
+        $client = $setup["client"];
+
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // CREATE
         $calendar_coupon_ref01_ent = $client->CalendarCoupon(null);
         $calendar_coupon_ref01_data = Helpers::to_map(Vs::getprop(
@@ -213,6 +270,9 @@ class CalendarCouponEntityTest extends TestCase
         $this->assertNotNull($calendar_coupon_ref01_data);
         $this->assertNotNull($calendar_coupon_ref01_data["id"]);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // LIST
         $calendar_coupon_ref01_match = [];
 
@@ -224,6 +284,9 @@ class CalendarCouponEntityTest extends TestCase
             ["id" => $calendar_coupon_ref01_data["id"]]);
         $this->assertNotEmpty($found_item);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // UPDATE
         $calendar_coupon_ref01_data_up0_up = [
             "id" => $calendar_coupon_ref01_data["id"],
@@ -236,7 +299,7 @@ class CalendarCouponEntityTest extends TestCase
         $calendar_coupon_ref01_resdata_up0_result = $calendar_coupon_ref01_ent->update($calendar_coupon_ref01_data_up0_up, null);
         $calendar_coupon_ref01_resdata_up0 = Helpers::to_map(is_object($calendar_coupon_ref01_resdata_up0_result) && method_exists($calendar_coupon_ref01_resdata_up0_result, 'data_get') ? $calendar_coupon_ref01_resdata_up0_result->data_get() : $calendar_coupon_ref01_resdata_up0_result);
         $this->assertNotNull($calendar_coupon_ref01_resdata_up0);
-        $this->assertEquals($calendar_coupon_ref01_resdata_up0["id"], $calendar_coupon_ref01_data_up0_up["id"]);
+        $this->assertTrue(Runner::live_same_id($calendar_coupon_ref01_resdata_up0["id"] ?? null, $calendar_coupon_ref01_data_up0_up["id"]));
         $this->assertEquals($calendar_coupon_ref01_resdata_up0[$calendar_coupon_ref01_markdef_up0_name], $calendar_coupon_ref01_markdef_up0_value);
 
     }

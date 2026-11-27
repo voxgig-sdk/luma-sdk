@@ -49,7 +49,7 @@ class EventBlastEntityTest extends TestCase
         $this->assertNotNull($ent);
     }
 
-    // Feature #4: the entity stream(action, ...) method runs the op pipeline
+    // The entity stream(action, ...) method runs the op pipeline
     // and yields result items. With the streaming feature active it yields the
     // feature's incremental output; otherwise it falls back to the materialised
     // list so stream always yields.
@@ -201,8 +201,57 @@ class EventBlastEntityTest extends TestCase
                 return;
             }
         }
+        if (!empty($setup["live"]) && getenv('VOXGIG_GETONLY_GUARD') === "TRUE") {
+            fwrite(STDOUT, 'LIVE STEP {"id":"event_blast.create.0","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/events/blasts/create"}' . "\n");
+            fwrite(STDOUT, 'LIVE STEP {"id":"event_blast.update.2","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/events/blasts/update"}' . "\n");
+            fwrite(STDOUT, 'LIVE STEP {"id":"event_blast.remove.4","state":"excluded","attempted":false,"reason":"GET-only live run: needs POST /v1/events/blasts/delete"}' . "\n");
+            fwrite(STDOUT, 'LIVE STEP {"id":"event_blast.list.5","state":"excluded","attempted":false,"reason":"GET-only live run: checks a removal this run does not make"}' . "\n");
+        $client = $setup["client"];
+        if (!empty($setup["live"])) {
+            $_liveId = empty($setup["synthetic_only"]) ? ($setup["idmap"]["event_blast01"] ?? null) : null;
+            Runner::live_pace();
+            Runner::live_existing($setup, self::LIVE_STRICT, "event_blast",
+                fn() => $client->EventBlast(null)->list([], null), "id", $_liveId);
+        }
+
+        // Bootstrap entity data from existing test data.
+        $event_blast_ref01_data_raw = Vs::items(Helpers::to_map(
+            Vs::getpath($setup["data"], "existing.event_blast")));
+        $event_blast_ref01_data = null;
+        if (count($event_blast_ref01_data_raw) > 0) {
+            $event_blast_ref01_data = Helpers::to_map($event_blast_ref01_data_raw[0][1]);
+        }
+
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
+        // LIST
+        $event_blast_ref01_ent = $client->EventBlast(null);
+        $event_blast_ref01_match = [];
+
+        $event_blast_ref01_list_result = $event_blast_ref01_ent->list($event_blast_ref01_match, null);
+        $this->assertIsArray($event_blast_ref01_list_result);
+
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
+        // LOAD
+        $event_blast_ref01_match_dt0 = [
+            "id" => $event_blast_ref01_data["id"],
+        ];
+        $event_blast_ref01_data_dt0_loaded = $event_blast_ref01_ent->load($event_blast_ref01_match_dt0, null);
+        $event_blast_ref01_data_dt0_load_result = Helpers::to_map(is_object($event_blast_ref01_data_dt0_loaded) && method_exists($event_blast_ref01_data_dt0_loaded, 'data_get') ? $event_blast_ref01_data_dt0_loaded->data_get() : $event_blast_ref01_data_dt0_loaded);
+        $this->assertNotNull($event_blast_ref01_data_dt0_load_result);
+        $this->assertTrue(Runner::live_same_id($event_blast_ref01_data_dt0_load_result["id"] ?? null, $event_blast_ref01_data["id"]));
+
+            return;
+        }
+
         $client = $setup["client"];
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // CREATE
         $event_blast_ref01_ent = $client->EventBlast(null);
         $event_blast_ref01_data = Helpers::to_map(Vs::getprop(
@@ -213,6 +262,9 @@ class EventBlastEntityTest extends TestCase
         $this->assertNotNull($event_blast_ref01_data);
         $this->assertNotNull($event_blast_ref01_data["id"]);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // LIST
         $event_blast_ref01_match = [];
 
@@ -224,6 +276,9 @@ class EventBlastEntityTest extends TestCase
             ["id" => $event_blast_ref01_data["id"]]);
         $this->assertNotEmpty($found_item);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // UPDATE
         $event_blast_ref01_data_up0_up = [
             "id" => $event_blast_ref01_data["id"],
@@ -236,9 +291,12 @@ class EventBlastEntityTest extends TestCase
         $event_blast_ref01_resdata_up0_result = $event_blast_ref01_ent->update($event_blast_ref01_data_up0_up, null);
         $event_blast_ref01_resdata_up0 = Helpers::to_map(is_object($event_blast_ref01_resdata_up0_result) && method_exists($event_blast_ref01_resdata_up0_result, 'data_get') ? $event_blast_ref01_resdata_up0_result->data_get() : $event_blast_ref01_resdata_up0_result);
         $this->assertNotNull($event_blast_ref01_resdata_up0);
-        $this->assertEquals($event_blast_ref01_resdata_up0["id"], $event_blast_ref01_data_up0_up["id"]);
+        $this->assertTrue(Runner::live_same_id($event_blast_ref01_resdata_up0["id"] ?? null, $event_blast_ref01_data_up0_up["id"]));
         $this->assertEquals($event_blast_ref01_resdata_up0[$event_blast_ref01_markdef_up0_name], $event_blast_ref01_markdef_up0_value);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // LOAD
         $event_blast_ref01_match_dt0 = [
             "id" => $event_blast_ref01_data["id"],
@@ -246,14 +304,20 @@ class EventBlastEntityTest extends TestCase
         $event_blast_ref01_data_dt0_loaded = $event_blast_ref01_ent->load($event_blast_ref01_match_dt0, null);
         $event_blast_ref01_data_dt0_load_result = Helpers::to_map(is_object($event_blast_ref01_data_dt0_loaded) && method_exists($event_blast_ref01_data_dt0_loaded, 'data_get') ? $event_blast_ref01_data_dt0_loaded->data_get() : $event_blast_ref01_data_dt0_loaded);
         $this->assertNotNull($event_blast_ref01_data_dt0_load_result);
-        $this->assertEquals($event_blast_ref01_data_dt0_load_result["id"], $event_blast_ref01_data["id"]);
+        $this->assertTrue(Runner::live_same_id($event_blast_ref01_data_dt0_load_result["id"] ?? null, $event_blast_ref01_data["id"]));
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // REMOVE
         $event_blast_ref01_match_rm0 = [
             "id" => $event_blast_ref01_data["id"],
         ];
         $event_blast_ref01_ent->remove($event_blast_ref01_match_rm0, null);
 
+        if (!empty($setup["live"])) {
+            Runner::live_pace();
+        }
         // LIST
         $event_blast_ref01_match_rt0 = [];
 

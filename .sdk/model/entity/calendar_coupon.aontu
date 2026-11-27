@@ -86,7 +86,7 @@ main: kit: entity: calendar_coupon: {
         }
       }
       r: true
-      sh: "Number of times the coupon can be used."
+      sh: "Number of times the coupon can be used, up to 100000."
       t: "`$INTEGER`"
     }
     valid_end_at: {
@@ -185,17 +185,21 @@ main: kit: entity: calendar_coupon: {
           g: {
             query: [
               {
+                explode: true
                 k: "query"
                 n: "pagination_cursor"
                 or: "pagination_cursor"
                 r: false
+                style: "form"
                 t: "`$STRING`"
               }
               {
+                explode: true
                 k: "query"
                 n: "pagination_limit"
                 or: "pagination_limit"
                 r: false
+                style: "form"
                 t: "`$NUMBER`"
               }
             ]

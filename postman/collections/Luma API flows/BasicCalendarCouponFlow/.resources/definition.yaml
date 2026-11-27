@@ -1,0 +1,4 @@
+$kind: collection
+id: "4708afa8-be8f-53dc-a807-c540be482955"
+description: "The `BasicCalendarCouponFlow` flow of **calendar_coupon**."
+order: 4000

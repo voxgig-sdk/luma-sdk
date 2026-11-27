@@ -38,7 +38,7 @@ func TestEventTagAssignmentEntity(t *testing.T) {
 		client := sdk.TestSDK(nil, map[string]any{
 			"feature": map[string]any{"validate": map[string]any{"active": true}},
 		})
-		_, err := client.EventTagAssignment(nil).Create(map[string]any{"applied_count": "x", "event_ids": "x", "skipped_count": 1, "tag": "x"}, nil)
+		_, err := client.EventTagAssignment(nil).Create(map[string]any{"event_ids": "x", "tag": 1}, nil)
 		if sdkerr, ok := err.(*core.LumaError); !ok || "validate_failed" != sdkerr.Code {
 			t.Fatalf("expected validate_failed, got %v", err)
 		}
@@ -62,8 +62,19 @@ func TestEventTagAssignmentEntity(t *testing.T) {
 				return
 			}
 		}
-		client := setup.client
+		if setup.live && os.Getenv("VOXGIG_GETONLY_GUARD") == "TRUE" {
+			t.Log("LIVE STEP {\"id\":\"event_tag_assignment.create.0\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/event-tags/apply\"}")
+			t.Log("LIVE STEP {\"id\":\"event_tag_assignment.remove.1\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs POST /v1/calendars/event-tags/unapply\"}")
+			t.Skip("Live coverage incomplete: event_tag_assignment.create.0 excluded (GET-only live run: needs POST /v1/calendars/event-tags/apply); event_tag_assignment.remove.1 excluded (GET-only live run: needs POST /v1/calendars/event-tags/unapply)")
+			return
+		}
 
+		client := setup.client
+		_ = client
+
+		if setup.live {
+			livePace()
+		}
 		// CREATE
 		eventTagAssignmentRef01Ent := client.EventTagAssignment(nil)
 		eventTagAssignmentRef01Data := core.ToMapAny(vs.GetProp(
@@ -78,6 +89,9 @@ func TestEventTagAssignmentEntity(t *testing.T) {
 			t.Fatal("expected create result to be a map")
 		}
 
+		if setup.live {
+			livePace()
+		}
 
 	})
 }
@@ -152,7 +166,7 @@ func event_tag_assignmentBasicSetup(extra map[string]any) *entityTestSetup {
 			},
 			extraOpts,
 		})
-		client = sdk.NewLumaSDK(core.ToMapAny(mergedOpts))
+		client = newClient(core.ToMapAny(mergedOpts))
 	}
 
 	live := env["LUMA_TEST_LIVE"] == "TRUE"

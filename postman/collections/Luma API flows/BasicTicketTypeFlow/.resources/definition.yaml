@@ -1,0 +1,4 @@
+$kind: collection
+id: "3b0caf86-bdd8-5d26-9e01-c0293f624529"
+description: "The `BasicTicketTypeFlow` flow of **ticket_type**."
+order: 33000

@@ -210,10 +210,12 @@ main: kit: entity: event_blast: {
           g: {
             query: [
               {
+                explode: true
                 k: "query"
                 n: "event_id"
                 or: "event_id"
                 r: true
+                style: "form"
                 t: "`$STRING`"
               }
             ]
@@ -262,10 +264,12 @@ main: kit: entity: event_blast: {
           g: {
             query: [
               {
+                explode: true
                 k: "query"
                 n: "blast_id"
                 or: "blast_id"
                 r: true
+                style: "form"
                 t: "`$STRING`"
               }
             ]
